@@ -1,0 +1,3 @@
+<form method="post" action="{% url 'web:salir' %}">{% csrf_token %}
+  <button type="submit" class="nav-link" data-salir>{% include "web/parciales/icono.html" with nombre="salir" clase="h-5 w-5 shrink-0" %} Cerrar sesión</button>
+</form>

@@ -1,0 +1,72 @@
+{% load mypodo %}
+{% url 'web:paciente-reservar' as url_reserva %}
+<ol class="mb-6 flex flex-wrap items-center gap-2 text-sm font-medium" aria-label="Pasos de la reserva">
+  <li class="flex items-center gap-2 {% if not cal %}text-primario{% else %}text-exito{% endif %}"><span class="grid h-6 w-6 place-items-center rounded-full {% if not cal %}bg-primario text-white{% else %}bg-exito text-white{% endif %}">1</span> Podólogo y tratamiento</li>
+  <li class="h-px w-6 bg-borde-fuerte" aria-hidden="true"></li>
+  <li class="flex items-center gap-2 {% if cal and not cal.elegido %}text-primario{% elif cal.elegido %}text-exito{% else %}text-texto-tenue{% endif %}"><span class="grid h-6 w-6 place-items-center rounded-full {% if cal and not cal.elegido %}bg-primario text-white{% elif cal.elegido %}bg-exito text-white{% else %}bg-fondo{% endif %}">2</span> Día y hora</li>
+  <li class="h-px w-6 bg-borde-fuerte" aria-hidden="true"></li>
+  <li class="flex items-center gap-2 {% if cal.elegido %}text-primario{% else %}text-texto-tenue{% endif %}"><span class="grid h-6 w-6 place-items-center rounded-full {% if cal.elegido %}bg-primario text-white{% else %}bg-fondo{% endif %}">3</span> Confirmar</li>
+</ol>
+
+<div class="card mb-6">
+  <div class="card-header"><h3>1. ¿Con quién te quieres atender?</h3></div>
+  <div class="flex flex-wrap gap-2" id="lista-profesionales">
+    {% for p in profesionales %}
+      <a href="{{ url_reserva }}?profesional={{ p.pk }}{% if tratamiento %}&tratamiento={{ tratamiento.pk }}{% endif %}"
+        hx-get="{{ url_reserva }}?profesional={{ p.pk }}{% if tratamiento %}&tratamiento={{ tratamiento.pk }}{% endif %}" hx-target="#flujo-reserva" hx-push-url="true"
+        data-profesional="{{ p.pk }}" aria-pressed="{% if p == profesional %}true{% else %}false{% endif %}"
+        class="rounded-full border px-4 py-2 text-sm font-medium no-underline transition {% if p == profesional %}border-primario bg-primario text-white{% else %}border-borde-fuerte bg-white text-texto hover:border-primario{% endif %}">
+        {{ p.usuario.nombre }} {{ p.usuario.apellido }}<span class="text-xs opacity-80"> · {{ p.especialidad }}</span>
+      </a>
+    {% empty %}
+      <div class="estado-vacio w-full">Todavía no hay podólogos disponibles.</div>
+    {% endfor %}
+  </div>
+  <h4 class="mb-3 mt-6 font-semibold">Tratamiento</h4>
+  <div class="grid gap-3 md:grid-cols-2" id="lista-tratamientos">
+    {% for t in tratamientos %}
+      <a href="{{ url_reserva }}?tratamiento={{ t.pk }}{% if profesional %}&profesional={{ profesional.pk }}{% endif %}"
+        hx-get="{{ url_reserva }}?tratamiento={{ t.pk }}{% if profesional %}&profesional={{ profesional.pk }}{% endif %}" hx-target="#flujo-reserva" hx-push-url="true"
+        data-tratamiento="{{ t.pk }}" aria-pressed="{% if t == tratamiento %}true{% else %}false{% endif %}"
+        class="flex flex-col gap-1 rounded-md border p-4 text-left text-texto no-underline transition {% if t == tratamiento %}border-primario bg-primario-claro{% else %}border-borde bg-white hover:border-primario{% endif %}">
+        <strong>{{ t.nombre }}</strong>
+        <span class="text-sm text-texto-tenue">{{ t.descripcion }}</span>
+        <span class="text-sm">{{ t.duracion_min }} min · <strong>{{ t.precio|pesos }}</strong></span>
+      </a>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card mb-6">
+  <div class="card-header"><h3>2. Día y hora</h3><span class="text-sm text-texto-tenue">Se reserva con al menos 24 horas de anticipación</span></div>
+  <div id="selector-horario">
+    {% if cal %}
+      {% include "web/parciales/calendario.html" with url=url_reserva objetivo="#flujo-reserva" %}
+    {% else %}
+      <div class="estado-vacio">Primero elige podólogo y tratamiento.</div>
+    {% endif %}
+  </div>
+</div>
+
+{% if cal.elegido %}
+  <form class="card" id="paso-confirmar" hx-post="{{ url_reserva }}" hx-target="#flujo-reserva" novalidate>
+    <div class="card-header"><h3>3. Confirmar reserva</h3></div>
+    <input type="hidden" name="profesional" value="{{ profesional.pk }}">
+    <input type="hidden" name="tratamiento" value="{{ tratamiento.pk }}">
+    <input type="hidden" name="inicio" value="{{ cal.elegido.isoformat }}">
+    <ul class="detail-list mb-5" id="resumen-reserva">
+      <li><span class="detail-label">Podólogo</span><span class="detail-value">{{ profesional.usuario.nombre }} {{ profesional.usuario.apellido }}</span></li>
+      <li><span class="detail-label">Tratamiento</span><span class="detail-value">{{ tratamiento.nombre }} ({{ tratamiento.duracion_min }} min)</span></li>
+      <li><span class="detail-label">Fecha y hora</span><span class="detail-value">{{ cal.elegido|date:"l j \d\e F" }}, {{ cal.elegido|date:"H:i" }} hrs</span></li>
+      <li><span class="detail-label">Lugar</span><span class="detail-value">{{ consulta.nombre }}{% if consulta.direccion %}, {{ consulta.direccion }}{% endif %}{% if consulta.comuna %}, {{ consulta.comuna }}{% endif %}</span></li>
+      <li><span class="detail-label">Valor</span><span class="detail-value">{{ tratamiento.precio|pesos }}</span></li>
+    </ul>
+    <div class="form-group">
+      <label class="form-label" for="comentarios">Comentarios para el podólogo (opcional)</label>
+      <textarea id="comentarios" name="comentarios_paciente" class="form-textarea" maxlength="1000" placeholder="Ej.: me duele la uña del pie derecho hace una semana"></textarea>
+    </div>
+    <div id="error-reserva"></div>
+    <button type="submit" class="btn btn-primary px-7 py-3 text-base">Confirmar reserva</button>
+    {% if not consentimiento %}<p class="mt-2 text-sm text-aviso">Antes debes aceptar el <a href="{% url 'web:paciente-consentimiento' %}">consentimiento informado</a>.</p>{% endif %}
+  </form>
+{% endif %}

@@ -1,0 +1,27 @@
+{% load mypodo %}
+<form id="form-bloqueo" class="mb-5" hx-post="{% url 'web:podologo-bloqueo' %}" hx-target="#bloqueos-bloque" novalidate>
+  <div class="grid gap-x-4 sm:grid-cols-2">
+    <div class="form-group"><label class="form-label" for="b-inicio">Desde</label>
+      <input type="datetime-local" id="b-inicio" name="inicio" class="form-input" required value="{{ valores_bloqueo.inicio|default:'' }}">
+      {% include "web/parciales/error_campo.html" with lista=errores_bloqueo.inicio %}</div>
+    <div class="form-group"><label class="form-label" for="b-fin">Hasta</label>
+      <input type="datetime-local" id="b-fin" name="fin" class="form-input" required value="{{ valores_bloqueo.fin|default:'' }}">
+      {% include "web/parciales/error_campo.html" with lista=errores_bloqueo.fin %}</div>
+  </div>
+  <div class="form-group"><label class="form-label" for="b-motivo">Motivo (solo lo ves tú)</label>
+    <input id="b-motivo" name="motivo" class="form-input" maxlength="200" value="{{ valores_bloqueo.motivo|default:'' }}"></div>
+  {% include "web/parciales/errores.html" with errores=errores_bloqueo %}
+  <button type="submit" class="btn btn-primary">Bloquear horario</button>
+  <p class="form-ayuda">No se puede bloquear un período que ya tiene citas: primero cancélalas.</p>
+</form>
+<div id="bloqueos" class="space-y-1.5">
+  {% for b in bloqueos %}
+    <div class="tramo flex items-center justify-between gap-3 rounded-md border border-borde px-3 py-2 text-sm">
+      <span><strong>{{ b.inicio|date:"j/m/Y H:i" }}</strong> → {{ b.fin|date:"j/m/Y H:i" }}
+        {% if b.motivo %}<br><span class="text-sm text-texto-tenue">{{ b.motivo }}</span>{% endif %}</span>
+      <button type="button" class="btn btn-ghost btn-sm" hx-get="{% url 'web:podologo-bloqueo-quitar' b.pk %}" hx-target="#modal-contenido">Quitar</button>
+    </div>
+  {% empty %}
+    <div class="estado-vacio">No tienes bloqueos vigentes.</div>
+  {% endfor %}
+</div>

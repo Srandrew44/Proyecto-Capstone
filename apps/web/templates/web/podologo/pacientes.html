@@ -1,0 +1,13 @@
+{% extends "web/base.html" %}
+{% block titulo %}Pacientes{% endblock %}
+{% block encabezado %}Pacientes y fichas{% endblock %}
+{% block bajada %}Pacientes con citas contigo{% endblock %}
+{% block contenido %}
+  <div class="card">
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <input type="search" id="buscar" name="q" value="{{ q }}" class="form-input max-w-xs" placeholder="Buscar por nombre…" aria-label="Buscar paciente"
+        hx-get="{% url 'web:podologo-pacientes' %}" hx-trigger="input changed delay:250ms, search" hx-target="#filas-pacientes">
+    </div>
+    <div id="filas-pacientes">{% include "web/podologo/parciales/pacientes_filas.html" %}</div>
+  </div>
+{% endblock %}

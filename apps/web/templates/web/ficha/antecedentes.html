@@ -1,0 +1,10 @@
+{% load mypodo %}{# Antecedentes mórbidos (solo lectura). Recibe `antecedentes` (vistas/ficha.py). #}
+<div class="grid gap-x-8 md:grid-cols-2">
+  <ul class="detail-list">
+    {% for etiqueta, valor in antecedentes.si_no %}<li><span class="detail-label">{{ etiqueta }}</span><span class="detail-value">{% si_no valor %}</span></li>{% endfor %}
+  </ul>
+  <ul class="detail-list">
+    {% for etiqueta, valor in antecedentes.pulsos %}<li><span class="detail-label">{{ etiqueta }}</span><span class="detail-value">{{ valor }}</span></li>{% endfor %}
+    {% for etiqueta, valor in antecedentes.textos %}<li><span class="detail-label">{{ etiqueta }}</span><span class="detail-value whitespace-pre-wrap">{{ valor|default:"—" }}</span></li>{% endfor %}
+  </ul>
+</div>

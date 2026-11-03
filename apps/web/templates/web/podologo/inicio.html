@@ -1,0 +1,58 @@
+{% extends "web/base.html" %}
+{% load mypodo %}
+{% block titulo %}Inicio{% endblock %}
+{% block encabezado %}Hola, {{ user.nombre }}{% endblock %}
+{% block bajada %}{{ consulta.nombre }}{% endblock %}
+{% block acciones %}<a href="{% url 'web:podologo-agenda' %}" class="btn btn-primary btn-sm">Abrir agenda del día</a>{% endblock %}
+{% block contenido %}
+  <div class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4" id="kpis">
+    <div class="stat-card"><div class="stat-label">Citas hoy</div><div class="stat-value" data-kpi="hoy">{{ citas_hoy|length }}</div></div>
+    <div class="stat-card"><div class="stat-label">Realizadas hoy</div><div class="stat-value text-exito" data-kpi="realizadas">{{ realizadas_hoy }}</div></div>
+    <div class="stat-card"><div class="stat-label">Ingresos del mes</div><div class="stat-value text-[1.375rem]" data-kpi="ingresos">{{ informe.ingresos.realizados|pesos }}</div><div class="stat-nota">Citas realizadas desde el día 1</div></div>
+    <div class="stat-card"><div class="stat-label">Ocupación del mes</div><div class="stat-value text-[1.375rem]" data-kpi="ocupacion">{{ informe.ocupacion.porcentaje|porcentaje }}</div><div class="stat-nota">Horas reservadas / disponibles</div></div>
+  </div>
+
+  <h3 class="mb-4">Accesos rápidos</h3>
+  <div class="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+    {% url 'web:podologo-agenda' as u1 %}{% url 'web:podologo-pacientes' as u2 %}{% url 'web:podologo-horario' as u3 %}{% url 'web:informes' as u4 %}{% url 'web:podologo-tratamientos' as u5 %}
+    {% include "web/parciales/acceso.html" with url=u1 icono="ficha" texto="Agenda del día" %}
+    {% include "web/parciales/acceso.html" with url=u2 icono="lista" texto="Fichas clínicas" %}
+    {% include "web/parciales/acceso.html" with url=u3 icono="calendario" texto="Horario y bloqueos" %}
+    {% include "web/parciales/acceso.html" with url=u4 icono="grafico" texto="Informes" %}
+    {% include "web/parciales/acceso.html" with url=u5 icono="pie" texto="Tratamientos" %}
+  </div>
+
+  <div class="grid gap-5 lg:grid-cols-2">
+    <div class="card">
+      <div class="card-header"><h3>Citas de hoy</h3><a href="{% url 'web:podologo-agenda' %}" class="btn btn-ghost btn-sm">Ver agenda</a></div>
+      <div id="citas-hoy" class="divide-y divide-borde">
+        {% for c in citas_hoy %}
+          <div class="flex items-center gap-4 py-3">
+            <div class="w-12 shrink-0 text-sm font-semibold text-texto-secundario">{{ c.inicio|date:"H:i" }}</div>
+            <div class="flex flex-1 flex-wrap items-center justify-between gap-2 rounded-md border-l-4 px-3 py-2 {% if c == proxima %}border-l-acento bg-acento-claro{% elif c.estado == 'realizada' %}border-l-exito bg-exito-fondo{% else %}border-l-borde-fuerte bg-fondo{% endif %}">
+              <div><strong>{{ c.paciente.usuario.nombre }} {{ c.paciente.usuario.apellido }}</strong>
+                {% if c == proxima %}<span class="badge badge-warning">Próxima</span>{% else %}{% badge_estado c.estado %}{% endif %}
+                <p class="text-sm text-texto-tenue">{{ c.tratamiento.nombre }}</p></div>
+              <a href="{% url 'web:podologo-ficha' c.paciente_id %}" class="btn btn-ghost btn-sm">Ficha</a>
+            </div>
+          </div>
+        {% empty %}
+          <div class="estado-vacio">No tienes citas hoy.</div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>Resumen del mes</h3><a href="{% url 'web:informes' %}" class="btn btn-ghost btn-sm">Ver informe</a></div>
+      <div id="resumen-mes">
+        <ul class="detail-list mb-5">
+          <li><span class="detail-label">Citas realizadas</span><span class="detail-value">{{ informe.citas.por_estado.realizada }}</span></li>
+          <li><span class="detail-label">Pacientes atendidos</span><span class="detail-value">{{ informe.pacientes.atendidos }} ({{ informe.pacientes.nuevos }} nuevos)</span></li>
+          <li><span class="detail-label">Inasistencia</span><span class="detail-value">{{ informe.citas.tasa_inasistencia|porcentaje }}</span></li>
+          <li><span class="detail-label">Tratamiento más pedido</span><span class="detail-value">{{ mas_pedido|default:"—" }}</span></li>
+        </ul>
+        <p class="mb-2 text-sm text-texto-tenue">Citas realizadas por semana</p>
+        {% include "web/parciales/grafico_semanal.html" with grafico=barras %}
+      </div>
+    </div>
+  </div>
+{% endblock %}

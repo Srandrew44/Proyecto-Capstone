@@ -1,0 +1,25 @@
+{% load mypodo %}
+<div class="card mb-6">
+  <div class="card-header"><h3>Próximas</h3></div>
+  <div id="citas-proximas" class="divide-y divide-borde">
+    {% for c in proximas %}
+      {% include "web/paciente/parciales/cita.html" with pasada=False %}
+    {% empty %}
+      <div class="estado-vacio">No tienes citas por venir.</div>
+    {% endfor %}
+  </div>
+</div>
+<div class="card">
+  <div class="card-header"><h3>Historial</h3></div>
+  <div id="citas-pasadas" class="divide-y divide-borde">
+    {% for c in pasadas %}
+      {% include "web/paciente/parciales/cita.html" with pasada=True %}
+    {% empty %}
+      <div class="estado-vacio">Aún no tienes citas anteriores.</div>
+    {% endfor %}
+    {% if pasadas_resto %}
+      <div hidden class="divide-y divide-borde">{% for c in pasadas_resto %}{% include "web/paciente/parciales/cita.html" with pasada=True %}{% endfor %}</div>
+      <button type="button" class="btn btn-secondary btn-block mt-3" data-revelar>Ver {{ pasadas_resto|length }} citas anteriores</button>
+    {% endif %}
+  </div>
+</div>

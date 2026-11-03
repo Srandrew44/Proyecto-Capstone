@@ -1,0 +1,166 @@
+"""Piezas comunes de las vistas del sitio (Django + htmx).
+
+Cada página la arma el servidor con los mismos servicios y selectores que usa la API, así que
+aplica las mismas reglas de permisos y de negocio. Con htmx, una acción (cancelar una cita,
+guardar una atención…) devuelve solo la parte de la página que cambia, y un aviso en la
+cabecera HX-Trigger. Las validaciones reutilizan los serializadores de la API.
+"""
+
+import json
+from functools import wraps
+
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth.views import redirect_to_login
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.http import HttpResponse
+from django.shortcuts import redirect, render
+from django.urls import reverse
+from rest_framework.throttling import ScopedRateThrottle
+
+from apps.agenda.selectors import datos_consulta
+from apps.cuentas.models import Usuario
+
+Rol = Usuario.Rol
+
+INICIO_POR_ROL = {
+    Rol.PACIENTE: "web:paciente-inicio",
+    Rol.PROFESIONAL: "web:podologo-inicio",
+    Rol.ADMIN: "web:informes",
+}
+PERFIL_POR_ROL = {Rol.PACIENTE: "paciente", Rol.PROFESIONAL: "profesional"}
+
+
+def es_htmx(request) -> bool:
+    return request.headers.get("HX-Request") == "true"
+
+
+def inicio_de(usuario) -> str:
+    return INICIO_POR_ROL.get(usuario.rol, "web:portada")
+
+
+def con_rol(*roles):
+    """Exige sesión y uno de los roles. Sin sesión manda a entrar (y vuelve después); con otro
+    rol, a su propio inicio. Un paciente o profesional sin su perfil tampoco entra."""
+
+    def decorador(vista):
+        @wraps(vista)
+        def envoltura(request, *args, **kwargs):
+            usuario = request.user
+            if not usuario.is_authenticated:
+                if es_htmx(request):
+                    # La sesión venció a mitad de la página: htmx redirige la página entera.
+                    respuesta = HttpResponse(status=204)
+                    respuesta["HX-Redirect"] = reverse("web:entrar")
+                    return respuesta
+                return redirect_to_login(request.get_full_path())
+            perfil = PERFIL_POR_ROL.get(usuario.rol)
+            if usuario.rol not in roles or (perfil and not hasattr(usuario, perfil)):
+                return redirect(inicio_de(usuario))
+            return vista(request, *args, **kwargs)
+
+        return envoltura
+
+    return decorador
+
+
+def contexto_base(seccion="", **extra) -> dict:
+    return {
+        "seccion": seccion,
+        "consulta": datos_consulta(),
+        "cancelacion_min_horas": settings.AGENDA_CANCELACION_MIN_HORAS,
+        **extra,
+    }
+
+
+# --- validación ---
+
+
+def validar(serializador, datos, **opciones):
+    """Valida con un serializador de la API. Devuelve (datos_validos, errores).
+
+    Los saltos de línea de un formulario llegan como \\r\\n; se guardan como \\n, igual que
+    los que llegan por la API.
+    """
+    if hasattr(datos, "getlist"):
+        datos = datos.copy()
+        for campo in datos:
+            datos.setlist(campo, [v.replace("\r\n", "\n") for v in datos.getlist(campo)])
+    instancia = serializador(data=datos, **opciones)
+    if instancia.is_valid():
+        return instancia.validated_data, {}
+    errores = instancia.errors
+    if isinstance(errores, list):  # many=True: una lista con los errores de cada elemento
+        errores = {"general": [m for item in errores for lista in item.values() for m in lista]}
+    return None, _aplanar(errores)
+
+
+def errores_de(exc: DjangoValidationError) -> dict:
+    """Errores de un servicio, con la misma forma que los de un serializador."""
+    if hasattr(exc, "error_dict"):
+        return {campo: list(mensajes) for campo, mensajes in exc.message_dict.items()}
+    return {"general": exc.messages}
+
+
+def _aplanar(errores) -> dict:
+    resultado = {}
+    for campo, mensajes in errores.items():
+        campo = "general" if campo in ("non_field_errors", "__all__") else campo
+        if isinstance(mensajes, dict):  # una lista anidada (p. ej. las marcas del dibujo)
+            mensajes = [m for lista in mensajes.values() for m in lista]
+        elif mensajes and isinstance(mensajes[0], dict):
+            mensajes = [m for item in mensajes for lista in item.values() for m in lista]
+        resultado.setdefault(campo, []).extend(str(m) for m in mensajes)
+    return resultado
+
+
+def leer_json(request, campo) -> list:
+    """Lee un campo oculto con JSON (las marcas del dibujo de los pies)."""
+    try:
+        valor = json.loads(request.POST.get(campo) or "[]")
+    except ValueError:
+        return []
+    return valor if isinstance(valor, list) else []
+
+
+# --- respuestas ---
+
+
+def con_aviso(respuesta, texto, tipo="success", cerrar_modal=False):
+    """Agrega un aviso (toast) a una respuesta de htmx."""
+    eventos = {"aviso": {"texto": texto, "tipo": tipo}}
+    if cerrar_modal:
+        eventos["cerrarModal"] = True
+    respuesta["HX-Trigger"] = json.dumps(eventos)
+    return respuesta
+
+
+def redirigir(request, destino, texto=None, tipo="success"):
+    """Redirección que funciona con y sin htmx; el aviso se muestra en la página nueva."""
+    if texto:
+        nivel = {"success": messages.SUCCESS, "warning": messages.WARNING}.get(tipo, messages.INFO)
+        messages.add_message(request, nivel, texto)
+    if es_htmx(request):
+        respuesta = HttpResponse(status=204)
+        respuesta["HX-Redirect"] = destino
+        return respuesta
+    return redirect(destino)
+
+
+def en_modal(request, plantilla, contexto):
+    """Vuelve a mostrar el formulario del modal (con sus errores) en el mismo modal."""
+    respuesta = render(request, plantilla, contexto)
+    respuesta["HX-Retarget"] = "#modal-contenido"
+    respuesta["HX-Reswap"] = "innerHTML"
+    return respuesta
+
+
+# --- límite de registros (el mismo de la API) ---
+
+
+class _VistaRegistro:
+    throttle_scope = "registro"
+
+
+def registro_permitido(request) -> bool:
+    return ScopedRateThrottle().allow_request(request, _VistaRegistro())

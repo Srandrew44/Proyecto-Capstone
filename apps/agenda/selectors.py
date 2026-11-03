@@ -1,0 +1,65 @@
+"""Consultas de lectura de agenda. Todo dato se filtra por el usuario que pregunta."""
+
+from django.conf import settings
+from django.db.models import Q
+
+from apps.cuentas.models import Profesional
+
+from .models import BloqueoHorario, Cita, Disponibilidad, Notificacion, Tratamiento
+
+
+def tratamientos_activos():
+    """Catálogo reservable. Es público para cualquier usuario con sesión."""
+    return Tratamiento.objects.filter(activo=True)
+
+
+def profesionales_activos():
+    """Podólogos entre los que el paciente puede elegir. Solo datos de presentación."""
+    return (
+        Profesional.objects.filter(usuario__is_active=True)
+        .select_related("usuario")
+        .order_by("usuario__apellido", "usuario__nombre")
+    )
+
+
+def disponibilidades_de(usuario):
+    """Tramos del propio profesional: nadie ve ni toca los de otro."""
+    return Disponibilidad.objects.filter(profesional_id=usuario.pk)
+
+
+def citas_de(usuario):
+    """Citas del propio usuario, como paciente o como profesional: nadie ve las de otro."""
+    return Cita.objects.filter(
+        Q(paciente_id=usuario.pk) | Q(profesional_id=usuario.pk)
+    ).select_related("profesional__usuario", "tratamiento")
+
+
+def datos_consulta() -> dict:
+    """Consulta fija donde atienden los podólogos. Se configura por entorno."""
+    return {
+        "nombre": settings.CONSULTA_NOMBRE,
+        "direccion": settings.CONSULTA_DIRECCION,
+        "comuna": settings.CONSULTA_COMUNA,
+        "indicaciones": settings.CONSULTA_INDICACIONES,
+    }
+
+
+def bloqueos_de(usuario):
+    """Bloqueos del propio profesional: nadie ve ni borra los de otro."""
+    return BloqueoHorario.objects.filter(profesional_id=usuario.pk)
+
+
+def agenda_del_dia(usuario, fecha):
+    """Citas del profesional en un día (hora local), con el paciente para abrir su ficha."""
+    return (
+        Cita.objects.filter(profesional_id=usuario.pk, inicio__date=fecha)
+        .select_related("paciente__usuario", "tratamiento", "profesional__usuario")
+        .order_by("inicio")
+    )
+
+
+def notificaciones_de(usuario):
+    """Correos dirigidos al propio usuario, del más reciente al más antiguo."""
+    return Notificacion.objects.filter(destinatario_id=usuario.pk).exclude(
+        estado=Notificacion.Estado.ANULADA
+    )

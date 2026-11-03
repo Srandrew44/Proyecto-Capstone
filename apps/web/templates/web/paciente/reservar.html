@@ -1,0 +1,12 @@
+{% extends "web/base.html" %}
+{% block titulo %}Reservar hora{% endblock %}
+{% block encabezado %}Reservar hora{% endblock %}
+{% block bajada %}Elige podólogo, tratamiento y horario{% endblock %}
+{% block contenido %}
+  {% if not consentimiento %}
+    <div class="alert alert-warning" id="aviso-consentimiento"><span aria-hidden="true">⚖️</span><div>
+      Para confirmar una reserva primero debes aceptar el <a href="{% url 'web:paciente-consentimiento' %}">consentimiento informado</a>.
+    </div></div>
+  {% endif %}
+  <div id="flujo-reserva">{% include "web/paciente/parciales/flujo_reserva.html" %}</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{# Historial de atenciones: las más recientes a la vista y el resto tras un botón. #}
+{% for a in atenciones %}
+  {% include "web/ficha/atencion.html" %}
+{% empty %}
+  <div class="estado-vacio">Aún no hay atenciones registradas.</div>
+{% endfor %}
+{% if atenciones_resto %}
+  <div hidden>{% for a in atenciones_resto %}{% include "web/ficha/atencion.html" %}{% endfor %}</div>
+  <button type="button" class="btn btn-secondary btn-block mt-3" data-revelar data-ver-anteriores>Ver {{ atenciones_resto|length }} atenciones anteriores</button>
+{% endif %}

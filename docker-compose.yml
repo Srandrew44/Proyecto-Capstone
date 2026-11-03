@@ -1,0 +1,48 @@
+services:
+  db:
+    image: postgres:16-bookworm
+    env_file: .env
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build: .
+    env_file: .env
+    command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
+    volumes:
+      - .:/app
+    # Solo desde este equipo: en desarrollo corre con DEBUG=True y no debe verse en la red local.
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+
+  # Envía los correos pendientes (confirmaciones, avisos y recordatorios) cada minuto.
+  notificador:
+    build: .
+    env_file: .env
+    command: python manage.py enviar_notificaciones --continuo --intervalo 60
+    volumes:
+      - .:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      web:
+        condition: service_started
+
+  # Captura los correos de desarrollo: no se envía nada real. Bandeja en http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.21
+    ports:
+      - "127.0.0.1:8025:8025"
+
+volumes:
+  postgres_data:

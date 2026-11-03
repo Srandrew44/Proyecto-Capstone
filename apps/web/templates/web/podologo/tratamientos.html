@@ -1,0 +1,25 @@
+{% extends "web/base.html" %}
+{% load mypodo %}
+{% block titulo %}Tratamientos{% endblock %}
+{% block encabezado %}Catálogo de tratamientos{% endblock %}
+{% block bajada %}Lo que ven los pacientes al reservar{% endblock %}
+{% block contenido %}
+  <div class="alert alert-info"><span aria-hidden="true">ℹ️</span><div>
+    Los tratamientos, sus precios y duraciones los administra el administrador de la consulta desde el panel de administración.
+    Un cambio de precio no afecta las citas ya reservadas.
+  </div></div>
+  <div class="grid gap-5 md:grid-cols-2 xl:grid-cols-3" id="lista">
+    {% for t in tratamientos %}
+      <div class="card flex flex-col gap-2">
+        <h3>{{ t.nombre }}</h3>
+        <p class="flex-1 text-sm text-texto-secundario">{{ t.descripcion }}</p>
+        <div class="flex items-baseline justify-between">
+          <span class="text-xl font-bold text-primario">{{ t.precio|pesos }}</span>
+          <span class="badge badge-neutral">{{ t.duracion_min }} min</span>
+        </div>
+      </div>
+    {% empty %}
+      <div class="estado-vacio">No hay tratamientos activos.</div>
+    {% endfor %}
+  </div>
+{% endblock %}

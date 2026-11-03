@@ -1,0 +1,83 @@
+{% extends "web/esqueleto.html" %}
+{% block titulo %}{% if modo == 'registro' %}Crear cuenta{% else %}Iniciar sesión{% endif %}{% endblock %}
+{% block cuerpo %}
+<div class="grid min-h-screen lg:grid-cols-2">
+  <aside class="relative hidden flex-col justify-center overflow-hidden bg-gradient-to-br from-primario-oscuro via-primario to-primario-violeta p-12 text-white lg:flex">
+    <div class="pointer-events-none absolute -right-20 -top-20 h-80 w-80 rounded-full bg-white/5" aria-hidden="true"></div>
+    <div class="pointer-events-none absolute -bottom-24 -left-10 h-72 w-72 rounded-full bg-acento-vivo/10" aria-hidden="true"></div>
+    <div class="relative">
+      <a href="{% url 'web:portada' %}" class="no-underline">{% include "web/parciales/logo.html" with claro=True %}</a>
+      <p class="mt-2 text-sm text-white/60">{{ consulta.nombre }}</p>
+      <h2 class="mt-10 max-w-md font-titulo text-[2rem] font-bold leading-tight text-white">Reserva tu hora y revisa tu historial <span class="text-acento-vivo">en línea</span></h2>
+      <ul class="mt-8 space-y-3 text-[0.9375rem] text-white/85">
+        <li class="flex items-center gap-3">{% include "web/parciales/icono.html" with nombre="check" clase="h-5 w-5 text-acento-vivo" %}Reserva en línea con el podólogo que elijas</li>
+        <li class="flex items-center gap-3">{% include "web/parciales/icono.html" with nombre="check" clase="h-5 w-5 text-acento-vivo" %}Ficha clínica segura y privada</li>
+        <li class="flex items-center gap-3">{% include "web/parciales/icono.html" with nombre="check" clase="h-5 w-5 text-acento-vivo" %}Confirmación y recordatorio por correo</li>
+        <li class="flex items-center gap-3">{% include "web/parciales/icono.html" with nombre="check" clase="h-5 w-5 text-acento-vivo" %}Protección de datos conforme a la normativa chilena</li>
+      </ul>
+    </div>
+  </aside>
+
+  <main class="flex items-center justify-center bg-white p-6 sm:p-8">
+    <div class="w-full max-w-[460px]">
+      <p class="mb-4 text-sm"><a href="{% url 'web:portada' %}">← Volver al inicio</a></p>
+      <h1 class="titulo-display mb-1">Bienvenido</h1>
+      <p class="mb-6 text-texto-secundario">Ingresa o crea tu cuenta de paciente</p>
+
+      <div class="mb-6 grid grid-cols-2 rounded-md bg-primario-claro p-1 font-titulo text-sm font-semibold" role="tablist">
+        <a href="{% url 'web:entrar' %}{% if next %}?next={{ next|urlencode }}{% endif %}" role="tab" aria-selected="{% if modo == 'entrar' %}true{% else %}false{% endif %}"
+           class="rounded-sm px-3 py-2 text-center no-underline {% if modo == 'entrar' %}bg-primario text-white shadow-sm{% else %}text-primario{% endif %}">Iniciar sesión</a>
+        <a href="{% url 'web:entrar' %}?modo=registro" role="tab" aria-selected="{% if modo == 'registro' %}true{% else %}false{% endif %}"
+           class="rounded-sm px-3 py-2 text-center no-underline {% if modo == 'registro' %}bg-primario text-white shadow-sm{% else %}text-primario{% endif %}">Registrarse</a>
+      </div>
+
+      {% if modo == 'entrar' %}
+        <form id="form-entrar" method="post" action="{% url 'web:entrar' %}" novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="accion" value="entrar">
+          {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+          {% include "web/parciales/errores.html" %}
+          <div class="form-group">
+            <label class="form-label" for="entrar-email">Correo electrónico</label>
+            <input type="email" id="entrar-email" name="email" class="form-input" placeholder="tu@correo.cl" autocomplete="username" value="{{ valores.email|default:'' }}" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="entrar-clave">Contraseña</label>
+            <input type="password" id="entrar-clave" name="password" class="form-input" autocomplete="current-password" required>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block py-3.5 text-base">Iniciar sesión</button>
+          <p class="mt-3 text-xs text-texto-tenue">Los podólogos entran con la cuenta que les creó el administrador.</p>
+        </form>
+      {% else %}
+        <form id="form-registro" method="post" action="{% url 'web:entrar' %}" novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="accion" value="registro">
+          {% include "web/parciales/errores.html" %}
+          <div class="grid gap-x-4 sm:grid-cols-2">
+            {% include "web/parciales/campo.html" with id="reg-nombre" nombre="nombre" etiqueta="Nombre" auto="given-name" %}
+            {% include "web/parciales/campo.html" with id="reg-apellido" nombre="apellido" etiqueta="Apellido" auto="family-name" %}
+            {% include "web/parciales/campo.html" with id="reg-rut" nombre="rut" etiqueta="RUT" ayuda="12.345.678-9" %}
+            {% include "web/parciales/campo.html" with id="reg-nacimiento" nombre="fecha_nacimiento" etiqueta="Fecha de nacimiento" tipo="date" %}
+            {% include "web/parciales/campo.html" with id="reg-telefono" nombre="telefono" etiqueta="Teléfono" tipo="tel" ayuda="+56 9 1234 5678" auto="tel" %}
+            {% include "web/parciales/campo.html" with id="reg-contacto" nombre="telefono_contacto" etiqueta="Teléfono de un contacto" tipo="tel" ayuda="Familiar o emergencia" %}
+            {% include "web/parciales/campo.html" with id="reg-direccion" nombre="direccion" etiqueta="Dirección" ayuda="Calle y número" auto="street-address" %}
+            {% include "web/parciales/campo.html" with id="reg-comuna" nombre="comuna" etiqueta="Comuna" %}
+          </div>
+          {% include "web/parciales/campo.html" with id="reg-actividad" nombre="actividad" etiqueta="Actividad u ocupación" ayuda="Ej.: profesora, jubilado, estudiante" %}
+          {% include "web/parciales/campo.html" with id="reg-email" nombre="email" etiqueta="Correo electrónico" tipo="email" ayuda="tu@correo.cl" auto="email" %}
+          <div class="form-group">
+            <label class="form-label" for="reg-clave">Contraseña <span class="text-peligro">*</span></label>
+            <input type="password" id="reg-clave" name="password" class="form-input" autocomplete="new-password" required{% if errores.password %} aria-invalid="true"{% endif %}>
+            {% include "web/parciales/error_campo.html" with lista=errores.password %}
+            <p class="form-ayuda">Mínimo 8 caracteres; que no sea solo números ni se parezca a tu nombre.</p>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block py-3.5 text-base">Crear cuenta</button>
+          <p class="mt-3 text-xs text-texto-tenue">Después de registrarte verás el consentimiento informado, necesario para reservar.</p>
+        </form>
+      {% endif %}
+
+      <p class="mt-6 text-center text-xs text-texto-tenue">Datos protegidos según la Ley N° 19.628 y la Ley N° 20.584.</p>
+    </div>
+  </main>
+</div>
+{% endblock %}

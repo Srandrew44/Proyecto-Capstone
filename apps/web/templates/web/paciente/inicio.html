@@ -1,0 +1,78 @@
+{% extends "web/base.html" %}
+{% load mypodo %}
+{% block titulo %}Inicio{% endblock %}
+{% block encabezado %}¡Hola, {{ user.nombre }}!{% endblock %}
+{% block bajada %}Tu panel de paciente{% endblock %}
+{% block acciones %}
+  {% if consentimiento %}<span class="badge badge-success">Consentimiento vigente</span>{% else %}<span class="badge badge-warning">Falta consentimiento</span>{% endif %}
+  <a href="{% url 'web:paciente-reservar' %}" class="btn btn-primary btn-sm">+ Reservar hora</a>
+{% endblock %}
+{% block contenido %}
+  {% if not consentimiento %}
+    <div class="alert alert-warning"><span aria-hidden="true">⚖️</span><div>
+      <strong>Antes de reservar</strong> necesitas aceptar el consentimiento para el tratamiento de tus datos de salud.
+      <a href="{% url 'web:paciente-consentimiento' %}">Revisarlo ahora</a>.
+    </div></div>
+  {% endif %}
+
+  <div class="card mb-6 border-l-4 border-l-primario" id="proxima-cita">
+    {% if proxima %}
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p class="text-sm text-texto-tenue">Próxima cita</p>
+          <h2 class="text-xl">{{ proxima.inicio|date:"l j \d\e F" }} · {{ proxima.inicio|date:"H:i" }} hrs</h2>
+        </div>
+        {% badge_estado proxima.estado %}
+      </div>
+      <div class="mt-4 flex flex-wrap gap-8 border-t border-borde pt-4">
+        <div><p class="text-sm text-texto-tenue">Tratamiento</p><p class="font-medium">{{ proxima.tratamiento.nombre }}</p></div>
+        <div><p class="text-sm text-texto-tenue">Profesional</p><p class="font-medium">{{ proxima.profesional.usuario.nombre }} {{ proxima.profesional.usuario.apellido }}</p></div>
+        <div><p class="text-sm text-texto-tenue">Lugar</p><p class="font-medium">{{ consulta.nombre }}{% if consulta.direccion %}<br>{{ consulta.direccion }}{% if consulta.comuna %}, {{ consulta.comuna }}{% endif %}{% endif %}</p></div>
+        <div><p class="text-sm text-texto-tenue">Valor</p><p class="font-medium">{{ proxima.precio|pesos }}</p></div>
+      </div>
+      {% if consulta.indicaciones %}<p class="mt-3 text-sm text-texto-secundario">{{ consulta.indicaciones }}</p>{% endif %}
+      <a href="{% url 'web:paciente-citas' %}" class="btn btn-secondary btn-sm mt-5">Cambiar o cancelar</a>
+    {% else %}
+      <p class="text-sm text-texto-tenue">Próxima cita</p>
+      <h2 class="mb-4 text-xl">No tienes citas por venir</h2>
+      <a href="{% url 'web:paciente-reservar' %}" class="btn btn-primary btn-sm">Reservar una hora</a>
+    {% endif %}
+  </div>
+
+  <h3 class="mb-4">Accesos rápidos</h3>
+  <div class="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+    {% url 'web:paciente-reservar' as u1 %}{% url 'web:paciente-citas' as u2 %}{% url 'web:paciente-ficha' as u3 %}{% url 'web:notificaciones' as u4 %}{% url 'web:paciente-perfil' as u5 %}
+    {% include "web/parciales/acceso.html" with url=u1 icono="calendario" texto="Reservar hora" %}
+    {% include "web/parciales/acceso.html" with url=u2 icono="repetir" texto="Mis citas" %}
+    {% include "web/parciales/acceso.html" with url=u3 icono="ficha" texto="Mi ficha clínica" %}
+    {% include "web/parciales/acceso.html" with url=u4 icono="campana" texto="Notificaciones" %}
+    {% include "web/parciales/acceso.html" with url=u5 icono="usuario" texto="Mi perfil" %}
+  </div>
+
+  <div class="grid gap-5 lg:grid-cols-2">
+    <div class="card">
+      <div class="card-header"><h3>Resumen de tu ficha</h3><a href="{% url 'web:paciente-ficha' %}" class="btn btn-ghost btn-sm">Ver ficha</a></div>
+      {% if ficha %}
+        <ul class="detail-list">
+          <li><span class="detail-label">Atenciones registradas</span><span class="detail-value">{{ atenciones_vigentes }}</span></li>
+          <li><span class="detail-label">Última atención</span><span class="detail-value">{% if ultima %}{{ ultima.fecha|date:"j/m/Y" }}{% else %}—{% endif %}</span></li>
+          <li><span class="detail-label">Atendido por</span><span class="detail-value">{% if ultima %}{{ ultima.profesional.usuario.nombre }} {{ ultima.profesional.usuario.apellido }}{% else %}—{% endif %}</span></li>
+          <li><span class="detail-label">Próxima revisión sugerida</span><span class="detail-value">{% if revision %}{{ revision.proxima_revision|date:"j \d\e F \d\e Y" }}{% else %}—{% endif %}</span></li>
+        </ul>
+      {% else %}
+        <div class="estado-vacio">Tu podólogo creará tu ficha en tu primera atención.</div>
+      {% endif %}
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>Notificaciones recientes</h3><a href="{% url 'web:notificaciones' %}" class="btn btn-ghost btn-sm">Ver todas</a></div>
+      {% for n in notificaciones %}
+        <div class="{% if not forloop.last %}mb-3 border-b border-borde pb-3{% endif %}">
+          <p class="text-sm font-medium">{{ n.asunto }}</p>
+          <p class="text-sm text-texto-tenue">{% if n.enviada_en %}Enviado el {{ n.enviada_en|date:"j/m/Y" }}{% else %}Programado para el {{ n.programada_para|date:"j/m/Y" }}{% endif %}</p>
+        </div>
+      {% empty %}
+        <div class="estado-vacio">Aún no hay correos. Te escribiremos al reservar.</div>
+      {% endfor %}
+    </div>
+  </div>
+{% endblock %}

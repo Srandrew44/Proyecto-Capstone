@@ -1,0 +1,7 @@
+{% load mypodo %}{# Campo de texto obligatorio con su error. Recibe id, nombre, etiqueta y opcionales tipo, ayuda, auto; usa `valores` y `errores`. #}
+<div class="form-group">
+  <label class="form-label" for="{{ id }}">{{ etiqueta }} <span class="text-peligro">*</span></label>
+  <input type="{{ tipo|default:'text' }}" id="{{ id }}" name="{{ nombre }}" class="form-input" required{% if errores|obtener:nombre %} aria-invalid="true"{% endif %}
+    value="{{ valores|obtener:nombre|default:'' }}"{% if ayuda %} placeholder="{{ ayuda }}"{% endif %}{% if auto %} autocomplete="{{ auto }}"{% endif %}>
+  {% include "web/parciales/error_campo.html" with lista=errores|obtener:nombre %}
+</div>

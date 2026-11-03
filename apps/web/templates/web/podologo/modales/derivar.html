@@ -1,0 +1,28 @@
+{% extends "web/parciales/modal.html" %}
+{% block titulo %}Derivar desde la atención N° {{ numero }}{% endblock %}
+{% block accion %}{% url 'web:podologo-derivar' a.pk %}{% endblock %}
+{% block destino %}hx-target="#ficha-contenido"{% endblock %}
+{% block cuerpo %}
+  <div class="form-group">
+    <label class="form-label" for="d-esp">Especialidad</label>
+    <select id="d-esp" name="especialidad_destino" class="form-select" data-muestra="otra" data-objetivo="#grupo-detalle">
+      {% for valor, texto in especialidades %}<option value="{{ valor }}" {% if valores.especialidad_destino == valor %}selected{% endif %}>{{ texto }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="form-group" id="grupo-detalle" {% if valores.especialidad_destino != 'otra' %}hidden{% endif %}>
+    <label class="form-label" for="d-detalle">¿Cuál especialidad?</label>
+    <input id="d-detalle" name="especialidad_detalle" class="form-input" maxlength="100" value="{{ valores.especialidad_detalle|default:'' }}">
+    {% include "web/parciales/error_campo.html" with lista=errores.especialidad_detalle %}
+  </div>
+  <div class="form-group">
+    <label class="form-label" for="d-motivo">Motivo de la derivación <span class="text-peligro">*</span></label>
+    <textarea id="d-motivo" name="motivo" class="form-textarea" required>{{ valores.motivo|default:'' }}</textarea>
+    {% include "web/parciales/error_campo.html" with lista=errores.motivo %}
+  </div>
+  <div class="form-group">
+    <label class="form-label" for="d-resumen">Resumen clínico</label>
+    <textarea id="d-resumen" name="resumen_clinico" class="form-textarea">{{ valores.resumen_clinico|default:'' }}</textarea>
+    <p class="form-ayuda">Aparece en el PDF que el paciente lleva al especialista.</p>
+  </div>
+{% endblock %}
+{% block boton %}<button type="submit" class="btn btn-primary">Emitir derivación</button>{% endblock %}

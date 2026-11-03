@@ -1,0 +1,19 @@
+<p class="mb-2 text-sm text-texto-tenue" id="conteo">{{ pacientes|length }} de {{ total }} pacientes</p>
+<div class="overflow-x-auto">
+  <table class="tabla">
+    <thead><tr><th>Paciente</th><th>Ficha</th><th></th></tr></thead>
+    <tbody id="filas">
+      {% for p in pacientes %}
+        <tr>
+          <td><div class="flex items-center gap-3">
+            <div class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primario-claro text-sm font-semibold text-primario">{{ p.usuario.nombre|first }}{{ p.usuario.apellido|first }}</div>
+            <strong>{{ p.usuario.apellido }}, {{ p.usuario.nombre }}</strong></div></td>
+          <td>{% if p.ficha %}<span class="badge badge-success">Con ficha</span>{% else %}<span class="badge badge-neutral">Sin ficha</span>{% endif %}</td>
+          <td class="text-right"><a class="btn btn-secondary btn-sm" href="{% url 'web:podologo-ficha' p.pk %}">{% if p.ficha %}Abrir ficha{% else %}Crear ficha{% endif %}</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="3"><div class="estado-vacio">No hay pacientes que coincidan.</div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

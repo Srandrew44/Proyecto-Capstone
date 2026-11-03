@@ -1,0 +1,59 @@
+{% load mypodo %}
+{% url 'web:podologo-agenda' as url %}
+<div class="mb-5 flex flex-wrap items-center gap-2">
+  <a class="btn btn-secondary btn-sm" href="{{ url }}?fecha={{ anterior|date:'Y-m-d' }}" hx-get="{{ url }}?fecha={{ anterior|date:'Y-m-d' }}" hx-target="#agenda-dia" hx-push-url="true" aria-label="Día anterior" data-mover="-1">←</a>
+  <form hx-get="{{ url }}" hx-target="#agenda-dia" hx-push-url="true" hx-trigger="change" class="contents">
+    <input type="date" id="fecha" name="fecha" value="{{ fecha|date:'Y-m-d' }}" class="form-input w-auto py-1.5" aria-label="Fecha">
+  </form>
+  <a class="btn btn-secondary btn-sm" href="{{ url }}?fecha={{ siguiente|date:'Y-m-d' }}" hx-get="{{ url }}?fecha={{ siguiente|date:'Y-m-d' }}" hx-target="#agenda-dia" hx-push-url="true" aria-label="Día siguiente" data-mover="1">→</a>
+  <a class="btn btn-ghost btn-sm" href="{{ url }}" hx-get="{{ url }}?fecha={{ hoy|date:'Y-m-d' }}" hx-target="#agenda-dia" hx-push-url="{{ url }}" data-hoy>Hoy</a>
+</div>
+
+<div class="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
+  <div class="stat-card"><div class="stat-label">Citas</div><div class="stat-value" data-kpi="total">{{ total }}</div></div>
+  <div class="stat-card"><div class="stat-label">Realizadas</div><div class="stat-value text-exito" data-kpi="realizadas">{{ realizadas }}</div></div>
+  <div class="stat-card"><div class="stat-label">Pendientes</div><div class="stat-value text-primario" data-kpi="pendientes">{{ pendientes }}</div></div>
+  <div class="stat-card"><div class="stat-label">Ingresos estimados</div><div class="stat-value text-[1.375rem]" data-kpi="ingresos">{{ ingresos|pesos }}</div><div class="stat-nota">Citas no canceladas</div></div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h3 id="titulo-dia" class="first-letter:uppercase">{{ fecha|date:"l j \d\e F" }}</h3><span class="badge badge-info">En consulta</span></div>
+  <div id="cronograma" class="space-y-3">
+    {% for e in elementos %}
+      {% if e.cita %}{% with c=e.cita %}
+        <div class="timeline-item flex gap-4">
+          <div class="w-14 shrink-0 pt-3 text-sm font-semibold text-texto-secundario">{{ c.inicio|date:"H:i" }}<div class="text-xs font-normal text-texto-tenue">{{ c.fin|date:"H:i" }}</div></div>
+          <div class="timeline-card flex flex-1 flex-wrap items-start justify-between gap-3 rounded-md border border-l-4 px-4 py-3
+            {% if c.estado == 'realizada' %}border-l-exito bg-exito-fondo/50{% elif c.estado == 'no_asistio' %}border-l-peligro bg-peligro-fondo/50{% elif c.estado == 'cancelada' %}border-l-borde-fuerte bg-fondo opacity-70{% elif c.es_proxima %}border-l-acento bg-acento-claro{% else %}border-l-primario bg-white{% endif %}">
+            <div>
+              <strong>{{ c.paciente.usuario.nombre }} {{ c.paciente.usuario.apellido }}</strong>
+              {% if c.es_proxima %}<span class="badge badge-warning">Próxima</span>{% else %}{% badge_estado c.estado %}{% endif %}
+              <p class="text-sm text-texto-tenue">{{ c.tratamiento.nombre }} · {{ c.precio|pesos }}</p>
+              {% if c.comentarios_paciente %}<p class="mt-1.5 text-sm">💬 {{ c.comentarios_paciente }}</p>{% endif %}
+              {% if c.motivo_cancelacion %}<p class="text-sm text-texto-secundario">Motivo: {{ c.motivo_cancelacion }}</p>{% endif %}
+            </div>
+            <div class="flex flex-wrap gap-2">
+              {% url 'web:podologo-ficha' c.paciente_id as ficha %}
+              {% if c.pendiente %}
+                <a href="{{ ficha }}?cita={{ c.pk }}" class="btn btn-primary btn-sm">Atender</a>
+                <button type="button" class="btn btn-secondary btn-sm" hx-get="{% url 'web:podologo-inasistencia' c.pk %}" hx-target="#modal-contenido"
+                  {% if not c.comenzo %}disabled title="Disponible cuando comience la cita"{% endif %}>No asistió</button>
+                <button type="button" class="btn btn-ghost btn-sm" hx-get="{% url 'web:podologo-cancelar' c.pk %}" hx-target="#modal-contenido">Cancelar</button>
+              {% else %}
+                <a href="{{ ficha }}" class="btn btn-ghost btn-sm">Ver ficha</a>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      {% endwith %}{% else %}{% with b=e.bloqueo %}
+        <div class="flex gap-4">
+          <div class="w-14 shrink-0 pt-3 text-sm font-semibold text-texto-secundario">{{ b.inicio|date:"H:i" }}<div class="text-xs font-normal text-texto-tenue">{{ b.fin|date:"H:i" }}</div></div>
+          <div class="flex-1 rounded-md border border-dashed border-borde-fuerte bg-fondo px-4 py-3"><strong>⏸ Horario bloqueado</strong>
+            <p class="text-sm text-texto-tenue">{{ b.motivo|default:"Sin motivo indicado" }}</p></div>
+        </div>
+      {% endwith %}{% endif %}
+    {% empty %}
+      <div class="estado-vacio">No hay citas este día.</div>
+    {% endfor %}
+  </div>
+</div>

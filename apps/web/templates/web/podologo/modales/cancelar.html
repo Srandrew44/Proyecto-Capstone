@@ -1,0 +1,13 @@
+{% extends "web/parciales/modal.html" %}
+{% block titulo %}Cancelar cita{% endblock %}
+{% block accion %}{% url 'web:podologo-cancelar' cita.pk %}{% endblock %}
+{% block destino %}hx-target="#agenda-dia"{% endblock %}
+{% block cuerpo %}
+  <p class="mb-4">Se cancelará la cita de <strong>{{ cita.paciente.usuario.nombre }} {{ cita.paciente.usuario.apellido }}</strong> ({{ cita.inicio|date:"H:i" }}) y se le avisará por correo.</p>
+  <div class="form-group">
+    <label class="form-label" for="motivo">Motivo (lo verá el paciente)</label>
+    <input id="motivo" name="motivo" class="form-input" maxlength="200" value="{{ request.POST.motivo|default:'' }}">
+    {% include "web/parciales/error_campo.html" with lista=errores.motivo %}
+  </div>
+{% endblock %}
+{% block boton %}<button type="submit" class="btn btn-danger">Cancelar cita</button>{% endblock %}

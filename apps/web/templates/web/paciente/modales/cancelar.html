@@ -1,0 +1,13 @@
+{% extends "web/parciales/modal.html" %}
+{% block titulo %}Cancelar cita{% endblock %}
+{% block accion %}{% url 'web:paciente-cancelar' cita.pk %}{% endblock %}
+{% block destino %}hx-target="#listas-citas"{% endblock %}
+{% block cuerpo %}
+  <p class="mb-4">¿Cancelar tu cita del <strong>{{ cita.inicio|date:"l j \d\e F" }} a las {{ cita.inicio|date:"H:i" }}</strong>? La hora quedará libre para otro paciente.</p>
+  <div class="form-group">
+    <label class="form-label" for="motivo">Motivo (opcional)</label>
+    <input id="motivo" name="motivo" class="form-input" maxlength="200" value="{{ request.POST.motivo|default:'' }}">
+    {% include "web/parciales/error_campo.html" with lista=errores.motivo %}
+  </div>
+{% endblock %}
+{% block boton %}<button type="submit" class="btn btn-danger">Sí, cancelar</button>{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "web/base.html" %}
+{% block titulo %}Agenda del día{% endblock %}
+{% block encabezado %}Agenda del día{% endblock %}
+{% block bajada %}{{ consulta.nombre }}{% endblock %}
+{% block contenido %}
+  <div class="grid gap-5 xl:grid-cols-[1fr_320px]">
+    <div id="agenda-dia">{% include "web/podologo/parciales/agenda_dia.html" %}</div>
+    <div class="space-y-5">
+      <div class="card">
+        <div class="card-header"><h3>Cómo se registra</h3></div>
+        <ul class="list-disc space-y-2 pl-5 text-sm text-texto-secundario">
+          <li><strong>Atender</strong> abre la ficha con la cita elegida: al guardar la atención, la cita queda <em>realizada</em>.</li>
+          <li><strong>No asistió</strong> se habilita cuando ya pasó la hora de inicio.</li>
+          <li>Si cancelas, el paciente recibe un correo y la hora queda libre.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3>Acciones rápidas</h3></div>
+        <div class="flex flex-col gap-2">
+          <a href="{% url 'web:podologo-horario' %}" class="btn btn-secondary btn-block">🗓️ Bloquear un horario</a>
+          <a href="{% url 'web:podologo-pacientes' %}" class="btn btn-secondary btn-block">📝 Buscar una ficha</a>
+          <a href="{% url 'web:informes' %}" class="btn btn-secondary btn-block">📊 Ver informe del mes</a>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

@@ -1,0 +1,11 @@
+{# Antecedentes personales de la ficha: salen del perfil del paciente. Recibe `paciente`. #}
+<ul class="detail-list">
+  <li><span class="detail-label">RUT</span><span class="detail-value">{{ paciente.rut|default:"—" }}</span></li>
+  <li><span class="detail-label">Edad</span><span class="detail-value">{% if paciente.edad is not None %}{{ paciente.edad }} años{% else %}—{% endif %}</span></li>
+  <li><span class="detail-label">Fecha de nacimiento</span><span class="detail-value">{{ paciente.fecha_nacimiento|date:"j \d\e F \d\e Y"|default:"—" }}</span></li>
+  <li><span class="detail-label">Actividad</span><span class="detail-value">{{ paciente.actividad|default:"—" }}</span></li>
+  <li><span class="detail-label">Teléfono</span><span class="detail-value">{{ paciente.usuario.telefono|default:"—" }}</span></li>
+  <li><span class="detail-label">Contacto de emergencia</span><span class="detail-value">{{ paciente.telefono_contacto|default:"—" }}</span></li>
+  <li><span class="detail-label">Correo</span><span class="detail-value">{{ paciente.usuario.email }}</span></li>
+  <li><span class="detail-label">Dirección</span><span class="detail-value">{{ paciente.direccion|default:"—" }}{% if paciente.comuna %}, {{ paciente.comuna }}{% endif %}</span></li>
+</ul>

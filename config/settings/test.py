@@ -1,0 +1,10 @@
+"""Pruebas: correo en memoria y clave fija (nunca usar fuera de pruebas)."""
+
+from .base import *  # noqa: F403
+
+SECRET_KEY = "clave-solo-para-pruebas"  # noqa: S105
+DEBUG = False
+ALLOWED_HOSTS = ["testserver", "localhost"]
+EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+# Las cuentas de las pruebas usan @example.com: aquí sí se "envían" (a la bandeja en memoria).
+NOTIFICACIONES_OMITIR_FICTICIAS = False

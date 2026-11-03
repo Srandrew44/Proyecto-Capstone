@@ -1,0 +1,20 @@
+{% load mypodo %}{# Citas realizadas por semana. Recibe `grafico` (vistas/informes.barras_semanales). #}
+{% load l10n %}{% localize off %}
+{% if grafico.barras %}
+  <div class="overflow-x-auto">
+    <svg viewBox="0 0 {{ grafico.ancho }} {{ grafico.alto }}" width="{{ grafico.ancho }}" height="{{ grafico.alto }}" role="img" aria-label="Citas realizadas por semana" class="max-w-full">
+      <line x1="0" x2="{{ grafico.ancho }}" y1="{{ grafico.base }}" y2="{{ grafico.base }}" class="stroke-borde" stroke-width="1"/>
+      {% for b in grafico.barras %}
+        <g tabindex="0">
+          <title>Semana del {{ b.semana|date:"j \d\e F" }}: {{ b.realizadas }} realizadas · {{ b.canceladas }} canceladas · {{ b.no_asistio }} no asistió · {{ b.ingresos|pesos }}</title>
+          <rect x="{{ b.x }}" y="{{ b.y }}" width="{{ b.ancho }}" height="{{ b.altura }}" rx="4" class="fill-primario"/>
+          <text x="{{ b.centro }}" y="{{ b.y|add:-5 }}" text-anchor="middle" font-size="11" font-weight="600" class="fill-texto">{{ b.realizadas }}</text>
+          <text x="{{ b.centro }}" y="{{ grafico.alto|add:-6 }}" text-anchor="middle" font-size="10" class="fill-texto-tenue">{{ b.semana|date:"j/m" }}</text>
+        </g>
+      {% endfor %}
+    </svg>
+  </div>
+{% else %}
+  <div class="estado-vacio">Sin citas en el período.</div>
+{% endif %}
+{% endlocalize %}

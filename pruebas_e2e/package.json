@@ -1,0 +1,14 @@
+{
+  "name": "mypodo-pruebas-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pruebas de sistema (E2E) de MyPodo con Playwright",
+  "scripts": {
+    "test": "playwright test",
+    "reporte": "playwright show-report reporte-html"
+  },
+  "type": "commonjs",
+  "devDependencies": {
+    "@playwright/test": "1.56.1"
+  }
+}

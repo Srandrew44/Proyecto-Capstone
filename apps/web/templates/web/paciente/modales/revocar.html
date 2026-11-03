@@ -1,0 +1,7 @@
+{% extends "web/parciales/modal.html" %}
+{% block titulo %}Revocar consentimiento{% endblock %}
+{% block accion %}{% url 'web:paciente-revocar' %}{% endblock %}
+{% block cuerpo %}
+  <p>Si lo revocas no podrás reservar nuevas horas ni registrar atenciones hasta aceptarlo otra vez. La ficha ya registrada se conserva según exige la ley.</p>
+{% endblock %}
+{% block boton %}<button type="submit" class="btn btn-danger">Revocar</button>{% endblock %}

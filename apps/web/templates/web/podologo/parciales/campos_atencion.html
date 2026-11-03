@@ -1,0 +1,16 @@
+{% load mypodo %}{# Campos de texto de una atención (nueva o corrección). Recibe `campos_atencion`, `valores`, `errores` y `prefijo`. #}
+<div class="grid gap-x-4 md:grid-cols-2">
+  {% for campo, etiqueta in campos_atencion %}
+    <div class="form-group {% if campo != 'pie_derecho' and campo != 'pie_izquierdo' %}md:col-span-2{% endif %}">
+      <label class="form-label" for="{{ prefijo }}-{{ campo }}">{{ etiqueta }}{% if campo == 'observacion' or campo == 'tratamiento' %} <span class="text-xs font-normal text-texto-tenue">(al menos una de las dos)</span>{% endif %}</label>
+      <textarea id="{{ prefijo }}-{{ campo }}" name="{{ campo }}" class="form-textarea {% if campo == 'pie_derecho' or campo == 'pie_izquierdo' %}min-h-[64px]{% else %}min-h-[72px]{% endif %}"
+        {% if campo == 'pie_derecho' or campo == 'pie_izquierdo' %}placeholder="Comentario sobre este pie"{% endif %}>{{ valores|obtener:campo|default:'' }}</textarea>
+      {% include "web/parciales/error_campo.html" with lista=errores|obtener:campo %}
+    </div>
+  {% endfor %}
+  <div class="form-group">
+    <label class="form-label" for="{{ prefijo }}-proxima">Próxima revisión sugerida</label>
+    <input type="date" id="{{ prefijo }}-proxima" name="proxima_revision" class="form-input" value="{{ valores.proxima_revision|default:'' }}">
+    {% include "web/parciales/error_campo.html" with lista=errores.proxima_revision %}
+  </div>
+</div>

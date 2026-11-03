@@ -1,0 +1,71 @@
+{% extends "web/esqueleto.html" %}
+{% block cuerpo %}
+  <aside id="menu-lateral" class="fixed inset-y-0 left-0 z-40 flex w-[260px] -translate-x-full flex-col bg-gradient-to-b from-primario-oscuro via-primario-oscuro to-primario text-white shadow-lg transition-transform lg:translate-x-0">
+    <div class="border-b border-white/10 px-5 py-5">
+      <a href="{% url 'web:mi-panel' %}" class="no-underline">{% include "web/parciales/logo.html" with claro=True %}</a>
+      <small class="mt-1.5 block text-xs text-white/60">{% if user.rol == 'paciente' %}Módulo Paciente{% elif user.rol == 'profesional' %}Módulo Podólogo{% else %}Administración{% endif %}</small>
+    </div>
+    {% if user.rol == 'paciente' %}
+      <div class="sidebar-role mx-4 mt-4 rounded-md bg-acento-vivo/15 px-3.5 py-2.5 font-titulo text-xs font-semibold uppercase tracking-wide text-[#ffb48a]">Paciente</div>
+      <nav class="sidebar flex-1 overflow-y-auto px-3 py-2" aria-label="Menú principal">
+        <div class="nav-section-label">Principal</div>
+        <a href="{% url 'web:paciente-inicio' %}" class="nav-link{% if seccion == 'inicio' %} active{% endif %}">{% include "web/parciales/icono.html" with nombre="casa" clase="h-5 w-5 shrink-0" %} Inicio</a>
+        <a href="{% url 'web:paciente-reservar' %}" class="nav-link{% if seccion == 'reservar' %} active{% endif %}">{% include "web/parciales/icono.html" with nombre="calendario" clase="h-5 w-5 shrink-0" %} Reservar hora</a>
+        <a href="{% url 'web:paciente-citas' %}" class="nav-link{% if seccion == 'citas' %} active{% endif %}">{% include "web/parciales/icono.html" with nombre="repetir" clase="h-5 w-5 shrink-0" %} Mis citas</a>
+        <a href="{% url 'web:paciente-ficha' %}" class="nav-link{% if seccion == 'ficha' %} active{% endif %}">{% include "web/parciales/icono.html" with nombre="ficha" clase="h-5 w-5 shrink-0" %} Mi ficha clínica</a>
+        <a href="{% url 'web:notificaciones' %}" class="nav-link{% if seccion == 'notificaciones' %} active{% endif %}">{% include "web/parciales/icono.html" with nombre="campana" clase="h-5 w-5 shrink-0" %} Notificaciones</a>
+        <div class="nav-section-label">Cuenta</div>
+        <a href="{% url 'web:paciente-perfil' %}" class="nav-link{% if seccion == 'perfil' %} active{% endif %}">{% include "web/parciales/icono.html" with nombre="usuario" clase="h-5 w-5 shrink-0" %} Mi perfil</a>
+        <a href="{% url 'web:paciente-consentimiento' %}" class="nav-link{% if seccion == 'consentimiento' %} active{% endif %}">{% include "web/parciales/icono.html" with nombre="balanza" clase="h-5 w-5 shrink-0" %} Consentimiento</a>
+        {% include "web/parciales/salir.html" %}
+      </nav>
+    {% elif user.rol == 'profesional' %}
+      <div class="sidebar-role mx-4 mt-4 rounded-md bg-acento-vivo/15 px-3.5 py-2.5 font-titulo text-xs font-semibold uppercase tracking-wide text-[#ffb48a]">Podólogo</div>
+      <nav class="sidebar flex-1 overflow-y-auto px-3 py-2" aria-label="Menú principal">
+        <div class="nav-section-label">Clínica</div>
+        <a href="{% url 'web:podologo-inicio' %}" class="nav-link{% if seccion == 'inicio' %} active{% endif %}">{% include "web/parciales/icono.html" with nombre="casa" clase="h-5 w-5 shrink-0" %} Inicio</a>
+        <a href="{% url 'web:podologo-agenda' %}" class="nav-link{% if seccion == 'agenda' %} active{% endif %}">{% include "web/parciales/icono.html" with nombre="ficha" clase="h-5 w-5 shrink-0" %} Agenda del día</a>
+        <a href="{% url 'web:podologo-pacientes' %}" class="nav-link{% if seccion == 'pacientes' %} active{% endif %}">{% include "web/parciales/icono.html" with nombre="lista" clase="h-5 w-5 shrink-0" %} Pacientes y fichas</a>
+        <div class="nav-section-label">Gestión</div>
+        <a href="{% url 'web:podologo-horario' %}" class="nav-link{% if seccion == 'horario' %} active{% endif %}">{% include "web/parciales/icono.html" with nombre="calendario" clase="h-5 w-5 shrink-0" %} Horario y bloqueos</a>
+        <a href="{% url 'web:podologo-tratamientos' %}" class="nav-link{% if seccion == 'tratamientos' %} active{% endif %}">{% include "web/parciales/icono.html" with nombre="pie" clase="h-5 w-5 shrink-0" %} Tratamientos</a>
+        <a href="{% url 'web:informes' %}" class="nav-link{% if seccion == 'informes' %} active{% endif %}">{% include "web/parciales/icono.html" with nombre="grafico" clase="h-5 w-5 shrink-0" %} Informes</a>
+        <a href="{% url 'web:notificaciones' %}" class="nav-link{% if seccion == 'notificaciones' %} active{% endif %}">{% include "web/parciales/icono.html" with nombre="campana" clase="h-5 w-5 shrink-0" %} Notificaciones</a>
+        <div class="nav-section-label">Cuenta</div>
+        <a href="{% url 'web:podologo-perfil' %}" class="nav-link{% if seccion == 'perfil' %} active{% endif %}">{% include "web/parciales/icono.html" with nombre="usuario" clase="h-5 w-5 shrink-0" %} Mi perfil</a>
+        {% include "web/parciales/salir.html" %}
+      </nav>
+    {% else %}
+      <div class="sidebar-role mx-4 mt-4 rounded-md bg-acento-vivo/15 px-3.5 py-2.5 font-titulo text-xs font-semibold uppercase tracking-wide text-[#ffb48a]">Administrador</div>
+      <nav class="sidebar flex-1 overflow-y-auto px-3 py-2" aria-label="Menú principal">
+        <div class="nav-section-label">Gestión</div>
+        <a href="{% url 'web:informes' %}" class="nav-link{% if seccion == 'informes' %} active{% endif %}">{% include "web/parciales/icono.html" with nombre="grafico" clase="h-5 w-5 shrink-0" %} Informes</a>
+        <a href="{% url 'web:notificaciones' %}" class="nav-link{% if seccion == 'notificaciones' %} active{% endif %}">{% include "web/parciales/icono.html" with nombre="campana" clase="h-5 w-5 shrink-0" %} Notificaciones</a>
+        <a href="{% url 'admin:index' %}" class="nav-link">{% include "web/parciales/icono.html" with nombre="ajustes" clase="h-5 w-5 shrink-0" %} Panel de administración</a>
+        <div class="nav-section-label">Cuenta</div>
+        {% include "web/parciales/salir.html" %}
+      </nav>
+    {% endif %}
+    <div class="sidebar-footer border-t border-white/10 px-5 py-4 text-[0.8125rem] text-white/60">{{ user.nombre }} {{ user.apellido }}<br>{{ user.email }}</div>
+  </aside>
+
+  <div class="lg:pl-[260px]">
+    <header class="sticky top-0 z-30 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-borde bg-white px-4 py-3 lg:px-8">
+      <div class="flex items-center gap-3">
+        <button type="button" class="btn btn-ghost btn-sm lg:hidden" data-menu aria-controls="menu-lateral" aria-expanded="false" aria-label="Abrir menú">☰</button>
+        <div>
+          <h1 class="text-xl font-bold text-primario-oscuro">{% block encabezado %}{% endblock %}</h1>
+          <p class="text-[0.8125rem] text-texto-secundario">{% block bajada %}{% endblock %}</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">{% block acciones %}{% endblock %}</div>
+    </header>
+    <main class="p-4 lg:p-8">
+      {% block contenido %}{% endblock %}
+    </main>
+  </div>
+
+  <dialog id="modal" class="modal" aria-labelledby="modal-titulo">
+    <div id="modal-contenido"></div>
+  </dialog>
+{% endblock %}

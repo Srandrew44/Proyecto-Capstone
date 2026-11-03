@@ -1,0 +1,8 @@
+{% extends "web/parciales/modal.html" %}
+{% block titulo %}Registrar inasistencia{% endblock %}
+{% block accion %}{% url 'web:podologo-inasistencia' cita.pk %}{% endblock %}
+{% block destino %}hx-target="#agenda-dia"{% endblock %}
+{% block cuerpo %}
+  <p>¿Confirmas que <strong>{{ cita.paciente.usuario.nombre }} {{ cita.paciente.usuario.apellido }}</strong> no llegó a su cita de las {{ cita.inicio|date:"H:i" }}?</p>
+{% endblock %}
+{% block boton %}<button type="submit" class="btn btn-primary">Sí, no asistió</button>{% endblock %}

@@ -1,0 +1,241 @@
+{% extends "web/esqueleto.html" %}
+{% load mypodo %}
+{% block titulo %}{{ consulta.nombre }}{% endblock %}
+{% block cuerpo %}
+  {# Franja superior con los datos de contacto #}
+  <div class="bg-primario-oscuro text-[0.8125rem] text-white/80">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-2">
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-1">
+        {% if consulta.direccion %}<span class="inline-flex items-center gap-1.5">{% include "web/parciales/icono.html" with nombre="ubicacion" clase="h-4 w-4 text-acento-vivo" %}{{ consulta.direccion }}{% if consulta.comuna %}, {{ consulta.comuna }}{% endif %}</span>{% endif %}
+        <span class="inline-flex items-center gap-1.5">{% include "web/parciales/icono.html" with nombre="reloj" clase="h-4 w-4 text-acento-vivo" %}Reserva en línea las 24 horas</span>
+      </div>
+      <a href="{% url 'web:entrar' %}?modo=registro" class="hidden rounded-sm bg-acento px-3 py-1 font-titulo text-xs font-semibold text-white no-underline hover:bg-acento-oscuro sm:inline-block">Reservar hora</a>
+    </div>
+  </div>
+
+  {# Navegación #}
+  <nav class="sticky top-0 z-30 border-b border-borde bg-white/95 backdrop-blur">
+    <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5">
+      <a href="{% url 'web:portada' %}" class="no-underline" aria-label="MyPodo, inicio">{% include "web/parciales/logo.html" %}</a>
+      <div class="hidden items-center gap-1 font-titulo text-sm font-medium md:flex">
+        <a href="#servicios" class="rounded-full px-3.5 py-1.5 text-texto no-underline hover:bg-primario-claro hover:text-primario">Servicios</a>
+        <a href="#como-funciona" class="rounded-full px-3.5 py-1.5 text-texto no-underline hover:bg-primario-claro hover:text-primario">Cómo funciona</a>
+        <a href="#equipo" class="rounded-full px-3.5 py-1.5 text-texto no-underline hover:bg-primario-claro hover:text-primario">Equipo</a>
+        <a href="#contacto" class="rounded-full px-3.5 py-1.5 text-texto no-underline hover:bg-primario-claro hover:text-primario">Contacto</a>
+      </div>
+      <div class="flex gap-2">
+        {% if user.is_authenticated %}
+          <a href="{% url 'web:mi-panel' %}" class="btn btn-primary btn-sm">Ir a mi panel</a>
+        {% else %}
+          <a href="{% url 'web:entrar' %}" class="btn btn-ghost btn-sm">Iniciar sesión</a>
+          <a href="{% url 'web:entrar' %}?modo=registro" class="btn btn-primary btn-sm">Crear cuenta</a>
+        {% endif %}
+      </div>
+    </div>
+  </nav>
+
+  {# Portada principal #}
+  <section class="relative overflow-hidden bg-gradient-to-br from-primario-oscuro via-primario to-primario-violeta text-white">
+    <div class="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-white/5" aria-hidden="true"></div>
+    <div class="pointer-events-none absolute -bottom-32 left-1/3 h-80 w-80 rounded-full bg-acento-vivo/10" aria-hidden="true"></div>
+    <div class="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pb-28 pt-14 lg:grid-cols-[1.1fr_0.9fr] lg:pb-36 lg:pt-20">
+      <div>
+        <span class="mb-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 font-titulo text-xs font-semibold uppercase tracking-widest text-white/90">
+          <span class="h-2 w-2 rounded-full bg-acento-vivo"></span>{{ consulta.nombre }}
+        </span>
+        <h1 class="font-titulo text-[2.25rem] font-bold leading-tight text-white sm:text-[3.125rem]">Cuidado podológico profesional, con tu hora a un clic</h1>
+        <p class="mt-5 max-w-xl text-lg text-white/80">Elige a tu podólogo, reserva en línea y revisa tu ficha clínica cuando quieras. Te avisamos por correo antes de cada cita.</p>
+        <div class="mt-8 flex flex-wrap gap-3">
+          <a href="{% url 'web:entrar' %}?modo=registro" class="btn btn-primary px-7 py-3.5 text-base">Reservar mi hora {% include "web/parciales/icono.html" with nombre="flecha" clase="h-5 w-5" %}</a>
+          <a href="{% url 'web:entrar' %}" class="btn border border-white/40 px-7 py-3.5 text-base text-white hover:bg-white/10">Ya tengo cuenta</a>
+        </div>
+      </div>
+
+      {# Ilustración propia: una huella dentro de un círculo, con tarjetas flotantes #}
+      <div class="relative mx-auto hidden aspect-square w-full max-w-[420px] sm:block" aria-hidden="true">
+        <div class="absolute inset-6 rounded-full bg-white/10"></div>
+        <div class="absolute inset-16 grid place-items-center rounded-full bg-white shadow-lg">
+          <svg viewBox="0 0 200 260" class="h-3/4 w-3/4">
+            <path d="M100 252 C70 252 60 228 62 196 C64 166 50 136 48 110 C46 86 62 72 84 70 L150 66 C172 66 180 84 178 106 C176 130 152 150 148 176 C144 206 142 252 100 252 Z" class="fill-primario-claro stroke-primario" stroke-width="4"/>
+            <g class="fill-primario-claro stroke-primario" stroke-width="4">
+              <ellipse cx="158" cy="44" rx="17" ry="22"/><ellipse cx="127" cy="38" rx="11" ry="15"/><ellipse cx="105" cy="42" rx="10" ry="13"/><ellipse cx="86" cy="50" rx="9" ry="12"/><ellipse cx="69" cy="61" rx="8" ry="10"/>
+            </g>
+            <path d="M84 150 h14 l7-14 10 28 7-14 h14" class="fill-none stroke-acento-vivo" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="absolute left-0 top-10 flex items-center gap-3 rounded-lg bg-white px-4 py-3 text-texto shadow-lg">
+          <span class="icono-circulo h-10 w-10 text-acento">{% include "web/parciales/icono.html" with nombre="calendario" clase="h-5 w-5" %}</span>
+          <span class="font-titulo text-sm font-semibold leading-tight">Reserva<br><span class="text-xs font-medium text-texto-tenue">en segundos</span></span>
+        </div>
+        <div class="absolute bottom-10 right-0 flex items-center gap-3 rounded-lg bg-white px-4 py-3 text-texto shadow-lg">
+          <span class="icono-circulo h-10 w-10 text-acento">{% include "web/parciales/icono.html" with nombre="campana" clase="h-5 w-5" %}</span>
+          <span class="font-titulo text-sm font-semibold leading-tight">Recordatorio<br><span class="text-xs font-medium text-texto-tenue">2 días antes</span></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {# Tarjetas que montan sobre la portada #}
+  <section class="relative z-10 mx-auto -mt-20 max-w-6xl px-4">
+    <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      {% for icono, titulo, texto in caracteristicas %}
+        <div class="group rounded-lg border-b-4 border-transparent bg-white p-6 shadow-lg transition hover:-translate-y-1 hover:border-acento-vivo">
+          <span class="icono-circulo mb-4 text-acento transition group-hover:bg-acento group-hover:text-white">{% include "web/parciales/icono.html" with nombre=icono %}</span>
+          <h3 class="mb-2 text-base font-semibold text-primario-oscuro">{{ titulo }}</h3>
+          <p class="text-sm text-texto-secundario">{{ texto }}</p>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  {# Bienvenida #}
+  <section class="mx-auto grid max-w-6xl items-center gap-12 px-4 py-20 lg:grid-cols-2">
+    <div class="relative">
+      <div class="rounded-xl bg-gradient-to-br from-primario to-primario-violeta p-8 text-white shadow-lg">
+        <p class="font-titulo text-sm font-semibold uppercase tracking-widest text-white/70">Nuestra consulta</p>
+        <div class="mt-6 grid grid-cols-2 gap-4">
+          <div class="rounded-lg bg-white/10 p-5"><p class="font-titulo text-4xl font-bold">{{ profesionales|length }}</p><p class="text-sm text-white/75">podólogo{{ profesionales|length|pluralize }} en la agenda</p></div>
+          <div class="rounded-lg bg-white/10 p-5"><p class="font-titulo text-4xl font-bold">{{ tratamientos|length }}</p><p class="text-sm text-white/75">tratamiento{{ tratamientos|length|pluralize }} disponibles</p></div>
+          <div class="rounded-lg bg-white/10 p-5"><p class="font-titulo text-4xl font-bold">24/7</p><p class="text-sm text-white/75">reserva en línea</p></div>
+          <div class="rounded-lg bg-white/10 p-5"><p class="font-titulo text-4xl font-bold">48 h</p><p class="text-sm text-white/75">aviso antes de tu cita</p></div>
+        </div>
+      </div>
+      <div class="absolute -bottom-6 -right-4 hidden items-center gap-3 rounded-lg bg-acento px-5 py-4 text-white shadow-lg sm:flex">
+        {% include "web/parciales/icono.html" with nombre="escudo" clase="h-7 w-7" %}
+        <span class="font-titulo text-sm font-semibold leading-tight">Datos protegidos<br><span class="text-xs font-medium text-white/80">Ley 19.628 y 20.584</span></span>
+      </div>
+    </div>
+    <div>
+      <span class="antetitulo">Bienvenido</span>
+      <h2 class="titulo-seccion">Tu salud podológica en <span class="subrayado">buenas manos</span></h2>
+      <p class="mt-5 text-texto-secundario">En {{ consulta.nombre }} te atendemos en consulta, con agenda en línea y una ficha podológica que sigue tu tratamiento de una visita a otra.</p>
+      <ul class="mt-6 grid gap-3 sm:grid-cols-2">
+        <li class="flex items-center gap-2 text-sm font-medium">{% include "web/parciales/icono.html" with nombre="check" clase="h-5 w-5 text-acento" %}Ficha clínica digital</li>
+        <li class="flex items-center gap-2 text-sm font-medium">{% include "web/parciales/icono.html" with nombre="check" clase="h-5 w-5 text-acento" %}Derivación a especialistas</li>
+        <li class="flex items-center gap-2 text-sm font-medium">{% include "web/parciales/icono.html" with nombre="check" clase="h-5 w-5 text-acento" %}Seguimiento de pie diabético</li>
+        <li class="flex items-center gap-2 text-sm font-medium">{% include "web/parciales/icono.html" with nombre="check" clase="h-5 w-5 text-acento" %}Cancela o reagenda en línea</li>
+      </ul>
+      <a href="{% url 'web:entrar' %}?modo=registro" class="btn btn-primary mt-8">Reservar una hora</a>
+    </div>
+  </section>
+
+  {# Servicios: los tratamientos que se pueden reservar #}
+  <section id="servicios" class="bg-white py-20">
+    <div class="mx-auto max-w-6xl px-4">
+      <div class="mx-auto mb-12 max-w-2xl text-center">
+        <span class="antetitulo">Servicios</span>
+        <h2 class="titulo-seccion">Nuestros <span class="subrayado">tratamientos</span></h2>
+        <p class="mt-4 text-texto-secundario">Los mismos que puedes reservar en línea, con su duración y valor.</p>
+      </div>
+      <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {% for t in tratamientos %}
+          <div class="group flex flex-col rounded-lg border border-borde bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:border-primario hover:shadow-lg">
+            <span class="mb-4 grid h-14 w-14 place-items-center rounded-lg bg-primario-claro text-primario transition group-hover:bg-primario group-hover:text-white">{% include "web/parciales/icono.html" with nombre="pie" clase="h-7 w-7" %}</span>
+            <h3 class="mb-2 text-lg font-semibold text-primario-oscuro">{{ t.nombre }}</h3>
+            <p class="flex-1 text-sm text-texto-secundario">{{ t.descripcion }}</p>
+            <div class="mt-5 flex items-center justify-between border-t border-borde pt-4">
+              <span class="font-titulo text-lg font-bold text-acento">{{ t.precio|pesos }}</span>
+              <span class="inline-flex items-center gap-1 text-sm text-texto-tenue">{% include "web/parciales/icono.html" with nombre="reloj" clase="h-4 w-4" %}{{ t.duracion_min }} min</span>
+            </div>
+          </div>
+        {% empty %}
+          <div class="estado-vacio md:col-span-2 lg:col-span-3">Pronto publicaremos nuestros tratamientos.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  {# Por qué elegirnos y cómo funciona #}
+  <section id="como-funciona" class="mx-auto grid max-w-6xl gap-12 px-4 py-20 lg:grid-cols-2">
+    <div>
+      <span class="antetitulo">Por qué elegirnos</span>
+      <h2 class="titulo-seccion">Atención clínica, <span class="subrayado">cerca de ti</span></h2>
+      <div class="mt-8 space-y-6">
+        {% for icono, titulo, texto in razones %}
+          <div class="flex gap-4">
+            <span class="icono-circulo text-acento">{% include "web/parciales/icono.html" with nombre=icono %}</span>
+            <div><h3 class="text-base font-semibold text-primario-oscuro">{{ titulo }}</h3><p class="text-sm text-texto-secundario">{{ texto }}</p></div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="rounded-xl bg-white p-8 shadow-lg">
+      <h3 class="mb-6 text-xl font-bold text-primario-oscuro">Reserva en tres pasos</h3>
+      <ol class="space-y-5">
+        {% for titulo, texto in pasos %}
+          <li class="flex gap-4">
+            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-primario to-primario-violeta font-titulo font-bold text-white">{{ forloop.counter }}</span>
+            <div><p class="font-titulo font-semibold text-texto">{{ titulo }}</p><p class="text-sm text-texto-secundario">{{ texto }}</p></div>
+          </li>
+        {% endfor %}
+      </ol>
+      <a href="{% url 'web:entrar' %}?modo=registro" class="btn btn-primary btn-block mt-8">Empezar ahora</a>
+    </div>
+  </section>
+
+  {# Equipo #}
+  {% if profesionales %}
+    <section id="equipo" class="bg-white py-20">
+      <div class="mx-auto max-w-6xl px-4">
+        <div class="mx-auto mb-12 max-w-2xl text-center">
+          <span class="antetitulo">Equipo</span>
+          <h2 class="titulo-seccion">Conoce a nuestros <span class="subrayado">podólogos</span></h2>
+        </div>
+        <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {% for p in profesionales %}
+            <div class="group overflow-hidden rounded-lg border border-borde bg-white text-center shadow-sm transition hover:shadow-lg">
+              <div class="grid h-40 place-items-center bg-gradient-to-br from-primario-claro to-[#f6eefc]">
+                <span class="grid h-24 w-24 place-items-center rounded-full bg-gradient-to-br from-primario to-primario-violeta font-titulo text-3xl font-bold text-white shadow-md ring-4 ring-white">{{ p.usuario.nombre|first }}{{ p.usuario.apellido|first }}</span>
+              </div>
+              <div class="border-t-4 border-acento-vivo p-5">
+                <h3 class="text-base font-semibold text-primario-oscuro">{{ p.usuario.nombre }} {{ p.usuario.apellido }}</h3>
+                <p class="text-sm text-texto-tenue">{{ p.especialidad }}</p>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+  {% endif %}
+
+  {# Llamado a reservar #}
+  <section class="mx-auto max-w-6xl px-4 py-16">
+    <div class="flex flex-col items-start justify-between gap-6 overflow-hidden rounded-xl bg-gradient-to-r from-primario to-primario-violeta p-8 text-white shadow-lg sm:p-10 md:flex-row md:items-center">
+      <div class="flex items-center gap-5">
+        <span class="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-acento text-white">{% include "web/parciales/icono.html" with nombre="calendario" clase="h-8 w-8" %}</span>
+        <div>
+          <p class="font-titulo text-2xl font-bold">¿Te duelen los pies?</p>
+          <p class="text-white/80">Reserva tu hora en línea y recibe la confirmación por correo.</p>
+        </div>
+      </div>
+      <a href="{% url 'web:entrar' %}?modo=registro" class="btn btn-primary shrink-0 px-7 py-3.5 text-base">Reservar ahora</a>
+    </div>
+  </section>
+
+  {# Pie de página #}
+  <footer id="contacto" class="bg-primario-oscuro text-white/75">
+    <div class="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="lg:col-span-2">
+        {% include "web/parciales/logo.html" with claro=True %}
+        <p class="mt-4 max-w-sm text-sm">Agenda en línea y ficha podológica digital para {{ consulta.nombre }}.</p>
+      </div>
+      <div>
+        <h3 class="mb-4 text-base font-semibold text-white">Enlaces</h3>
+        <ul class="space-y-2 text-sm">
+          <li><a href="#servicios" class="text-white/75 no-underline hover:text-acento-vivo">Servicios</a></li>
+          <li><a href="#equipo" class="text-white/75 no-underline hover:text-acento-vivo">Equipo</a></li>
+          <li><a href="{% url 'web:entrar' %}" class="text-white/75 no-underline hover:text-acento-vivo">Iniciar sesión</a></li>
+          <li><a href="{% url 'web:entrar' %}?modo=registro" class="text-white/75 no-underline hover:text-acento-vivo">Crear cuenta</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="mb-4 text-base font-semibold text-white">Contacto</h3>
+        <ul class="space-y-3 text-sm">
+          <li class="flex gap-2">{% include "web/parciales/icono.html" with nombre="ubicacion" clase="h-5 w-5 shrink-0 text-acento-vivo" %}<span>{{ consulta.nombre }}{% if consulta.direccion %}<br>{{ consulta.direccion }}{% if consulta.comuna %}, {{ consulta.comuna }}{% endif %}{% endif %}</span></li>
+          {% if consulta.indicaciones %}<li class="text-white/60">{{ consulta.indicaciones }}</li>{% endif %}
+        </ul>
+      </div>
+    </div>
+    <div class="border-t border-white/10 py-5 text-center text-xs text-white/50">{{ consulta.nombre }} · Datos protegidos según la Ley N° 19.628 y la Ley N° 20.584</div>
+  </footer>
+{% endblock %}

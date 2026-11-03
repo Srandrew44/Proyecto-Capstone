@@ -1,0 +1,7 @@
+{% extends "web/parciales/modal.html" %}
+{% block ancho %}w-[min(860px,calc(100vw-2rem))]{% endblock %}
+{% block titulo %}Editar antecedentes mórbidos{% endblock %}
+{% block accion %}{% url 'web:podologo-antecedentes' paciente.pk %}{% endblock %}
+{% block destino %}hx-target="#ficha-contenido"{% endblock %}
+{% block cuerpo %}{% include "web/podologo/parciales/form_antecedentes.html" %}{% endblock %}
+{% block boton %}<button type="submit" class="btn btn-primary">Guardar cambios</button>{% endblock %}

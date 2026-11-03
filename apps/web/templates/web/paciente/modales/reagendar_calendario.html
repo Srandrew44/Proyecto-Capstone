@@ -1,0 +1,7 @@
+{% include "web/parciales/calendario.html" with objetivo="#calendario-reagendar" %}
+{% if cal.elegido %}
+  <input type="hidden" name="inicio" value="{{ cal.elegido.isoformat }}">
+  <p class="mt-4 text-sm" id="nueva-hora">Nueva hora: <strong>{{ cal.elegido|date:"l j \d\e F" }}, {{ cal.elegido|date:"H:i" }}</strong></p>
+{% else %}
+  <p class="mt-4 text-sm text-texto-tenue">Elige el día y la nueva hora.</p>
+{% endif %}

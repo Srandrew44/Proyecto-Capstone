@@ -1,0 +1,103 @@
+/* MyPodo — Tailwind. Las clases de componentes (btn, card, badge…) mantienen sus nombres para
+   que las plantillas se lean igual; el resto son utilidades. Estilo clínico: índigo de base,
+   naranja para las acciones principales y títulos en Poppins.
+   Se compila con `npm run build` en frontend/ y genera apps/web/static/web/css/app.css. */
+
+@font-face { font-family: 'DM Sans'; font-weight: 400; font-display: swap; src: url('../fuentes/dm-sans-400.woff2') format('woff2'); }
+@font-face { font-family: 'DM Sans'; font-weight: 500; font-display: swap; src: url('../fuentes/dm-sans-500.woff2') format('woff2'); }
+@font-face { font-family: 'DM Sans'; font-weight: 600; font-display: swap; src: url('../fuentes/dm-sans-600.woff2') format('woff2'); }
+@font-face { font-family: 'DM Sans'; font-weight: 700; font-display: swap; src: url('../fuentes/dm-sans-700.woff2') format('woff2'); }
+@font-face { font-family: 'Poppins'; font-weight: 500; font-display: swap; src: url('../fuentes/poppins-500.woff2') format('woff2'); }
+@font-face { font-family: 'Poppins'; font-weight: 600; font-display: swap; src: url('../fuentes/poppins-600.woff2') format('woff2'); }
+@font-face { font-family: 'Poppins'; font-weight: 700; font-display: swap; src: url('../fuentes/poppins-700.woff2') format('woff2'); }
+@font-face { font-family: 'Poppins'; font-weight: 800; font-display: swap; src: url('../fuentes/poppins-800.woff2') format('woff2'); }
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body { @apply bg-fondo font-sans leading-relaxed text-texto antialiased; }
+  h1, h2, h3, h4 { @apply font-titulo font-semibold leading-snug text-texto; }
+  h1 { @apply text-[1.75rem]; }
+  h2 { @apply text-[1.375rem]; }
+  h3 { @apply text-lg; }
+  a { @apply text-primario; }
+  [hidden] { display: none !important; }
+}
+
+@layer components {
+  /* Botones: el primario es naranja (la acción principal); el secundario, índigo. */
+  .btn { @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-md px-5 py-2.5 font-titulo text-sm font-semibold leading-snug no-underline transition disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-primary { @apply bg-acento text-white shadow-sm hover:bg-acento-oscuro; }
+  .btn-accent { @apply bg-primario text-white shadow-sm hover:bg-primario-oscuro; }
+  .btn-secondary { @apply border border-borde-fuerte bg-white text-primario hover:border-primario hover:bg-primario-claro; }
+  .btn-danger { @apply bg-peligro text-white hover:bg-[#a03025]; }
+  .btn-ghost { @apply bg-transparent px-3 py-2 text-texto-secundario hover:bg-primario-claro hover:text-primario; }
+  .btn-sm { @apply px-3.5 py-1.5 text-[0.8125rem]; }
+  .btn-block { @apply w-full; }
+
+  /* Tarjetas y cifras */
+  .card { @apply rounded-lg border border-borde/70 bg-white p-6 shadow-md; }
+  .card-header { @apply mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-borde pb-4; }
+  .card-header h3 { @apply relative pl-3.5 before:absolute before:inset-y-1 before:left-0 before:w-1 before:rounded-full before:bg-acento-vivo; }
+  .stat-card { @apply relative overflow-hidden rounded-lg border border-borde/70 bg-white px-6 py-5 shadow-md before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-gradient-to-r before:from-primario before:to-acento-vivo; }
+  .stat-label { @apply mb-1.5 text-[0.8125rem] font-medium text-texto-tenue; }
+  .stat-value { @apply font-titulo text-[1.75rem] font-bold leading-tight text-primario-oscuro; }
+  .stat-nota { @apply mt-1.5 text-xs text-texto-secundario; }
+
+  /* Títulos de sección, con la palabra clave subrayada en naranja */
+  .titulo-seccion { @apply font-titulo text-[1.75rem] font-bold text-primario-oscuro sm:text-[2.125rem]; }
+  .subrayado { @apply relative inline-block after:absolute after:-bottom-1 after:left-0 after:h-1 after:w-full after:rounded-full after:bg-acento-vivo; }
+  .antetitulo { @apply mb-2 inline-block font-titulo text-sm font-semibold uppercase tracking-widest text-acento; }
+
+  /* Etiquetas de estado */
+  .badge { @apply inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[0.6875rem] font-semibold uppercase tracking-wide; }
+  .badge-success { @apply bg-exito-fondo text-exito; }
+  .badge-warning { @apply bg-aviso-fondo text-aviso; }
+  .badge-danger { @apply bg-peligro-fondo text-peligro; }
+  .badge-info { @apply bg-primario-claro text-primario; }
+  .badge-neutral { @apply border border-borde bg-fondo text-texto-secundario; }
+
+  /* Formularios */
+  .form-group { @apply mb-4; }
+  .form-label { @apply mb-1.5 block text-[0.8125rem] font-semibold text-texto; }
+  .form-input, .form-select, .form-textarea { @apply block w-full rounded-md border-borde-fuerte bg-white px-3.5 py-2.5 text-[0.9375rem] text-texto focus:border-primario focus:ring-2 focus:ring-primario/20; }
+  .form-textarea { @apply min-h-[88px]; }
+  .form-check { @apply h-4 w-4 rounded border-borde-fuerte text-acento focus:ring-acento/30; }
+  .form-error { @apply mt-1 text-[0.8125rem] text-peligro; }
+  .form-ayuda { @apply mt-1 text-xs text-texto-tenue; }
+
+  /* Avisos */
+  .alert { @apply mb-5 flex items-start gap-3 rounded-md border-l-4 px-5 py-4 text-sm; }
+  .alert-info { @apply border-l-primario bg-primario-claro text-primario-oscuro; }
+  .alert-success { @apply border-l-exito bg-exito-fondo text-exito; }
+  .alert-warning { @apply border-l-acento-vivo bg-acento-claro text-acento-oscuro; }
+  .alert-danger { @apply border-l-peligro bg-peligro-fondo text-peligro; }
+
+  /* Menú lateral (fondo índigo) */
+  .nav-section-label { @apply px-3 pb-1.5 pt-4 text-[0.6875rem] font-semibold uppercase tracking-widest text-white/50; }
+  .nav-link { @apply relative mb-0.5 flex w-full items-center gap-2.5 rounded-md px-3 py-2.5 text-left text-sm font-medium text-white/75 no-underline transition hover:bg-white/10 hover:text-white; }
+  .nav-link.active { @apply bg-white/15 text-white before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-full before:bg-acento-vivo; }
+
+  /* Listas de detalle y tablas */
+  .detail-list > li { @apply flex justify-between gap-4 border-b border-borde py-2 text-sm last:border-0; }
+  .detail-label { @apply text-texto-secundario; }
+  .detail-value { @apply text-right font-medium; }
+  .tabla { @apply w-full text-sm; }
+  .tabla th { @apply border-b border-borde bg-fondo px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-texto-tenue; }
+  .tabla td { @apply border-b border-borde px-3 py-2.5 align-top; }
+  .tabla .num { @apply text-right tabular-nums; }
+
+  .estado-vacio { @apply rounded-md border border-dashed border-borde-fuerte bg-fondo/60 px-4 py-8 text-center text-sm text-texto-secundario; }
+  .titulo-display { @apply font-titulo text-[2rem] font-bold tracking-tight text-primario-oscuro; }
+  .modal { @apply max-w-[calc(100vw-2rem)] rounded-lg border border-borde p-0 shadow-lg; }
+  .icono-circulo { @apply grid h-12 w-12 shrink-0 place-items-center rounded-full bg-acento-claro text-2xl; }
+}
+
+/* htmx: indicador de carga y botones mientras se envía */
+.htmx-indicator { opacity: 0; transition: opacity 0.2s; }
+.htmx-request .htmx-indicator, .htmx-request.htmx-indicator { opacity: 1; }
+form.htmx-request button[type="submit"], button.htmx-request { opacity: 0.6; pointer-events: none; }
+
+dialog::backdrop { background: rgba(29, 32, 70, 0.5); }

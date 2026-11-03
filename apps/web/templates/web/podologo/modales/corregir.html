@@ -1,0 +1,21 @@
+{% extends "web/parciales/modal.html" %}
+{% load mypodo %}
+{% block ancho %}w-[min(900px,calc(100vw-2rem))]{% endblock %}
+{% block titulo %}Corregir atención N° {{ numero }}{% endblock %}
+{% block accion %}{% url 'web:podologo-corregir' a.pk %}{% endblock %}
+{% block destino %}hx-target="#ficha-contenido"{% endblock %}
+{% block cuerpo %}
+  <p class="mb-4 text-sm text-texto-secundario">La original queda en el historial marcada como reemplazada. Cambia solo lo que corresponda.</p>
+  <div class="form-group">
+    <label class="form-label" for="c-motivo">Motivo de la corrección <span class="text-peligro">*</span></label>
+    <input id="c-motivo" name="motivo_correccion" class="form-input" maxlength="200" required value="{{ valores.motivo_correccion|default:'' }}">
+    {% include "web/parciales/error_campo.html" with lista=errores.motivo_correccion %}
+  </div>
+  {% include "web/podologo/parciales/campos_atencion.html" with prefijo="c" %}
+  <fieldset class="mt-2 rounded-md border border-borde p-4">
+    <legend class="px-1 text-sm font-semibold">Dibujo de los pies</legend>
+    {% dibujo_pies marcas_actuales editable=True %}
+    {% include "web/parciales/error_campo.html" with lista=errores.marcas %}
+  </fieldset>
+{% endblock %}
+{% block boton %}<button type="submit" class="btn btn-primary">Guardar corrección</button>{% endblock %}

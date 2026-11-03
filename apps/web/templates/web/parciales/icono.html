@@ -1,0 +1,24 @@
+{# Íconos de línea (24 x 24). Uso: {% include "web/parciales/icono.html" with nombre="calendario" clase="h-6 w-6" %} #}
+<svg viewBox="0 0 24 24" class="{{ clase|default:'h-6 w-6' }}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  {% if nombre == "calendario" %}<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/>
+  {% elif nombre == "campana" %}<path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>
+  {% elif nombre == "ficha" %}<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 3.5h6v3H9zM8.5 11h7M8.5 14.5h7M8.5 18h4"/>
+  {% elif nombre == "escudo" %}<path d="M12 3l7 3v5.5c0 4.3-3 7.8-7 9.5-4-1.7-7-5.2-7-9.5V6z"/><path d="M9 12l2 2 4-4"/>
+  {% elif nombre == "pie" %}<path d="M12.5 9.5c3 0 4.6 2.4 4.2 5.9-.4 3.3-1.7 6.9-4.5 6.9-2.4 0-3-2.5-3.1-4.8-.2-4.2.6-8 3.4-8z"/><circle cx="17" cy="5.7" r="1.5"/><circle cx="13.3" cy="4.4" r="1.2"/><circle cx="10" cy="5" r="1"/><circle cx="7.6" cy="6.8" r=".9"/>
+  {% elif nombre == "reloj" %}<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>
+  {% elif nombre == "usuario" %}<circle cx="12" cy="8" r="3.8"/><path d="M4.5 20c1.2-3.6 4.2-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/>
+  {% elif nombre == "check" %}<circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.7 2.7L16 9.5"/>
+  {% elif nombre == "telefono" %}<path d="M5 4h3.5l1.5 4-2 1.5a11 11 0 0 0 6.5 6.5l1.5-2 4 1.5V19a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 5.6 1.5 1.5 0 0 1 5 4z"/>
+  {% elif nombre == "ubicacion" %}<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 1 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>
+  {% elif nombre == "estetoscopio" %}<path d="M6 3.5v5a4 4 0 0 0 8 0v-5M6 3.5H4.5M14 3.5h1.5M10 12.5v2.5a4.5 4.5 0 0 0 9 0v-1.5"/><circle cx="19" cy="11.5" r="2"/>
+  {% elif nombre == "corazon" %}<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.5 2.8C19.5 15.4 12 20 12 20z"/><path d="M7.5 12h2.5l1.2-2 1.6 4 1.2-2h2.5"/>
+  {% elif nombre == "flecha" %}<path d="M5 12h14M13 6l6 6-6 6"/>
+  {% elif nombre == "casa" %}<path d="M4 11l8-6.5 8 6.5M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>
+  {% elif nombre == "grafico" %}<path d="M4 20h16M7 16v-5M12 16V7M17 16v-8"/>
+  {% elif nombre == "salir" %}<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/>
+  {% elif nombre == "ajustes" %}<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>
+  {% elif nombre == "balanza" %}<path d="M12 4v16M7 20h10M5 7h14M5 7l-2.5 6a2.5 2.5 0 0 0 5 0zM19 7l-2.5 6a2.5 2.5 0 0 0 5 0z"/>
+  {% elif nombre == "repetir" %}<path d="M4 12a8 8 0 0 1 13.7-5.6L20 9M20 4v5h-5M20 12a8 8 0 0 1-13.7 5.6L4 15M4 20v-5h5"/>
+  {% elif nombre == "lista" %}<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>
+  {% endif %}
+</svg>

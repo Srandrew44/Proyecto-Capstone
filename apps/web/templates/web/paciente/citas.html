@@ -1,0 +1,8 @@
+{% extends "web/base.html" %}
+{% block titulo %}Mis citas{% endblock %}
+{% block encabezado %}Mis citas{% endblock %}
+{% block bajada %}Puedes cancelar o cambiar la hora hasta {{ cancelacion_min_horas }} horas antes{% endblock %}
+{% block acciones %}<a href="{% url 'web:paciente-reservar' %}" class="btn btn-primary btn-sm">+ Reservar hora</a>{% endblock %}
+{% block contenido %}
+  <div id="listas-citas">{% include "web/paciente/parciales/listas_citas.html" %}</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{# Marco de los diálogos: el contenido lo carga htmx en #modal-contenido (web/base.html). #}
+<div class="{% block ancho %}w-[min(520px,calc(100vw-2rem))]{% endblock %}">
+  <div class="flex items-center justify-between gap-3 border-b border-borde px-6 py-4">
+    <h3 id="modal-titulo">{% block titulo %}{% endblock %}</h3>
+    <button type="button" class="btn btn-ghost btn-sm" data-cerrar-modal aria-label="Cerrar">✕</button>
+  </div>
+  <form hx-post="{% block accion %}{% endblock %}" {% block destino %}{% endblock %} novalidate>
+    <div class="max-h-[70vh] overflow-y-auto px-6 py-5">
+      {% include "web/parciales/errores.html" %}
+      {% block cuerpo %}{% endblock %}
+    </div>
+    <div class="flex justify-end gap-2 border-t border-borde px-6 py-4">
+      <button type="button" class="btn btn-secondary" data-cerrar-modal>Volver</button>
+      {% block boton %}{% endblock %}
+    </div>
+  </form>
+</div>

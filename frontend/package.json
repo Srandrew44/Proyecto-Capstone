@@ -1,0 +1,16 @@
+{
+  "name": "mypodo-frontend",
+  "private": true,
+  "description": "Compila el CSS de Tailwind y copia htmx y las fuentes a apps/web/static. El resultado se versiona: Docker no necesita Node.",
+  "scripts": {
+    "build": "tailwindcss -c tailwind.config.js -i estilos.css -o ../apps/web/static/web/css/app.css --minify && node copiar-vendor.js",
+    "watch": "tailwindcss -c tailwind.config.js -i estilos.css -o ../apps/web/static/web/css/app.css --watch"
+  },
+  "devDependencies": {
+    "@fontsource/dm-sans": "5.1.0",
+    "@fontsource/poppins": "5.1.0",
+    "@tailwindcss/forms": "0.5.9",
+    "htmx.org": "2.0.4",
+    "tailwindcss": "3.4.17"
+  }
+}

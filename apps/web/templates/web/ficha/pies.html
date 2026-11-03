@@ -1,0 +1,58 @@
+{# Dibujo de los pies con la simbología (contexto de apps/web/pies.py). Editable: lo maneja static/web/js/pies.js. #}
+{% load l10n %}{% localize off %}
+<div class="dibujo-pies" data-dibujo-pies{% if editable %} data-editable{% endif %}>
+  {% if editable %}
+    <p class="mb-2 text-xs text-texto-secundario">Elige un símbolo y haz clic sobre el pie para marcarlo. Haz clic sobre una marca para quitarla.</p>
+    <div class="mb-3 flex flex-wrap gap-2" role="group" aria-label="Simbología">
+      {% for s in simbolos %}
+        <button type="button" data-simbolo="{{ s.codigo }}" aria-pressed="false"
+          class="inline-flex items-center gap-1.5 rounded-md border border-borde bg-white px-2.5 py-1.5 text-xs font-medium text-texto-secundario transition hover:border-info aria-pressed:border-info aria-pressed:bg-info-fondo aria-pressed:text-info">
+          <svg viewBox="-12 -12 24 24" width="22" height="22" overflow="visible" aria-hidden="true">{% include "web/ficha/simbolo.html" %}</svg>
+          {{ s.nombre }}
+        </button>
+      {% endfor %}
+    </div>
+    <input type="hidden" name="{{ nombre_campo }}" value="{{ marcas_json }}" data-marcas>
+  {% endif %}
+
+  <div class="overflow-x-auto">
+    <svg viewBox="0 0 {{ ancho }} {{ alto|add:26 }}" class="min-w-[560px] w-full select-none" role="img"
+      aria-label="Dibujo de los pies{% if marcas %} con {{ marcas|length }} marca{{ marcas|length|pluralize }}{% endif %}" data-lienzo>
+      {% for v in vistas %}
+        <g transform="translate({% if v.reflejar %}{{ v.x0|add:ancho_vista }} 0) scale(-1 1{% else %}{{ v.x0 }} 0{% endif %})"
+          class="fill-white stroke-texto-tenue" stroke-width="1.5">
+          {% if v.es_planta %}
+            <path d="{{ planta.contorno }}"/>
+            {% for cx, cy, rx, ry in planta.dedos %}<ellipse cx="{{ cx }}" cy="{{ cy }}" rx="{{ rx }}" ry="{{ ry }}"/>{% endfor %}
+          {% else %}
+            <path d="{{ dorso.contorno }}"/>
+            {% for x1, y1, x2, y2 in dorso.lineas %}<line x1="{{ x1 }}" y1="{{ y1 }}" x2="{{ x2 }}" y2="{{ y2 }}" class="stroke-borde-fuerte" stroke-dasharray="3 5"/>{% endfor %}
+            {% for d in dorso.dedos %}
+              <rect x="{{ d.x }}" y="{{ d.y }}" width="{{ d.ancho }}" height="{{ d.alto }}" rx="{{ d.radio }}"/>
+              <rect x="{{ d.ux }}" y="{{ d.uy }}" width="{{ d.uancho }}" height="{{ d.ualto }}" rx="3" class="stroke-borde-fuerte"/>
+            {% endfor %}
+          {% endif %}
+        </g>
+        <text x="{{ v.centro }}" y="{{ alto|add:20 }}" text-anchor="middle" font-size="11" class="fill-texto-tenue">{{ v.nombre }}</text>
+        {% if editable %}
+          <rect x="{{ v.x0 }}" y="0" width="{{ ancho_vista }}" height="{{ alto }}" fill="transparent" class="cursor-crosshair"
+            data-zona="{{ v.codigo }}" data-nombre="{{ v.nombre }}" data-x0="{{ v.x0 }}" data-ancho="{{ ancho_vista }}" data-alto="{{ alto }}"/>
+        {% endif %}
+      {% endfor %}
+      <g data-capa-marcas>
+        {% for m in marcas %}
+          <svg x="{{ m.x }}" y="{{ m.y }}" width="{{ tamano }}" height="{{ tamano }}" viewBox="-12 -12 24 24" overflow="visible"
+            data-indice="{{ forloop.counter0 }}"{% if editable %} class="cursor-pointer"{% endif %}>
+            <title>{{ m.nombre }} · {{ m.vista }}</title>
+            {% include "web/ficha/simbolo.html" with s=m.simbolo %}
+          </svg>
+        {% endfor %}
+      </g>
+    </svg>
+  </div>
+
+  <ul class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-texto-secundario" data-lista-marcas>
+    {% for m in marcas %}<li>{{ m.nombre }} <span class="text-texto-tenue">· {{ m.vista }}</span></li>{% empty %}<li class="text-texto-tenue">Sin marcas en el dibujo.</li>{% endfor %}
+  </ul>
+</div>
+{% endlocalize %}

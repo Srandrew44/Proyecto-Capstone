@@ -1,0 +1,9 @@
+{% extends "web/base.html" %}
+{% block titulo %}Notificaciones{% endblock %}
+{% block encabezado %}Notificaciones{% endblock %}
+{% block bajada %}Correos sobre tus citas{% endblock %}
+{% block contenido %}
+  <div class="card">
+    <div id="notificaciones">{% include "web/parciales/notificaciones_lista.html" %}</div>
+  </div>
+{% endblock %}

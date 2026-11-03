@@ -1,0 +1,28 @@
+{% load mypodo %}
+<form class="card mb-6" id="form-atencion" hx-post="{% url 'web:podologo-atencion' paciente.pk %}" hx-target="#ficha-contenido" novalidate>
+  <div class="card-header"><h3>Nueva atención</h3><span class="text-sm text-texto-tenue">N° {{ siguiente_numero }}</span></div>
+  {% include "web/parciales/errores.html" %}
+  <div class="form-group max-w-md">
+    <label class="form-label" for="a-cita">Cita</label>
+    <select id="a-cita" name="cita" class="form-select">
+      <option value="">Sin cita (atención fuera de agenda, hora actual)</option>
+      {% for c in citas %}
+        <option value="{{ c.pk }}" {% if valores.cita|default:cita_elegida == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.inicio|date:"j/m/Y, H:i" }} · {{ c.tratamiento.nombre }}</option>
+      {% endfor %}
+    </select>
+    {% include "web/parciales/error_campo.html" with lista=errores.cita %}
+    <p class="form-ayuda">Con cita, la atención toma su hora de inicio y la cita queda realizada.</p>
+  </div>
+  {% include "web/podologo/parciales/campos_atencion.html" with prefijo="a" %}
+
+  <fieldset class="mt-2 rounded-md border border-borde p-4">
+    <legend class="px-1 text-sm font-semibold">Dibujo de los pies</legend>
+    {% dibujo_pies marcas_actuales editable=True %}
+    {% include "web/parciales/error_campo.html" with lista=errores.marcas %}
+  </fieldset>
+
+  <div class="mt-5">
+    <button type="submit" class="btn btn-primary">Guardar atención</button>
+    <p class="mt-2 text-xs text-texto-tenue">Una atención guardada no se edita ni se borra: si hay un error, se registra una corrección enlazada.</p>
+  </div>
+</form>

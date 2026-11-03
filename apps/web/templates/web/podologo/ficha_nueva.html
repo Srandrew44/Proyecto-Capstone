@@ -1,0 +1,20 @@
+{% extends "web/base.html" %}
+{% block titulo %}Crear ficha{% endblock %}
+{% block encabezado %}<span id="nombre-paciente">{{ paciente.usuario.nombre }} {{ paciente.usuario.apellido }}</span>{% endblock %}
+{% block bajada %}Ficha podológica{% endblock %}
+{% block acciones %}<a href="{% url 'web:podologo-pacientes' %}" class="btn btn-ghost btn-sm">← Pacientes</a>{% endblock %}
+{% block contenido %}
+  <div id="ficha">
+    <div class="alert alert-info"><span aria-hidden="true">📋</span><div>
+      <strong>{{ paciente.usuario.nombre }} aún no tiene ficha.</strong> Completa lo que sepas de sus antecedentes mórbidos;
+      lo que no sepas queda como “sin registro” y se puede completar después.
+    </div></div>
+    <form class="card" id="form-crear" method="post" action="{% url 'web:podologo-ficha' paciente.pk %}" novalidate>
+      {% csrf_token %}
+      <div class="card-header"><h3>Antecedentes mórbidos</h3></div>
+      {% include "web/parciales/errores.html" %}
+      {% include "web/podologo/parciales/form_antecedentes.html" %}
+      <button type="submit" class="btn btn-primary">Crear ficha</button>
+    </form>
+  </div>
+{% endblock %}

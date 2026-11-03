@@ -1,0 +1,6 @@
+{% extends "web/parciales/modal.html" %}
+{% block titulo %}Quitar bloqueo{% endblock %}
+{% block accion %}{% url 'web:podologo-bloqueo-quitar' bloqueo.pk %}{% endblock %}
+{% block destino %}hx-target="#bloqueos-bloque"{% endblock %}
+{% block cuerpo %}<p>Esos horarios volverán a quedar disponibles para reservar.</p>{% endblock %}
+{% block boton %}<button type="submit" class="btn btn-danger">Quitar</button>{% endblock %}

@@ -1,0 +1,11 @@
+{# Un símbolo de la simbología, en una caja de 24 x 24 centrada en 0,0. Recibe `s` (apps/web/pies.py). #}
+{% load l10n %}{% localize off %}
+<g class="stroke-info fill-none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+  {% if s.trazo %}<path d="{{ s.trazo }}"/>{% endif %}
+  {% for cx, cy, r in s.puntos %}<circle cx="{{ cx }}" cy="{{ cy }}" r="{{ r }}" class="fill-info stroke-none"/>{% endfor %}
+  {% if s.elipse %}<ellipse cx="0" cy="0" rx="{{ s.elipse.0 }}" ry="{{ s.elipse.1 }}"/>{% endif %}
+  {% if s.texto %}<text x="0" y="2.6" text-anchor="middle" font-size="7.5" font-weight="700" class="fill-info stroke-none">{{ s.texto }}</text>{% endif %}
+  {% if s.circulo %}<circle cx="0" cy="0" r="{{ s.circulo }}"/>{% endif %}
+  {% for gx, gy in s.guiones %}<path d="M{{ gx }} {{ gy }} h2.4" stroke-width="1.6"/>{% endfor %}
+</g>
+{% endlocalize %}

@@ -1,0 +1,18 @@
+{% load mypodo %}
+<div class="card" id="reserva-lista">
+  <div class="py-4 text-center">
+    <div class="text-5xl" aria-hidden="true">✅</div>
+    <h2 class="titulo-display my-2">¡Reserva confirmada!</h2>
+    <p class="text-texto-secundario">Te enviamos la confirmación por correo y te recordaremos la cita 48 horas antes.</p>
+  </div>
+  <ul class="detail-list mx-auto my-4 max-w-md">
+    <li><span class="detail-label">Fecha y hora</span><span class="detail-value">{{ cita.inicio|date:"l j \d\e F" }}, {{ cita.inicio|date:"H:i" }} hrs</span></li>
+    <li><span class="detail-label">Podólogo</span><span class="detail-value">{{ cita.profesional.usuario.nombre }} {{ cita.profesional.usuario.apellido }}</span></li>
+    <li><span class="detail-label">Tratamiento</span><span class="detail-value">{{ cita.tratamiento.nombre }}</span></li>
+    <li><span class="detail-label">Estado</span><span class="detail-value">{% badge_estado cita.estado %}</span></li>
+  </ul>
+  <div class="mt-5 flex flex-wrap justify-center gap-3">
+    <a href="{% url 'web:paciente-citas' %}" class="btn btn-primary">Ver mis citas</a>
+    <a href="{% url 'web:paciente-inicio' %}" class="btn btn-secondary">Volver al inicio</a>
+  </div>
+</div>

@@ -1,0 +1,10 @@
+{% extends "web/base.html" %}
+{% load mypodo %}
+{% block titulo %}Ficha clínica{% endblock %}
+{% block encabezado %}<span id="nombre-paciente">{{ paciente.usuario.nombre }} {{ paciente.usuario.apellido }}</span>{% endblock %}
+{% block bajada %}Ficha podológica{% endblock %}
+{% block acciones %}<a href="{% url 'web:podologo-pacientes' %}" class="btn btn-ghost btn-sm">← Pacientes</a>{% endblock %}
+{% block contenido %}
+  <div id="ficha-contenido">{% include "web/podologo/parciales/ficha_contenido.html" %}</div>
+{% endblock %}
+{% block scripts %}<script src="{% estatico 'web/js/pies.js' %}"></script>{% endblock %}

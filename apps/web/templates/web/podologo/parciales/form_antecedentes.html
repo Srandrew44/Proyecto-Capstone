@@ -1,0 +1,42 @@
+{% load mypodo %}{# Campos de los antecedentes mórbidos. Recibe `form` (vistas/podologo._form_antecedentes) y `errores`. #}
+<p class="mb-3 text-sm font-semibold text-texto-secundario">Patologías y condición</p>
+<div class="grid gap-x-4 sm:grid-cols-2 lg:grid-cols-4">
+  {% for campo, etiqueta, valor in form.si_no %}
+    <div class="form-group">
+      <label class="form-label" for="f-{{ campo }}">{{ etiqueta }}</label>
+      <select id="f-{{ campo }}" name="{{ campo }}" class="form-select">
+        <option value="" {% if valor == '' %}selected{% endif %}>Sin registro</option>
+        <option value="true" {% if valor == 'true' %}selected{% endif %}>Sí</option>
+        <option value="false" {% if valor == 'false' %}selected{% endif %}>No</option>
+      </select>
+    </div>
+  {% endfor %}
+</div>
+<p class="mb-3 mt-2 text-sm font-semibold text-texto-secundario">Pulsos</p>
+<div class="grid gap-x-4 sm:grid-cols-3">
+  {% for campo, etiqueta, valor in form.pulsos %}
+    <div class="form-group">
+      <label class="form-label" for="f-{{ campo }}">{{ etiqueta }}</label>
+      <select id="f-{{ campo }}" name="{{ campo }}" class="form-select">
+        <option value="" {% if not valor %}selected{% endif %}>Sin registro</option>
+        <option value="presente" {% if valor == 'presente' %}selected{% endif %}>Presente</option>
+        <option value="disminuido" {% if valor == 'disminuido' %}selected{% endif %}>Disminuido</option>
+        <option value="ausente" {% if valor == 'ausente' %}selected{% endif %}>Ausente</option>
+      </select>
+    </div>
+  {% endfor %}
+</div>
+<p class="mb-3 mt-2 text-sm font-semibold text-texto-secundario">Otros antecedentes</p>
+<div class="grid gap-x-4 sm:grid-cols-2">
+  {% for campo, etiqueta, ayuda, corto, valor in form.textos %}
+    <div class="form-group {% if not corto %}sm:col-span-2{% endif %}">
+      <label class="form-label" for="f-{{ campo }}">{{ etiqueta }}</label>
+      {% if corto %}
+        <input id="f-{{ campo }}" name="{{ campo }}" class="form-input" value="{{ valor }}" placeholder="{{ ayuda }}">
+      {% else %}
+        <textarea id="f-{{ campo }}" name="{{ campo }}" class="form-textarea min-h-[64px]">{{ valor }}</textarea>
+      {% endif %}
+      {% include "web/parciales/error_campo.html" with lista=errores|obtener:campo %}
+    </div>
+  {% endfor %}
+</div>

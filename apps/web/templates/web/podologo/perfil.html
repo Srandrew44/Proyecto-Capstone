@@ -1,0 +1,32 @@
+{% extends "web/base.html" %}
+{% block titulo %}Mi perfil{% endblock %}
+{% block encabezado %}Mi perfil{% endblock %}
+{% block bajada %}Datos profesionales{% endblock %}
+{% block contenido %}
+  {% with profesional=user.profesional %}
+  <div class="grid gap-5 lg:grid-cols-2">
+    <div class="card">
+      <div class="card-header justify-start">
+        <div class="grid h-14 w-14 place-items-center rounded-full bg-podologo-claro text-lg font-semibold text-podologo">{{ user.nombre|first }}{{ user.apellido|first }}</div>
+        <div><h3>{{ user.nombre }} {{ user.apellido }}</h3><p class="text-sm text-texto-tenue">{{ profesional.especialidad }}</p></div>
+      </div>
+      <ul class="detail-list">
+        <li><span class="detail-label">Correo</span><span class="detail-value">{{ user.email }}</span></li>
+        <li><span class="detail-label">Teléfono</span><span class="detail-value">{{ user.telefono|default:"—" }}</span></li>
+        <li><span class="detail-label">N° de registro</span><span class="detail-value">{{ profesional.numero_colegiado|default:"—" }}</span></li>
+        <li><span class="detail-label">Pausa entre citas</span><span class="detail-value">{{ profesional.pausa_entre_citas_min }} min</span></li>
+      </ul>
+      {% if profesional.descripcion %}<p class="mt-4 text-sm text-texto-secundario">{{ profesional.descripcion }}</p>{% endif %}
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>Consulta</h3></div>
+      <ul class="detail-list">
+        <li><span class="detail-label">Nombre</span><span class="detail-value">{{ consulta.nombre }}</span></li>
+        <li><span class="detail-label">Dirección</span><span class="detail-value">{{ consulta.direccion|default:"Sin configurar" }}{% if consulta.comuna %}, {{ consulta.comuna }}{% endif %}</span></li>
+        <li><span class="detail-label">Indicaciones</span><span class="detail-value">{{ consulta.indicaciones|default:"—" }}</span></li>
+      </ul>
+      <p class="mt-4 text-xs text-texto-tenue">Estos datos y los del perfil los cambia el administrador.</p>
+    </div>
+  </div>
+  {% endwith %}
+{% endblock %}

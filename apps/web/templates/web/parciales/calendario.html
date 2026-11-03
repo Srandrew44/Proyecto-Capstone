@@ -1,0 +1,44 @@
+{# Calendario de horarios libres. Recibe `cal` (vistas/calendario.py), `url` (a donde pide htmx), `objetivo` y `params` (lo que hay que conservar en la URL). #}
+{% if cal.sin_horas %}
+  <div class="estado-vacio">No hay horarios libres en los próximos días. Prueba con otro podólogo.</div>
+{% else %}
+  <div class="grid gap-6 md:grid-cols-2">
+    <div>
+      <div class="mb-3 flex items-center justify-between">
+        <button type="button" class="btn btn-ghost btn-sm" aria-label="Mes anterior"
+          {% if cal.mes_anterior %}hx-get="{{ url }}?{{ params }}&mes={{ cal.mes_anterior }}" hx-target="{{ objetivo }}"{% else %}disabled{% endif %}>←</button>
+        <h4 class="font-semibold">{{ cal.titulo_mes }}</h4>
+        <button type="button" class="btn btn-ghost btn-sm" aria-label="Mes siguiente"
+          {% if cal.mes_siguiente %}hx-get="{{ url }}?{{ params }}&mes={{ cal.mes_siguiente }}" hx-target="{{ objetivo }}"{% else %}disabled{% endif %}>→</button>
+      </div>
+      <div class="grid grid-cols-7 gap-1 text-center">
+        {% for d in cal.dias_semana %}<div class="py-1 text-xs font-semibold text-texto-tenue">{{ d }}</div>{% endfor %}
+        {% for semana in cal.semanas %}{% for c in semana %}
+          {% if not c.en_mes %}<div></div>
+          {% else %}
+            <button type="button" data-dia="{{ c.fecha|date:'Y-m-d' }}"
+              aria-label="{{ c.fecha|date:'l j \d\e F' }}{% if c.libres %}, {{ c.libres }} horas libres{% else %}, sin horas{% endif %}"
+              class="calendar-day{% if c.libres %} has-slots{% endif %} min-h-[44px] rounded-md border text-sm font-medium transition
+                {% if c.elegido %}border-primario bg-primario text-white{% elif c.libres %}border-primario/30 bg-primario-claro text-primario hover:border-primario{% else %}cursor-not-allowed border-transparent text-texto-tenue{% endif %}
+                {% if c.hoy and not c.elegido %} ring-1 ring-acento{% endif %}"
+              {% if c.libres %}hx-get="{{ url }}?{{ params }}&mes={{ cal.mes }}&dia={{ c.fecha|date:'Y-m-d' }}" hx-target="{{ objetivo }}"{% else %}disabled{% endif %}>{{ c.fecha.day }}</button>
+          {% endif %}
+        {% endfor %}{% endfor %}
+      </div>
+    </div>
+    <div>
+      {% if cal.horas %}
+        <h4 class="mb-3 font-semibold">{{ cal.dia|date:"l j \d\e F" }}</h4>
+        <div class="grid grid-cols-3 gap-2 sm:grid-cols-4">
+          {% for h in cal.horas %}
+            <button type="button" data-hora="{{ h.isoformat }}"
+              class="time-slot rounded-md border px-2 py-2 text-sm font-medium transition {% if h == cal.elegido %}border-primario bg-primario text-white{% else %}border-borde-fuerte bg-white hover:border-primario hover:text-primario{% endif %}"
+              hx-get="{{ url }}?{{ params }}&mes={{ cal.mes }}&inicio={{ h.isoformat|urlencode }}" hx-target="{{ objetivo }}">{{ h|date:"H:i" }}</button>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="estado-vacio">Elige un día marcado en el calendario.</div>
+      {% endif %}
+    </div>
+  </div>
+{% endif %}

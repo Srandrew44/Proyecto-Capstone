@@ -1,0 +1,19 @@
+{% load mypodo %}
+<div class="cita-item flex flex-wrap items-center justify-between gap-3 py-4 {% if c.estado == 'cancelada' or pasada %}opacity-70{% endif %}" data-cita="{{ c.pk }}">
+  <div>
+    <strong>{{ c.inicio|date:"l j \d\e F" }} · {{ c.inicio|date:"H:i" }} hrs</strong> {% badge_estado c.estado %}
+    <p class="text-sm text-texto-tenue">{{ c.tratamiento.nombre }} · {{ c.profesional.usuario.nombre }} {{ c.profesional.usuario.apellido }} · {{ c.precio|pesos }}</p>
+    {% if c.comentarios_paciente %}<p class="text-sm text-texto-secundario">“{{ c.comentarios_paciente }}”</p>{% endif %}
+    {% if c.motivo_cancelacion %}<p class="text-sm text-texto-secundario">Motivo de cancelación: {{ c.motivo_cancelacion }}</p>{% endif %}
+  </div>
+  {% if not pasada %}
+    {% if c.modificable %}
+      <div class="flex gap-2">
+        <button type="button" class="btn btn-secondary btn-sm" hx-get="{% url 'web:paciente-reagendar' c.pk %}" hx-target="#modal-contenido">Cambiar hora</button>
+        <button type="button" class="btn btn-ghost btn-sm" hx-get="{% url 'web:paciente-cancelar' c.pk %}" hx-target="#modal-contenido">Cancelar</button>
+      </div>
+    {% elif c.pendiente %}
+      <p class="max-w-[220px] text-xs text-texto-tenue">Faltan menos de {{ cancelacion_min_horas|default:24 }} horas: para cambiarla, comunícate con la consulta.</p>
+    {% endif %}
+  {% endif %}
+</div>

@@ -1,0 +1,10 @@
+{% extends "web/parciales/modal.html" %}
+{% block ancho %}w-[min(760px,calc(100vw-2rem))]{% endblock %}
+{% block titulo %}Cambiar hora{% endblock %}
+{% block accion %}{{ url }}{% endblock %}
+{% block destino %}hx-target="#listas-citas"{% endblock %}
+{% block cuerpo %}
+  <p class="mb-4 text-sm text-texto-secundario">Mismo podólogo y tratamiento. Hora actual: <strong>{{ cita.inicio|date:"l j \d\e F" }}, {{ cita.inicio|date:"H:i" }}</strong>.</p>
+  <div id="calendario-reagendar">{% include "web/paciente/modales/reagendar_calendario.html" %}</div>
+{% endblock %}
+{% block boton %}<button type="submit" class="btn btn-primary">Confirmar cambio</button>{% endblock %}

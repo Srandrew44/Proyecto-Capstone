@@ -1,0 +1,64 @@
+{% extends "web/base.html" %}
+{% block titulo %}Consentimiento informado{% endblock %}
+{% block encabezado %}Consentimiento informado{% endblock %}
+{% block bajada %}Tratamiento de datos personales y de salud{% endblock %}
+{% block contenido %}
+  <div class="max-w-3xl">
+    {% if nuevo %}
+      <div class="alert alert-success"><span aria-hidden="true">🎉</span><div>
+        <strong>Tu cuenta está creada.</strong> Lee y acepta el consentimiento para poder reservar tu primera hora.
+      </div></div>
+    {% endif %}
+    <div id="estado">
+      {% if consentimiento %}
+        <div class="alert alert-success"><span aria-hidden="true">✅</span><div class="flex-1">
+          Aceptaste el consentimiento (versión {{ consentimiento.version_texto }}) el {{ consentimiento.aceptado_en|date:"j/m/Y" }}.
+          <div class="mt-3 flex flex-wrap gap-2">
+            <a href="{% url 'web:paciente-reservar' %}" class="btn btn-primary btn-sm">Reservar hora</a>
+            <button type="button" class="btn btn-secondary btn-sm" hx-get="{% url 'web:paciente-revocar' %}" hx-target="#modal-contenido" data-revocar>Revocar consentimiento</button>
+          </div>
+        </div></div>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="alert alert-warning"><span aria-hidden="true">⚖️</span><div>
+        <strong>Requisito para atenderte.</strong> Sin este consentimiento no podemos registrar tu ficha ni reservar horas.
+        Puedes revocarlo cuando quieras desde esta misma página.
+      </div></div>
+
+      <div class="space-y-3 text-sm leading-relaxed [&_h3]:mt-5 [&_h3]:text-base">
+        <h3>1. Responsable</h3>
+        <p>{{ consulta.nombre }}{% if consulta.direccion %}, {{ consulta.direccion }}{% if consulta.comuna %}, {{ consulta.comuna }}{% endif %}{% endif %}. Los podólogos que te atienden son responsables de tu ficha clínica.</p>
+        <h3>2. Para qué usamos tus datos</h3>
+        <ul class="list-disc pl-5">
+          <li>Gestionar tus citas en la consulta.</li>
+          <li>Llevar tu ficha podológica y el registro de tus atenciones.</li>
+          <li>Enviarte correos sobre tus citas (confirmación, cambios y recordatorios).</li>
+          <li>Emitir documentos clínicos, como derivaciones a otros especialistas.</li>
+        </ul>
+        <h3>3. Qué datos tratamos</h3>
+        <p>Identificación y contacto (nombre, RUT, fecha de nacimiento, teléfono, correo, dirección), antecedentes de salud relevantes para la podología y el registro de cada atención.</p>
+        <h3>4. Quién puede verlos</h3>
+        <p>Solo los podólogos con los que tienes o tuviste citas. Cada acceso a tu ficha queda registrado. Los informes de gestión de la consulta no contienen datos que te identifiquen.</p>
+        <h3>5. Tus derechos</h3>
+        <p>Puedes pedir acceso, rectificación o eliminación de tus datos y revocar este consentimiento (Ley N° 19.628). La ficha clínica ya registrada se conserva durante el plazo que exige la Ley N° 20.584.</p>
+        <h3>6. Seguridad</h3>
+        <p>Conexión cifrada, acceso por rol, contraseñas protegidas y registro de auditoría.</p>
+        <p class="pt-2 text-xs text-texto-tenue">Versión v1 · Texto provisional: el definitivo debe revisarlo el cliente antes de la puesta en marcha.</p>
+      </div>
+
+      {% if not consentimiento %}
+        <form id="form-consentimiento" method="post" action="{% url 'web:paciente-consentimiento' %}" class="mt-6 border-t border-borde pt-5" novalidate>
+          {% csrf_token %}
+          <label class="mb-4 flex items-start gap-3 text-sm">
+            <input type="checkbox" name="leido" value="si" class="form-check mt-0.5" required>
+            <span>He leído el documento y autorizo el tratamiento de mis datos personales y de salud para las finalidades descritas.</span>
+          </label>
+          {% if error %}<div class="alert alert-danger" role="alert" data-error>{{ error }}</div>{% endif %}
+          <button type="submit" class="btn btn-primary px-7 py-3 text-base">Aceptar consentimiento</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

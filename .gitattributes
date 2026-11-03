@@ -1,0 +1,7 @@
+# Fuerza saltos de línea LF: en Windows, CRLF rompe scripts dentro de contenedores Linux.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.pdf binary
+*.gan binary

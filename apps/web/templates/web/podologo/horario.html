@@ -1,0 +1,26 @@
+{% extends "web/base.html" %}
+{% block titulo %}Horario y bloqueos{% endblock %}
+{% block encabezado %}Horario y bloqueos{% endblock %}
+{% block bajada %}Cuándo atiendes y cuándo no se puede reservar{% endblock %}
+{% block contenido %}
+  <div class="grid gap-5 xl:grid-cols-2">
+    <div class="card">
+      <div class="card-header"><h3>Horario semanal</h3><span class="text-sm text-texto-tenue">Pausa entre citas: {{ user.profesional.pausa_entre_citas_min }} min</span></div>
+      <form id="form-tramo" class="mb-5 flex flex-wrap items-end gap-3" hx-post="{% url 'web:podologo-tramo' %}" hx-target="#tramos-bloque" novalidate>
+        <input type="hidden" name="activa" value="true">
+        <div><label class="form-label" for="t-dia">Día</label>
+          <select id="t-dia" name="dia_semana" class="form-select">{% for valor, nombre in dias %}<option value="{{ valor }}">{{ nombre }}</option>{% endfor %}</select></div>
+        <div><label class="form-label" for="t-inicio">Desde</label>
+          <input type="time" id="t-inicio" name="hora_inicio" class="form-input" value="09:00" step="900"></div>
+        <div><label class="form-label" for="t-fin">Hasta</label>
+          <input type="time" id="t-fin" name="hora_fin" class="form-input" value="13:00" step="900"></div>
+        <button type="submit" class="btn btn-primary">Agregar</button>
+      </form>
+      <div id="tramos-bloque">{% include "web/podologo/parciales/tramos.html" %}</div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>Bloqueos</h3><span class="text-sm text-texto-tenue">Vacaciones, trámites, imprevistos</span></div>
+      <div id="bloqueos-bloque">{% include "web/podologo/parciales/bloqueos.html" %}</div>
+    </div>
+  </div>
+{% endblock %}
