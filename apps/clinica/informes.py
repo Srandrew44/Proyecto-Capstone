@@ -11,6 +11,7 @@ from django.db.models.functions import TruncWeek
 from django.utils import timezone
 
 from apps.agenda.models import BloqueoHorario, Cita, Disponibilidad
+from apps.pagos.models import Pago
 
 from .models import AtencionClinica, Derivacion, FichaClinica
 
@@ -63,7 +64,9 @@ def _minutos_disponibles(profesionales, desde: date, hasta: date) -> int:
 
 def _resumen_citas(citas) -> dict:
     conteo = dict(citas.values_list("estado").annotate(n=Count("id")).order_by())
-    por_estado = {estado: conteo.get(estado, 0) for estado in Estado.values}
+    por_estado = {
+        estado: conteo.get(estado, 0) for estado in Estado.values if estado != Estado.PENDIENTE_PAGO
+    }
     total = sum(por_estado.values())
     atendibles = por_estado[Estado.REALIZADA] + por_estado[Estado.NO_ASISTIO]
     return {
@@ -196,10 +199,15 @@ def _clinico(profesionales, desde, hasta) -> dict:
 def calcular_informe(*, profesionales, desde: date, hasta: date) -> dict:
     """Informe de gestión de uno o varios profesionales entre dos fechas (inclusive)."""
     profesionales = list(profesionales)
-    citas = Cita.objects.filter(
-        profesional__in=profesionales,
-        inicio__gte=_inicio_del_dia(desde),
-        inicio__lt=_inicio_del_dia(hasta + timedelta(days=1)),
+    # Una reserva que no se pagó (o se está pagando) no cuenta: nunca llegó a ser una cita.
+    citas = (
+        Cita.objects.filter(
+            profesional__in=profesionales,
+            inicio__gte=_inicio_del_dia(desde),
+            inicio__lt=_inicio_del_dia(hasta + timedelta(days=1)),
+        )
+        .exclude(estado=Estado.PENDIENTE_PAGO)
+        .exclude(pago__estado__in=Pago.SIN_COBRO)
     )
     pacientes, atendidos = _pacientes(citas, profesionales, desde)
     informe = {

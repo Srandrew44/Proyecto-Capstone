@@ -117,6 +117,8 @@ class Cita(models.Model):
     """Reserva de un paciente con el profesional."""
 
     class Estado(models.TextChoices):
+        # La hora queda retenida mientras el paciente paga en Webpay (apps/pagos).
+        PENDIENTE_PAGO = "pendiente_pago", "Pendiente de pago"
         AGENDADA = "agendada", "Agendada"
         CONFIRMADA = "confirmada", "Confirmada"
         CANCELADA = "cancelada", "Cancelada"
@@ -141,7 +143,8 @@ class Cita(models.Model):
     )
     inicio = models.DateTimeField()
     fin = models.DateTimeField(help_text="Inicio más la duración del tratamiento, sin la pausa.")
-    # Una cita nueva nace confirmada: el podólogo no aprueba las reservas.
+    # Una cita nueva nace confirmada: el podólogo no aprueba las reservas. Si el tratamiento se
+    # paga en línea, nace pendiente de pago y se confirma cuando Webpay aprueba el pago.
     estado = models.CharField(
         max_length=20,
         choices=Estado.choices,
@@ -169,8 +172,9 @@ class Cita(models.Model):
                 name="cita_fin_posterior_al_inicio",
             ),
             # Solo una cita cancelada libera el horario: realizada y no_asistio lo siguen
-            # ocupando. Las citas contiguas (una termina cuando empieza la otra) se permiten;
-            # la pausa de desinfección la aplica el servicio de horarios libres.
+            # ocupando, y pendiente_pago también (la hora queda retenida mientras se paga).
+            # Las citas contiguas (una termina cuando empieza la otra) se permiten; la pausa
+            # de desinfección la aplica el servicio de horarios libres.
             ExclusionConstraint(
                 name="cita_profesional_sin_solapamiento",
                 expressions=[

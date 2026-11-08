@@ -22,6 +22,8 @@ from apps.auditoria.services import ip_de
 from apps.clinica import selectors as clinica
 from apps.clinica import services as clinica_servicios
 from apps.clinica.models import Consentimiento
+from apps.pagos import services as pagos
+from apps.pagos.models import Pago
 
 from .calendario import calendario
 from .comun import (
@@ -116,6 +118,7 @@ def reservar(request):
             }
         ),
         consentimiento=_consentimiento_vigente(request.user),
+        paga_en_linea=bool(elegido_t and pagos.requiere_pago(elegido_t)),
         errores={},
     )
     if es_htmx(request):
@@ -141,6 +144,9 @@ def _confirmar_reserva(request):
         except DjangoValidationError as exc:
             errores = errores_de(exc)
         else:
+            if cita.estado == Cita.Estado.PENDIENTE_PAGO:
+                # La hora queda retenida; la página de pago envía al paciente a Webpay.
+                return redirigir(request, reverse("web:pago-ir", args=[cita.pk]))
             return render(request, "web/paciente/parciales/reserva_lista.html", {"cita": cita})
     # Por ejemplo, otro paciente tomó la hora un momento antes.
     respuesta = render(
@@ -161,11 +167,14 @@ def _confirmar_reserva(request):
 
 def _citas_contexto(usuario):
     ahora = timezone.now()
+    # Una reserva cuyo plazo de pago venció ya no se muestra como pendiente.
+    pagos.vencer_pendientes(ahora=ahora, paciente=usuario.paciente)
     citas = list(agenda.citas_de(usuario).order_by("inicio"))
     plazo = timedelta(hours=settings.AGENDA_CANCELACION_MIN_HORAS)
     proximas = [c for c in citas if c.inicio >= ahora and c.estado != Cita.Estado.CANCELADA]
     pasadas = [c for c in reversed(citas) if c not in proximas]
     for cita in proximas:
+        cita.por_pagar = cita.estado == Cita.Estado.PENDIENTE_PAGO
         cita.modificable = cita.estado in PENDIENTES and cita.inicio - ahora >= plazo
         cita.pendiente = cita.estado in PENDIENTES
     return {"proximas": proximas, "pasadas": pasadas[:10], "pasadas_resto": pasadas[10:]}
@@ -193,8 +202,13 @@ def _citas_actualizadas(request, texto):
 def cancelar_cita(request, pk):
     cita = _mi_cita(request, pk)
     plantilla = "web/paciente/modales/cancelar.html"
+    reembolso = (
+        Pago.objects.filter(cita=cita, estado=Pago.Estado.AUTORIZADO)
+        .values_list("monto", flat=True)
+        .first()
+    )
     if request.method == "GET":
-        return render(request, plantilla, {"cita": cita, "errores": {}})
+        return render(request, plantilla, {"cita": cita, "errores": {}, "reembolso": reembolso})
     datos, errores = validar(CancelacionSerializer, request.POST)
     if not errores:
         try:
@@ -207,7 +221,7 @@ def cancelar_cita(request, pk):
             return _citas_actualizadas(
                 request, "Cita cancelada. Te enviamos un correo de confirmación."
             )
-    return en_modal(request, plantilla, {"cita": cita, "errores": errores})
+    return en_modal(request, plantilla, {"cita": cita, "errores": errores, "reembolso": reembolso})
 
 
 @solo_paciente

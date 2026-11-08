@@ -8,3 +8,5 @@ ALLOWED_HOSTS = ["testserver", "localhost"]
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 # Las cuentas de las pruebas usan @example.com: aquí sí se "envían" (a la bandeja en memoria).
 NOTIFICACIONES_OMITIR_FICTICIAS = False
+# Las pruebas de agenda reservan sin pago; las de apps/pagos lo activan.
+PAGOS_WEBPAY_ACTIVO = False

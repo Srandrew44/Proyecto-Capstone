@@ -19,7 +19,8 @@ _COMUN = [
     "connect-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
-    "form-action 'self'",
+    # El pago envía al paciente, con un formulario, a Webpay (integración y producción).
+    "form-action 'self' https://webpay3gint.transbank.cl https://webpay3g.transbank.cl",
     "frame-ancestors 'none'",
 ]
 POLITICA_CSP = "; ".join([*_COMUN, "script-src 'self'", "style-src 'self'"])

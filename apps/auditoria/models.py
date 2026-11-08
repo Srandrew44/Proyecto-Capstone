@@ -31,6 +31,8 @@ class RegistroAuditoria(models.Model):
         CORREGIR_ATENCION = "corregir_atencion", "Corrección de atención"
         ACCESO_DENEGADO = "acceso_denegado", "Intento de acceso a un dato clínico ajeno"
         DESCARGAR_DERIVACION = "descargar_derivacion", "Descarga de derivación en PDF"
+        PAGAR_CITA = "pagar_cita", "Pago de cita con Webpay"
+        REEMBOLSAR_PAGO = "reembolsar_pago", "Reembolso de pago"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     usuario = models.ForeignKey(

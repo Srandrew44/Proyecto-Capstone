@@ -1,6 +1,6 @@
 from django.urls import path
 
-from .vistas import acceso, general, informes, paciente, podologo
+from .vistas import acceso, general, informes, paciente, pagos, podologo
 
 app_name = "web"
 
@@ -17,6 +17,9 @@ urlpatterns = [
     path("paciente/citas/", paciente.citas, name="paciente-citas"),
     path("paciente/citas/<uuid:pk>/cancelar/", paciente.cancelar_cita, name="paciente-cancelar"),
     path("paciente/citas/<uuid:pk>/reagendar/", paciente.reagendar_cita, name="paciente-reagendar"),
+    path("paciente/citas/<uuid:pk>/pagar/", pagos.ir_a_pagar, name="pago-ir"),
+    path("paciente/citas/<uuid:pk>/pago/", pagos.resultado, name="pago-resultado"),
+    path("pagos/webpay/retorno/", pagos.retorno, name="pago-retorno"),
     path("paciente/ficha/", paciente.ficha, name="paciente-ficha"),
     path("paciente/consentimiento/", paciente.consentimiento, name="paciente-consentimiento"),
     path(

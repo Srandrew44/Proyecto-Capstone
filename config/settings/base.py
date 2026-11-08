@@ -25,6 +25,7 @@ INSTALLED_APPS = [
     "apps.clinica",
     "apps.chatbot",
     "apps.auditoria",
+    "apps.pagos",
     "apps.web",
 ]
 
@@ -135,6 +136,17 @@ NOTIFICACIONES_MAX_INTENTOS = env.int("NOTIFICACIONES_MAX_INTENTOS", default=3)
 # Los correos a dominios de ejemplo (@example.com de la demo y las pruebas) se anulan sin
 # enviarse: no existen y, con Gmail, rebotarían en la cuenta que envía.
 NOTIFICACIONES_OMITIR_FICTICIAS = env.bool("NOTIFICACIONES_OMITIR_FICTICIAS", default=True)
+
+# Pago en línea con Webpay Plus (apps/pagos). Si está activo, un tratamiento con precio se
+# paga al reservar: la hora queda retenida PAGOS_PLAZO_MIN minutos mientras se paga.
+PAGOS_WEBPAY_ACTIVO = env.bool("PAGOS_WEBPAY_ACTIVO", default=True)
+PAGOS_PLAZO_MIN = env.int("PAGOS_PLAZO_MIN", default=15)
+# "integracion" usa el comercio de prueba público de Transbank (sin dinero real);
+# "produccion" exige el código de comercio y la llave del podólogo.
+TRANSBANK_AMBIENTE = env("TRANSBANK_AMBIENTE", default="integracion")
+TRANSBANK_CODIGO_COMERCIO = env("TRANSBANK_CODIGO_COMERCIO", default="")
+TRANSBANK_API_KEY = env("TRANSBANK_API_KEY", default="")
+TRANSBANK_TIMEOUT = env.int("TRANSBANK_TIMEOUT", default=30)
 
 # Consulta fija donde atiende el podólogo (no hay atención a domicilio). La ve el paciente.
 CONSULTA_NOMBRE = env("CONSULTA_NOMBRE", default="Consulta podológica")

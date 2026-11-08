@@ -12,6 +12,7 @@ from apps.web.pies import dibujo
 register = template.Library()
 
 ESTADOS_CITA = {
+    "pendiente_pago": ("Pendiente de pago", "badge-warning"),
     "agendada": ("Agendada", "badge-info"),
     "confirmada": ("Confirmada", "badge-success"),
     "realizada": ("Realizada", "badge-success"),
@@ -45,6 +46,23 @@ def horas(minutos) -> str:
 def obtener(diccionario, clave):
     """Lee una clave variable de un diccionario: {{ errores|obtener:campo }}."""
     return (diccionario or {}).get(clave)
+
+
+TIPOS_PAGO = {
+    "VD": "Débito",
+    "VP": "Prepago",
+    "VN": "Crédito",
+    "VC": "Crédito en cuotas",
+    "SI": "Crédito, 3 cuotas sin interés",
+    "S2": "Crédito, 2 cuotas sin interés",
+    "NC": "Crédito, cuotas sin interés",
+}
+
+
+@register.simple_tag
+def tipo_pago(codigo):
+    """Código de tipo de pago de Webpay (VD, VN…) en palabras."""
+    return TIPOS_PAGO.get(codigo, codigo or "—")
 
 
 @register.simple_tag
