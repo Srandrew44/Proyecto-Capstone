@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django.urls import reverse
 from django.utils import timezone
 from rest_framework import serializers
 
@@ -87,6 +88,7 @@ class CitaSerializer(serializers.ModelSerializer):
     tratamiento = serializers.UUIDField(source="tratamiento_id", read_only=True)
     profesional_nombre = serializers.SerializerMethodField()
     tratamiento_nombre = serializers.CharField(source="tratamiento.nombre", read_only=True)
+    pago_url = serializers.SerializerMethodField()
 
     class Meta:
         model = Cita
@@ -104,8 +106,15 @@ class CitaSerializer(serializers.ModelSerializer):
             "creada_en",
             "cancelada_en",
             "motivo_cancelacion",
+            "pago_url",
         ]
         read_only_fields = fields
+
+    def get_pago_url(self, cita) -> str | None:
+        """Página que envía al paciente a Webpay, mientras la cita espera su pago."""
+        if cita.estado != Cita.Estado.PENDIENTE_PAGO:
+            return None
+        return reverse("web:pago-ir", args=[cita.pk])
 
     def get_profesional_nombre(self, cita) -> str:
         usuario = cita.profesional.usuario

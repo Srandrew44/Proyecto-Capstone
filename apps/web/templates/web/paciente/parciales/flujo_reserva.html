@@ -66,7 +66,8 @@
       <textarea id="comentarios" name="comentarios_paciente" class="form-textarea" maxlength="1000" placeholder="Ej.: me duele la uña del pie derecho hace una semana"></textarea>
     </div>
     <div id="error-reserva"></div>
-    <button type="submit" class="btn btn-primary px-7 py-3 text-base">Confirmar reserva</button>
+    <button type="submit" class="btn btn-primary px-7 py-3 text-base">{% if paga_en_linea %}Confirmar y pagar con Webpay{% else %}Confirmar reserva{% endif %}</button>
+    {% if paga_en_linea %}<p class="mt-2 text-sm text-texto-tenue">Pagas en línea con débito, crédito o prepago. Si cancelas a tiempo, te devolvemos el pago.</p>{% endif %}
     {% if not consentimiento %}<p class="mt-2 text-sm text-aviso">Antes debes aceptar el <a href="{% url 'web:paciente-consentimiento' %}">consentimiento informado</a>.</p>{% endif %}
   </form>
 {% endif %}

@@ -13,6 +13,7 @@ from apps.auditoria.services import registrar
 from apps.clinica.models import Consentimiento
 from apps.clinica.services import exigir_consentimiento
 from apps.cuentas.models import Profesional
+from apps.pagos import services as pagos
 
 from . import notificaciones
 from .horarios import horarios_libres
@@ -64,7 +65,11 @@ def actualizar_disponibilidad(*, tramo: Disponibilidad, **cambios) -> Disponibil
 def reservar_cita(
     *, paciente, profesional, tratamiento, inicio, comentarios_paciente="", ip=None, ahora=None
 ) -> Cita:
-    """Reserva una cita confirmada con el profesional que eligió el paciente.
+    """Reserva una cita con el profesional que eligió el paciente.
+
+    Si el tratamiento se paga en línea (`pagos.requiere_pago`), la cita nace pendiente de pago
+    con su `Pago`, y la confirmación y el correo llegan cuando Webpay aprueba. Si no, nace
+    confirmada.
 
     Se valida, en este orden: consentimiento `tratamiento_datos` vigente, tratamiento activo,
     profesional activo y que `inicio` sea exactamente uno de los horarios libres (así se
@@ -83,13 +88,18 @@ def reservar_cita(
     if not profesional.usuario.is_active:
         raise ValidationError({"profesional": ["El profesional no está disponible."]})
 
+    con_pago = pagos.requiere_pago(tratamiento)
     with transaction.atomic():
         _bloquear_agenda(profesional)
+        # Las horas retenidas por pagos que vencieron se liberan antes de calcular.
+        pagos.vencer_pendientes(ahora=ahora, profesional=profesional)
+        pagos.vencer_pendientes(ahora=ahora, paciente=paciente)
         _exigir_horario_libre(
             profesional=profesional, tratamiento=tratamiento, inicio=inicio, ahora=ahora
         )
         with _choques_como_error():
             cita = Cita.objects.create(
+                estado=Cita.Estado.PENDIENTE_PAGO if con_pago else Cita.Estado.CONFIRMADA,
                 paciente=paciente,
                 profesional=profesional,
                 tratamiento=tratamiento,
@@ -105,7 +115,10 @@ def reservar_cita(
             recurso_id=cita.pk,
             ip=ip,
         )
-        notificaciones.notificar_reserva(cita, ahora=ahora)
+        if con_pago:
+            pagos.crear_pago(cita, ahora=ahora)
+        else:
+            notificaciones.notificar_reserva(cita, ahora=ahora)
     return cita
 
 
@@ -157,6 +170,7 @@ def cancelar_cita(*, cita, usuario, motivo="", ip=None, ahora=None) -> Cita:
     `PermissionDenied`). El paciente puede hasta `AGENDA_CANCELACION_MIN_HORAS` horas antes;
     el profesional, siempre que la cita no haya comenzado. Solo se cancelan citas agendadas o
     confirmadas. Deja registro de auditoría sin el motivo, que es texto libre del usuario.
+    Si la cita estaba pagada, se reembolsa (quien cancele y con la anticipación que sea).
     """
     if not cita.es_de(usuario):
         raise PermissionDenied("La cita no pertenece al usuario.")
@@ -182,9 +196,14 @@ def cancelar_cita(*, cita, usuario, motivo="", ip=None, ahora=None) -> Cita:
             ip=ip,
             detalle={"por": "profesional" if es_profesional else "paciente"},
         )
+        pago = pagos.marcar_reembolso(cita)
         notificaciones.notificar_cancelacion(
-            cita, por="profesional" if es_profesional else "paciente"
+            cita,
+            por="profesional" if es_profesional else "paciente",
+            reembolso=pago.monto if pago else None,
         )
+    if pago is not None:
+        pagos.reembolsar(pago, ahora=ahora)
     return cita
 
 
@@ -205,6 +224,7 @@ def reagendar_cita(*, cita, usuario, inicio, ip=None, ahora=None) -> Cita:
 
     with transaction.atomic():
         _bloquear_agenda(cita.profesional)
+        pagos.vencer_pendientes(ahora=ahora, profesional=cita.profesional)
         cita = _cita_bloqueada(cita)
         es_profesional = _exigir_modificable(cita, usuario, ahora, verbo="reagendar")
         if inicio == cita.inicio:
@@ -254,6 +274,8 @@ def _exigir_modificable(cita, usuario, ahora, *, verbo) -> bool:
     """Reglas comunes de cancelar y reagendar. Devuelve si quien actúa es el profesional."""
     if cita.estado == Cita.Estado.CANCELADA:
         raise ValidationError({"cita": ["La cita ya está cancelada."]})
+    if cita.estado == Cita.Estado.PENDIENTE_PAGO:
+        raise ValidationError({"cita": ["La cita aún no está pagada."]})
     if cita.estado not in ESTADOS_CANCELABLES:
         raise ValidationError({"cita": [f"Esta cita ya no se puede {verbo}."]})
     if cita.inicio <= ahora:
@@ -290,7 +312,7 @@ def validar_bloqueo(*, profesional, inicio, fin, motivo="", ahora=None) -> None:
 
     cruzadas = Cita.objects.filter(
         profesional=profesional,
-        estado__in=ESTADOS_CANCELABLES,
+        estado__in=(*ESTADOS_CANCELABLES, Cita.Estado.PENDIENTE_PAGO),
         inicio__lt=fin,
         fin__gt=inicio,
     ).order_by("inicio")
@@ -312,6 +334,7 @@ def crear_bloqueo(*, profesional, inicio, fin, motivo="", ahora=None) -> Bloqueo
     with transaction.atomic():
         # Con la agenda tomada, nadie reserva dentro del periodo mientras se valida.
         _bloquear_agenda(profesional)
+        pagos.vencer_pendientes(ahora=ahora, profesional=profesional)
         validar_bloqueo(profesional=profesional, inicio=inicio, fin=fin, motivo=motivo, ahora=ahora)
         return BloqueoHorario.objects.create(
             profesional=profesional, inicio=inicio, fin=fin, motivo=motivo

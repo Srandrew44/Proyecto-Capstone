@@ -1,9 +1,10 @@
 {% extends "web/parciales/modal.html" %}
+{% load mypodo %}
 {% block titulo %}Cancelar cita{% endblock %}
 {% block accion %}{% url 'web:paciente-cancelar' cita.pk %}{% endblock %}
 {% block destino %}hx-target="#listas-citas"{% endblock %}
 {% block cuerpo %}
-  <p class="mb-4">¿Cancelar tu cita del <strong>{{ cita.inicio|date:"l j \d\e F" }} a las {{ cita.inicio|date:"H:i" }}</strong>? La hora quedará libre para otro paciente.</p>
+  <p class="mb-4">¿Cancelar tu cita del <strong>{{ cita.inicio|date:"l j \d\e F" }} a las {{ cita.inicio|date:"H:i" }}</strong>? La hora quedará libre para otro paciente.{% if reembolso %} Te devolveremos {{ reembolso|pesos }} al mismo medio de pago.{% endif %}</p>
   <div class="form-group">
     <label class="form-label" for="motivo">Motivo (opcional)</label>
     <input id="motivo" name="motivo" class="form-input" maxlength="200" value="{{ request.POST.motivo|default:'' }}">

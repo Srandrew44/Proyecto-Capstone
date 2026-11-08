@@ -1,0 +1,87 @@
+# Despliegue en Render (Blueprint). La base de datos está en Neon: ver docs/DESPLIEGUE_RENDER.md.
+# Los valores con `sync: false` se escriben en el panel de Render y nunca en este archivo.
+services:
+  - type: web
+    name: mypodo-web
+    runtime: python
+    plan: free
+    region: ohio # la más cercana a la región Ohio de Neon (Render no tiene región en Sudamérica)
+    branch: main
+    buildCommand: pip install -r requirements/base.txt && python manage.py collectstatic --noinput
+    # El plan gratis no tiene comando previo al despliegue: se migra al arrancar.
+    # Un solo proceso: el límite de registros vive en su memoria y el plan tiene 512 MB.
+    startCommand: python manage.py migrate --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 60
+    healthCheckPath: /salud/
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.settings.prod
+      - key: DETRAS_DE_PROXY_HTTPS
+        value: "True"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      # Webpay: "integracion" no cobra dinero real. Para cobrar, "produccion" más el código de
+      # comercio y la llave que Transbank entrega al podólogo (en el panel, nunca aquí).
+      - key: TRANSBANK_AMBIENTE
+        value: integracion
+      - key: TRANSBANK_CODIGO_COMERCIO
+        sync: false
+      - key: TRANSBANK_API_KEY
+        sync: false
+
+  # Envía los correos pendientes. Cada 15 minutos para no mantener despierta la base de Neon.
+  # Render no ofrece plan gratis para las tareas programadas.
+  - type: cron
+    name: mypodo-notificador
+    runtime: python
+    region: ohio
+    branch: main
+    schedule: "*/15 * * * *"
+    buildCommand: pip install -r requirements/base.txt
+    startCommand: python manage.py enviar_notificaciones
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.settings.prod
+      - key: SECRET_KEY
+        fromService:
+          type: web
+          name: mypodo-web
+          envVarKey: SECRET_KEY
+      - key: DATABASE_URL
+        fromService:
+          type: web
+          name: mypodo-web
+          envVarKey: DATABASE_URL
+      - key: EMAIL_HOST
+        value: smtp.gmail.com
+      - key: EMAIL_PORT
+        value: "587"
+      - key: EMAIL_USE_TLS
+        value: "True"
+      - key: EMAIL_HOST_USER
+        sync: false
+      - key: EMAIL_HOST_PASSWORD
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
+      # Reintenta los reembolsos de Webpay que fallaron: necesita el mismo comercio.
+      - key: TRANSBANK_AMBIENTE
+        fromService:
+          type: web
+          name: mypodo-web
+          envVarKey: TRANSBANK_AMBIENTE
+      - key: TRANSBANK_CODIGO_COMERCIO
+        fromService:
+          type: web
+          name: mypodo-web
+          envVarKey: TRANSBANK_CODIGO_COMERCIO
+      - key: TRANSBANK_API_KEY
+        fromService:
+          type: web
+          name: mypodo-web
+          envVarKey: TRANSBANK_API_KEY

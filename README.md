@@ -105,3 +105,5 @@ desde el panel (Usuario con rol profesional y luego su Profesional).
 `config/settings/prod.py` activa cookies seguras, HTTPS y HSTS. Para una demo local sin certificado
 puede relajarse con `SECURE_HTTPS=False`. Antes de exponer algo, ejecuta
 `python manage.py check --deploy` con esos ajustes.
+
+Para publicar en Render con la base en Neon, sigue [docs/DESPLIEGUE_RENDER.md](docs/DESPLIEGUE_RENDER.md).

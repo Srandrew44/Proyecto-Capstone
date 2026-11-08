@@ -7,7 +7,11 @@
     {% if c.motivo_cancelacion %}<p class="text-sm text-texto-secundario">Motivo de cancelación: {{ c.motivo_cancelacion }}</p>{% endif %}
   </div>
   {% if not pasada %}
-    {% if c.modificable %}
+    {% if c.por_pagar %}
+      <div class="flex gap-2">
+        <a href="{% url 'web:pago-ir' c.pk %}" class="btn btn-primary btn-sm">Completar pago</a>
+      </div>
+    {% elif c.modificable %}
       <div class="flex gap-2">
         <button type="button" class="btn btn-secondary btn-sm" hx-get="{% url 'web:paciente-reagendar' c.pk %}" hx-target="#modal-contenido">Cambiar hora</button>
         <button type="button" class="btn btn-ghost btn-sm" hx-get="{% url 'web:paciente-cancelar' c.pk %}" hx-target="#modal-contenido">Cancelar</button>

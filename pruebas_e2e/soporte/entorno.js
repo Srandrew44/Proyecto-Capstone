@@ -41,8 +41,10 @@ async function preparar() {
   const semilla = fs.readFileSync(path.join(__dirname, 'semilla_e2e.py'), 'utf8');
   docker(['compose', 'run', '--rm', '-T', 'web', 'sh', '-c', enWeb('python manage.py shell')], { input: semilla });
   // Las pruebas registran muchos pacientes desde la misma IP: se sube el límite de registros.
+  // El pago con Webpay se prueba aparte (apps/pagos y a mano en integración): aquí se reserva
+  // sin pago para no depender de Transbank.
   docker(['compose', 'run', '-d', '--name', CONTENEDOR, '-p', `127.0.0.1:${PUERTO}:8000`,
-    '-e', 'LIMITE_REGISTROS=1000/hour', 'web', 'sh', '-c',
+    '-e', 'LIMITE_REGISTROS=1000/hour', '-e', 'PAGOS_WEBPAY_ACTIVO=False', 'web', 'sh', '-c',
     enWeb('python manage.py runserver 0.0.0.0:8000')]);
   await esperarServidor(`http://localhost:${PUERTO}/`);
 }

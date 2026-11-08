@@ -7,7 +7,7 @@ sin certificado (SECURE_HTTPS=False).
 from django.core.exceptions import ImproperlyConfigured
 
 from .base import *  # noqa: F403
-from .base import SECRET_KEY, env
+from .base import ALLOWED_HOSTS, DATABASES, MIDDLEWARE, SECRET_KEY, env
 
 DEBUG = False
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
@@ -21,6 +21,8 @@ if SECRET_KEY.startswith("cambia-esta-clave") or len(SECRET_KEY) < 40:
 
 SECURE_HTTPS = env.bool("SECURE_HTTPS", default=True)
 SECURE_SSL_REDIRECT = SECURE_HTTPS
+# El chequeo de salud de la plataforma no pasa por la redirección a HTTPS.
+SECURE_REDIRECT_EXEMPT = [r"^salud/$"]
 SESSION_COOKIE_SECURE = SECURE_HTTPS
 CSRF_COOKIE_SECURE = SECURE_HTTPS
 SECURE_HSTS_SECONDS = 31536000 if SECURE_HTTPS else 0
@@ -33,3 +35,29 @@ if env.bool("DETRAS_DE_PROXY_HTTPS", default=False):
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 # Orígenes desde los que se aceptan formularios con CSRF, p. ej. https://mypodo.cl
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
+
+# Render entrega el dominio del servicio en esta variable.
+HOST_RENDER = env("RENDER_EXTERNAL_HOSTNAME", default="")
+if HOST_RENDER:
+    ALLOWED_HOSTS = [*ALLOWED_HOSTS, HOST_RENDER]
+    CSRF_TRUSTED_ORIGINS = [*CSRF_TRUSTED_ORIGINS, f"https://{HOST_RENDER}"]
+
+# Sin servidor web delante, WhiteNoise entrega el CSS y los scripts. El manifiesto agrega un
+# hash al nombre de cada archivo: por eso `collectstatic` debe correr en cada despliegue.
+MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+}
+
+# Neon apaga la base cuando no se usa: se reutiliza la conexión, pero se revisa antes de usarla.
+DATABASES["default"]["CONN_MAX_AGE"] = env.int("CONN_MAX_AGE", default=60)
+DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
+
+# Webpay en producción cobra dinero real: sin el comercio y la llave propios no arranca.
+if env("TRANSBANK_AMBIENTE", default="integracion") == "produccion" and not (
+    env("TRANSBANK_CODIGO_COMERCIO", default="") and env("TRANSBANK_API_KEY", default="")
+):
+    raise ImproperlyConfigured(
+        "TRANSBANK_AMBIENTE=produccion exige TRANSBANK_CODIGO_COMERCIO y TRANSBANK_API_KEY."
+    )

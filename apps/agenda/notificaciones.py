@@ -107,8 +107,11 @@ def notificar_reserva(cita, *, ahora=None) -> None:
     _programar_recordatorio(cita, ahora)
 
 
-def notificar_cancelacion(cita, *, por) -> None:
-    """Avisa al paciente siempre, y al profesional si canceló el paciente."""
+def notificar_cancelacion(cita, *, por, reembolso=None) -> None:
+    """Avisa al paciente siempre, y al profesional si canceló el paciente.
+
+    `reembolso` es el monto pagado en línea que se devuelve, si la cita estaba pagada.
+    """
     _anular_recordatorios(cita)
     if por == "profesional":
         detalle = (
@@ -117,6 +120,12 @@ def notificar_cancelacion(cita, *, por) -> None:
         )
     else:
         detalle = f"Cancelaste tu cita {_cuando(cita.inicio)}. El horario quedó libre."
+    if reembolso:
+        monto = f"{reembolso:,}".replace(",", ".")
+        detalle += (
+            f" Te devolveremos ${monto} al mismo medio de pago; según tu banco, puede tardar "
+            "algunos días hábiles en verse."
+        )
     _crear(
         tipo=Tipo.CANCELACION,
         destinatario=cita.paciente.usuario,
