@@ -75,3 +75,18 @@ def test_produccion_no_arranca_con_una_clave_debil():
     resultado = _cargar(SECRET_KEY="cambia-esta-clave-en-tu-entorno-local")
     assert resultado.returncode != 0
     assert "SECRET_KEY" in resultado.stderr
+
+
+def test_database_url_pegada_con_espacios_o_comillas_funciona():
+    """Al pegarla en el panel de Render se pueden colar espacios, saltos de línea o comillas."""
+    url = os.environ["DATABASE_URL"]
+    resultado = _cargar(DATABASE_URL=f"  '{url}'\n")
+    assert resultado.returncode == 0, resultado.stderr
+
+
+def test_database_url_sin_esquema_da_un_error_claro():
+    """El 08/11/2026 se pegó sin el comienzo «postgresql» y el error de Django no lo decía."""
+    url = os.environ["DATABASE_URL"]
+    resultado = _cargar(DATABASE_URL=url[url.index("://") :])
+    assert resultado.returncode != 0
+    assert "DATABASE_URL debe empezar con postgresql://" in resultado.stderr

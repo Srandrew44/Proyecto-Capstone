@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import environ
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
@@ -59,8 +60,21 @@ TEMPLATES = [
     },
 ]
 
+
 # Base de datos: PostgreSQL (se necesita para la restricción de exclusión de citas).
-DATABASES = {"default": env.db("DATABASE_URL")}
+def _url_base_de_datos() -> str:
+    """DATABASE_URL sin espacios, saltos de línea ni comillas de más (pasa al pegarla en un
+    panel como el de Render). Sin el esquema postgresql:// avisa claro: si no, Django falla
+    con un "Please supply the ENGINE value" que no dice qué está mal."""
+    url = env.str("DATABASE_URL").strip().strip("'\"").strip()
+    if not url.startswith(("postgres://", "postgresql://")):
+        raise ImproperlyConfigured(
+            "DATABASE_URL debe empezar con postgresql:// (revisa que se haya copiado completa)."
+        )
+    return url
+
+
+DATABASES = {"default": env.db_url_config(_url_base_de_datos())}
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Usuario personalizado: debe existir desde la primera migración.

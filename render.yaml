@@ -24,11 +24,12 @@ services:
         value: config.settings.prod
       - key: DETRAS_DE_PROXY_HTTPS
         value: "True"
-      # Cuántos proxies agregan su entrada a X-Forwarded-For antes de llegar a Gunicorn. Hay que
-      # comprobarlo tras el primer despliegue (docs/DESPLIEGUE_RENDER.md, paso 4): si la
-      # auditoría no guarda la IP real del visitante, probar con 2.
+      # Cuántos proxies agregan su entrada a X-Forwarded-For antes de llegar a Gunicorn. Medido
+      # el 08/11/2026: con 1 la auditoría guardaba una IP interna de Render (10.x) y con 2 una de
+      # Cloudflare (104.23.x); delante hay Cloudflare, el balanceador y un proxy interno.
+      # Se comprueba como en docs/DESPLIEGUE_RENDER.md, paso 4.
       - key: PROXIES_DE_CONFIANZA
-        value: "1"
+        value: "3"
       - key: SECRET_KEY
         generateValue: true
       - key: DATABASE_URL
