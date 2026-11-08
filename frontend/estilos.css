@@ -57,6 +57,10 @@
   .badge-warning { @apply bg-aviso-fondo text-aviso; }
   .badge-danger { @apply bg-peligro-fondo text-peligro; }
   .badge-info { @apply bg-primario-claro text-primario; }
+
+  /* Asistente virtual */
+  .burbuja-asistente { @apply max-w-[85%] self-start rounded-lg rounded-tl-sm bg-fondo px-4 py-3 text-sm text-texto; }
+  .burbuja-usuario { @apply max-w-[85%] self-end rounded-lg rounded-tr-sm bg-primario px-4 py-3 text-sm text-white; }
   .badge-neutral { @apply border border-borde bg-fondo text-texto-secundario; }
 
   /* Formularios */

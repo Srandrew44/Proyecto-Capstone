@@ -1,5 +1,10 @@
 # Despliegue en Render (Blueprint). La base de datos está en Neon: ver docs/DESPLIEGUE_RENDER.md.
 # Los valores con `sync: false` se escriben en el panel de Render y nunca en este archivo.
+#
+# Solo el sitio, en el plan gratis (decisión del 08/11/2026): no hay tarea programada, porque
+# Render no tiene plan gratis para ellas. Lo que hacía el notificador (correos, reembolsos que
+# fallaron, verificar pagos, borrar fotos vencidas del asistente) se corre a mano desde un
+# equipo del equipo contra la base de Neon; ver docs/DESPLIEGUE_RENDER.md.
 services:
   - type: web
     name: mypodo-web
@@ -19,69 +24,20 @@ services:
         value: config.settings.prod
       - key: DETRAS_DE_PROXY_HTTPS
         value: "True"
+      # Cuántos proxies agregan su entrada a X-Forwarded-For antes de llegar a Gunicorn. Hay que
+      # comprobarlo tras el primer despliegue (docs/DESPLIEGUE_RENDER.md, paso 4): si la
+      # auditoría no guarda la IP real del visitante, probar con 2.
+      - key: PROXIES_DE_CONFIANZA
+        value: "1"
       - key: SECRET_KEY
         generateValue: true
       - key: DATABASE_URL
         sync: false
-      # Webpay: "integracion" no cobra dinero real. Para cobrar, "produccion" más el código de
-      # comercio y la llave que Transbank entrega al podólogo (en el panel, nunca aquí).
+      # Asistente virtual: sin clave responde por reglas; con clave, Claude analiza fotos.
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      # Webpay en ambiente de integración: no cobra dinero real ni necesita claves. Para cobrar
+      # de verdad se agregan en el panel TRANSBANK_AMBIENTE=produccion, TRANSBANK_CODIGO_COMERCIO
+      # y TRANSBANK_API_KEY (los entrega Transbank al podólogo).
       - key: TRANSBANK_AMBIENTE
         value: integracion
-      - key: TRANSBANK_CODIGO_COMERCIO
-        sync: false
-      - key: TRANSBANK_API_KEY
-        sync: false
-
-  # Envía los correos pendientes. Cada 15 minutos para no mantener despierta la base de Neon.
-  # Render no ofrece plan gratis para las tareas programadas.
-  - type: cron
-    name: mypodo-notificador
-    runtime: python
-    region: ohio
-    branch: main
-    schedule: "*/15 * * * *"
-    buildCommand: pip install -r requirements/base.txt
-    startCommand: python manage.py enviar_notificaciones
-    envVars:
-      - key: PYTHON_VERSION
-        value: 3.12.8
-      - key: DJANGO_SETTINGS_MODULE
-        value: config.settings.prod
-      - key: SECRET_KEY
-        fromService:
-          type: web
-          name: mypodo-web
-          envVarKey: SECRET_KEY
-      - key: DATABASE_URL
-        fromService:
-          type: web
-          name: mypodo-web
-          envVarKey: DATABASE_URL
-      - key: EMAIL_HOST
-        value: smtp.gmail.com
-      - key: EMAIL_PORT
-        value: "587"
-      - key: EMAIL_USE_TLS
-        value: "True"
-      - key: EMAIL_HOST_USER
-        sync: false
-      - key: EMAIL_HOST_PASSWORD
-        sync: false
-      - key: DEFAULT_FROM_EMAIL
-        sync: false
-      # Reintenta los reembolsos de Webpay que fallaron: necesita el mismo comercio.
-      - key: TRANSBANK_AMBIENTE
-        fromService:
-          type: web
-          name: mypodo-web
-          envVarKey: TRANSBANK_AMBIENTE
-      - key: TRANSBANK_CODIGO_COMERCIO
-        fromService:
-          type: web
-          name: mypodo-web
-          envVarKey: TRANSBANK_CODIGO_COMERCIO
-      - key: TRANSBANK_API_KEY
-        fromService:
-          type: web
-          name: mypodo-web
-          envVarKey: TRANSBANK_API_KEY

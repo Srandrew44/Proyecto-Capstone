@@ -22,7 +22,7 @@ CARACTERISTICAS = [
     (
         "campana",
         "Recordatorios",
-        "Recibes la confirmación por correo y un recordatorio 48 horas antes de tu cita.",
+        "Recibes la confirmación por correo y un recordatorio antes de tu cita.",
     ),
     (
         "ficha",
@@ -47,7 +47,7 @@ RAZONES = [
 PASOS = [
     ("Crea tu cuenta", "Con tus datos de contacto y el consentimiento de datos."),
     ("Elige podólogo y hora", "Ves solo los horarios libres de los próximos 30 días."),
-    ("Recibe tu confirmación", "Te llega por correo, y un recordatorio 2 días antes."),
+    ("Recibe tu confirmación", "Te llega por correo, y un recordatorio antes de la cita."),
 ]
 
 

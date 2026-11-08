@@ -13,6 +13,7 @@
         <a href="{% url 'web:paciente-reservar' %}" class="nav-link{% if seccion == 'reservar' %} active{% endif %}">{% include "web/parciales/icono.html" with nombre="calendario" clase="h-5 w-5 shrink-0" %} Reservar hora</a>
         <a href="{% url 'web:paciente-citas' %}" class="nav-link{% if seccion == 'citas' %} active{% endif %}">{% include "web/parciales/icono.html" with nombre="repetir" clase="h-5 w-5 shrink-0" %} Mis citas</a>
         <a href="{% url 'web:paciente-ficha' %}" class="nav-link{% if seccion == 'ficha' %} active{% endif %}">{% include "web/parciales/icono.html" with nombre="ficha" clase="h-5 w-5 shrink-0" %} Mi ficha clínica</a>
+        <a href="{% url 'web:asistente' %}" class="nav-link{% if seccion == 'asistente' %} active{% endif %}">{% include "web/parciales/icono.html" with nombre="estetoscopio" clase="h-5 w-5 shrink-0" %} Asistente virtual</a>
         <a href="{% url 'web:notificaciones' %}" class="nav-link{% if seccion == 'notificaciones' %} active{% endif %}">{% include "web/parciales/icono.html" with nombre="campana" clase="h-5 w-5 shrink-0" %} Notificaciones</a>
         <div class="nav-section-label">Cuenta</div>
         <a href="{% url 'web:paciente-perfil' %}" class="nav-link{% if seccion == 'perfil' %} active{% endif %}">{% include "web/parciales/icono.html" with nombre="usuario" clase="h-5 w-5 shrink-0" %} Mi perfil</a>

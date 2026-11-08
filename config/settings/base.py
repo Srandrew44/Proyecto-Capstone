@@ -116,11 +116,20 @@ DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="MyPodo <no-reply@mypodo.
 # Si el servidor de correo no responde, el envío falla y se reintenta (no se queda colgado).
 EMAIL_TIMEOUT = env.int("EMAIL_TIMEOUT", default=20)
 
+# Proxies de confianza entre internet y Gunicorn (Render: 1). Con 0, la IP del cliente es
+# REMOTE_ADDR; con N, la entrada N desde la derecha de X-Forwarded-For (ver
+# apps.auditoria.services.ip_de). Un número mayor que el real deja falsear la IP: ante la duda,
+# uno menor (en el peor caso todos comparten la IP del proxy, pero nadie inventa la suya).
+PROXIES_DE_CONFIANZA = env.int("PROXIES_DE_CONFIANZA", default=0)
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     # Solo las vistas que lo piden (throttle_scope) quedan limitadas.
     "DEFAULT_THROTTLE_RATES": {"registro": env("LIMITE_REGISTROS", default="10/hour")},
+    # Sin esto DRF identifica por la cabecera X-Forwarded-For completa, que el cliente cambia
+    # a voluntad. El límite de registros usa además ip_de (apps.cuentas.throttling).
+    "NUM_PROXIES": PROXIES_DE_CONFIANZA,
 }
 
 # Reglas de reserva acordadas con el podólogo (25/10/2026). Se pueden cambiar por entorno.
@@ -147,6 +156,22 @@ TRANSBANK_AMBIENTE = env("TRANSBANK_AMBIENTE", default="integracion")
 TRANSBANK_CODIGO_COMERCIO = env("TRANSBANK_CODIGO_COMERCIO", default="")
 TRANSBANK_API_KEY = env("TRANSBANK_API_KEY", default="")
 TRANSBANK_TIMEOUT = env.int("TRANSBANK_TIMEOUT", default=30)
+# Tope de citas activas a futuro (pendientes de pago, agendadas o confirmadas) que un paciente
+# puede tener reservadas en línea, para que nadie retenga la agenda. 3 está por confirmar con el
+# podólogo. Además, solo se permite una reserva esperando pago a la vez.
+AGENDA_MAX_CITAS_FUTURAS = env.int("AGENDA_MAX_CITAS_FUTURAS", default=3)
+
+# Asistente virtual (B7, apps/chatbot). Con ANTHROPIC_API_KEY responde Claude (multimodal: lee
+# fotos de los pies); sin clave, o si Claude falla o tarda, responde el clasificador por reglas.
+ANTHROPIC_API_KEY = env("ANTHROPIC_API_KEY", default="")
+CHATBOT_MODELO = env("CHATBOT_MODELO", default="claude-haiku-5-5")
+CHATBOT_TIMEOUT_S = env.float("CHATBOT_TIMEOUT_S", default=20.0)
+# Mensajes por hora: pacientes (con fotos) y visitantes (solo preguntas frecuentes).
+CHATBOT_LIMITE_PACIENTE_HORA = env.int("CHATBOT_LIMITE_PACIENTE_HORA", default=40)
+CHATBOT_LIMITE_VISITANTE_HORA = env.int("CHATBOT_LIMITE_VISITANTE_HORA", default=15)
+# Las fotos son datos de salud: se borran a los N días (la conversación en texto queda).
+CHATBOT_RETENCION_FOTOS_DIAS = env.int("CHATBOT_RETENCION_FOTOS_DIAS", default=7)
+CHATBOT_FOTO_MAX_MB = env.int("CHATBOT_FOTO_MAX_MB", default=8)
 
 # Consulta fija donde atiende el podólogo (no hay atención a domicilio). La ve el paciente.
 CONSULTA_NOMBRE = env("CONSULTA_NOMBRE", default="Consulta podológica")

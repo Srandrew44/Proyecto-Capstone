@@ -22,6 +22,7 @@
         <a href="#como-funciona" class="rounded-full px-3.5 py-1.5 text-texto no-underline hover:bg-primario-claro hover:text-primario">Cómo funciona</a>
         <a href="#equipo" class="rounded-full px-3.5 py-1.5 text-texto no-underline hover:bg-primario-claro hover:text-primario">Equipo</a>
         <a href="#contacto" class="rounded-full px-3.5 py-1.5 text-texto no-underline hover:bg-primario-claro hover:text-primario">Contacto</a>
+        <a href="{% url 'web:asistente' %}" class="rounded-full px-3.5 py-1.5 text-texto no-underline hover:bg-primario-claro hover:text-primario">Asistente virtual</a>
       </div>
       <div class="flex gap-2">
         {% if user.is_authenticated %}
@@ -48,6 +49,7 @@
         <div class="mt-8 flex flex-wrap gap-3">
           <a href="{% url 'web:entrar' %}?modo=registro" class="btn btn-primary px-7 py-3.5 text-base">Reservar mi hora {% include "web/parciales/icono.html" with nombre="flecha" clase="h-5 w-5" %}</a>
           <a href="{% url 'web:entrar' %}" class="btn border border-white/40 px-7 py-3.5 text-base text-white hover:bg-white/10">Ya tengo cuenta</a>
+          <a href="{% url 'web:asistente' %}" class="btn border border-white/40 px-7 py-3.5 text-base text-white hover:bg-white/10">Pregúntale al asistente</a>
         </div>
       </div>
 
@@ -69,7 +71,7 @@
         </div>
         <div class="absolute bottom-10 right-0 flex items-center gap-3 rounded-lg bg-white px-4 py-3 text-texto shadow-lg">
           <span class="icono-circulo h-10 w-10 text-acento">{% include "web/parciales/icono.html" with nombre="campana" clase="h-5 w-5" %}</span>
-          <span class="font-titulo text-sm font-semibold leading-tight">Recordatorio<br><span class="text-xs font-medium text-texto-tenue">2 días antes</span></span>
+          <span class="font-titulo text-sm font-semibold leading-tight">Recordatorio<br><span class="text-xs font-medium text-texto-tenue">antes de tu cita</span></span>
         </div>
       </div>
     </div>
@@ -97,7 +99,7 @@
           <div class="rounded-lg bg-white/10 p-5"><p class="font-titulo text-4xl font-bold">{{ profesionales|length }}</p><p class="text-sm text-white/75">podólogo{{ profesionales|length|pluralize }} en la agenda</p></div>
           <div class="rounded-lg bg-white/10 p-5"><p class="font-titulo text-4xl font-bold">{{ tratamientos|length }}</p><p class="text-sm text-white/75">tratamiento{{ tratamientos|length|pluralize }} disponibles</p></div>
           <div class="rounded-lg bg-white/10 p-5"><p class="font-titulo text-4xl font-bold">24/7</p><p class="text-sm text-white/75">reserva en línea</p></div>
-          <div class="rounded-lg bg-white/10 p-5"><p class="font-titulo text-4xl font-bold">48 h</p><p class="text-sm text-white/75">aviso antes de tu cita</p></div>
+          <div class="rounded-lg bg-white/10 p-5"><p class="font-titulo text-4xl font-bold">Aviso</p><p class="text-sm text-white/75">por correo antes de tu cita</p></div>
         </div>
       </div>
       <div class="absolute -bottom-6 -right-4 hidden items-center gap-3 rounded-lg bg-acento px-5 py-4 text-white shadow-lg sm:flex">

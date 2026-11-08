@@ -4,11 +4,11 @@ from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from rest_framework import serializers, status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
-from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.auditoria.services import ip_de
 from apps.cuentas import services
+from apps.cuentas.throttling import LimitePorIp
 
 from .serializers import LoginSerializer, RegistroPacienteSerializer, UsuarioSerializer
 
@@ -40,7 +40,7 @@ class RegistroPacienteView(APIView):
     permission_classes = [AllowAny]
     # Limita los registros por IP: frena la creación masiva de cuentas y que se use el
     # formulario para averiguar qué correos o RUT ya son pacientes.
-    throttle_classes = [ScopedRateThrottle]
+    throttle_classes = [LimitePorIp]
     throttle_scope = "registro"
 
     def post(self, request):

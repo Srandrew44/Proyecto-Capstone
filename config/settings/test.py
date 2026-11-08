@@ -10,3 +10,5 @@ EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 NOTIFICACIONES_OMITIR_FICTICIAS = False
 # Las pruebas de agenda reservan sin pago; las de apps/pagos lo activan.
 PAGOS_WEBPAY_ACTIVO = False
+# Las pruebas nunca llaman a Claude: sin clave responde el clasificador por reglas.
+ANTHROPIC_API_KEY = ""

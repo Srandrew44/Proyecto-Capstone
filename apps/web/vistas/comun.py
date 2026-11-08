@@ -11,15 +11,17 @@ from functools import wraps
 
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth import logout
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
-from rest_framework.throttling import ScopedRateThrottle
+from django.utils.dateparse import parse_date, parse_datetime
 
 from apps.agenda.selectors import datos_consulta
 from apps.cuentas.models import Usuario
+from apps.cuentas.throttling import LimitePorIp
 
 Rol = Usuario.Rol
 
@@ -39,9 +41,32 @@ def inicio_de(usuario) -> str:
     return INICIO_POR_ROL.get(usuario.rol, "web:portada")
 
 
+CUENTA_INCOMPLETA = (
+    "Tu cuenta no está completa y no puede usarse todavía. Contacta a la consulta para que la "
+    "terminen de configurar."
+)
+
+
+def falta_perfil(usuario) -> bool:
+    """Un paciente o profesional sin su ficha de Paciente/Profesional (creado a medias)."""
+    perfil = PERFIL_POR_ROL.get(usuario.rol)
+    return bool(perfil) and not hasattr(usuario, perfil)
+
+
+def cuenta_incompleta(request):
+    """Cierra la sesión y vuelve a entrar con un aviso.
+
+    Redirigir a su inicio no sirve: el inicio de su rol también exige el perfil y devolvería
+    al mismo lugar, en un bucle sin fin. Sin sesión no hay bucle y el aviso explica qué pasa.
+    """
+    logout(request)
+    return redirigir(request, reverse("web:entrar"), CUENTA_INCOMPLETA, "warning")
+
+
 def con_rol(*roles):
     """Exige sesión y uno de los roles. Sin sesión manda a entrar (y vuelve después); con otro
-    rol, a su propio inicio. Un paciente o profesional sin su perfil tampoco entra."""
+    rol, a su propio inicio. Un paciente o profesional sin su perfil no entra a ninguna página:
+    se le cierra la sesión con un aviso (ver ``cuenta_incompleta``)."""
 
     def decorador(vista):
         @wraps(vista)
@@ -54,8 +79,9 @@ def con_rol(*roles):
                     respuesta["HX-Redirect"] = reverse("web:entrar")
                     return respuesta
                 return redirect_to_login(request.get_full_path())
-            perfil = PERFIL_POR_ROL.get(usuario.rol)
-            if usuario.rol not in roles or (perfil and not hasattr(usuario, perfil)):
+            if falta_perfil(usuario):
+                return cuenta_incompleta(request)
+            if usuario.rol not in roles:
                 return redirect(inicio_de(usuario))
             return vista(request, *args, **kwargs)
 
@@ -114,6 +140,27 @@ def _aplanar(errores) -> dict:
     return resultado
 
 
+def fecha_de(texto):
+    """Fecha de un parámetro de la URL, o None si falta, tiene otro formato o no existe.
+
+    parse_date da None con un formato inválido, pero lanza ValueError con uno válido que no
+    es una fecha real (2030-02-30, 2030-13-01): eso era un error 500. Ambos casos se tratan
+    igual, como si el parámetro no viniera.
+    """
+    try:
+        return parse_date(texto) if texto else None
+    except ValueError:
+        return None
+
+
+def fecha_hora_de(texto):
+    """Como ``fecha_de``, para fecha y hora (también rechaza horas o zonas imposibles)."""
+    try:
+        return parse_datetime(texto) if texto else None
+    except ValueError:
+        return None
+
+
 def leer_json(request, campo) -> list:
     """Lee un campo oculto con JSON (las marcas del dibujo de los pies)."""
     try:
@@ -163,4 +210,4 @@ class _VistaRegistro:
 
 
 def registro_permitido(request) -> bool:
-    return ScopedRateThrottle().allow_request(request, _VistaRegistro())
+    return LimitePorIp().allow_request(request, _VistaRegistro())

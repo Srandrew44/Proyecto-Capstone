@@ -8,13 +8,19 @@
       <div class="py-4 text-center">
         <div class="text-5xl" aria-hidden="true">✅</div>
         <h2 class="titulo-display my-2">¡Pago aprobado y cita confirmada!</h2>
-        <p class="text-texto-secundario">Te enviamos la confirmación por correo y te recordaremos la cita 48 horas antes.</p>
+        <p class="text-texto-secundario">Te enviamos la confirmación por correo{% if recordatorio %} y te recordaremos la cita el {{ recordatorio.programada_para|date:"l j \d\e F" }} a las {{ recordatorio.programada_para|date:"H:i" }} hrs{% endif %}.</p>
       </div>
-    {% elif pago.estado == "reembolsado" or pago.estado == "reembolso_pendiente" %}
+    {% elif pago.estado == "por_verificar" %}
+      <div class="py-4 text-center">
+        <div class="text-5xl" aria-hidden="true">⏳</div>
+        <h2 class="titulo-display my-2">Estamos confirmando tu pago</h2>
+        <p class="text-texto-secundario">Transbank no nos respondió a tiempo. Tu hora sigue reservada mientras lo verificamos; si el pago se aprobó, te llegará la confirmación por correo y, si no, no se hará ningún cargo. Revisa el estado en «Mis citas» en unos minutos.</p>
+      </div>
+    {% elif pago.estado == "reembolsado" or pago.estado == "reembolso_pendiente" or pago.estado == "reembolsando" %}
       <div class="py-4 text-center">
         <div class="text-5xl" aria-hidden="true">↩️</div>
         <h2 class="titulo-display my-2">El pago se devolvió</h2>
-        <p class="text-texto-secundario">{% if cita.estado == "cancelada" and not pago.confirmado_en %}El tiempo para pagar había terminado y la hora se liberó.{% else %}La cita se canceló.{% endif %} Te devolvemos {{ pago.monto|pesos }} al mismo medio de pago.</p>
+        <p class="text-texto-secundario">{% if pago.motivo_reembolso == "hora_liberada" %}El pago se aprobó cuando tu reserva ya no estaba vigente (la hora se había liberado), así que no se confirmó la cita.{% else %}La cita se canceló.{% endif %} Te devolvemos {{ pago.monto|pesos }} al mismo medio de pago.</p>
       </div>
     {% else %}
       <div class="py-4 text-center">

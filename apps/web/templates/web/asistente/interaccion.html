@@ -1,0 +1,15 @@
+<div class="burbuja-usuario">
+  {% if i.con_foto %}{% if i.foto %}<img src="{% url 'web:asistente-foto' i.foto.pk %}" alt="Foto enviada" class="mb-2 max-h-48 rounded-md">{% else %}<p class="mb-1 text-xs opacity-80">(foto eliminada por plazo de retención)</p>{% endif %}{% endif %}
+  {{ i.consulta|linebreaksbr }}
+</div>
+<div class="burbuja-asistente">
+  {% if i.categoria_triaje == "urgencia" %}<span class="badge badge-danger mb-2">Acude a urgencia</span>
+  {% elif i.categoria_triaje == "traumatologia" %}<span class="badge badge-warning mb-2">Sugerencia: traumatólogo</span>
+  {% elif i.categoria_triaje == "dermatologia" %}<span class="badge badge-warning mb-2">Sugerencia: dermatólogo</span>
+  {% elif i.categoria_triaje == "podologia" %}<span class="badge badge-info mb-2">Sugerencia: podología</span>{% endif %}
+  <div>{{ i.respuesta|linebreaksbr }}</div>
+  {% if i.sugerir_reserva %}
+    {% if es_paciente %}<a href="{% url 'web:paciente-reservar' %}" class="btn btn-primary btn-sm mt-3">Reservar hora</a>
+    {% else %}<a href="{% url 'web:entrar' %}?modo=registro" class="btn btn-primary btn-sm mt-3">Crear cuenta y reservar</a>{% endif %}
+  {% endif %}
+</div>
