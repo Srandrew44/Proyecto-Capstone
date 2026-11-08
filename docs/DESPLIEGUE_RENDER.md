@@ -75,7 +75,11 @@ Neon gratis incluye 1 GB de datos y 100 horas de cómputo al mes. La base se apa
       docker compose run --rm -e DATABASE_URL web python manage.py shell -c "from apps.auditoria.models import RegistroAuditoria as R; print(R.objects.filter(accion='login_fallido').order_by('-fecha').values_list('ip', flat=True)[:3])"
       ```
 
-   4. Si sale tu IP, está bien. Si sale otra (de Cloudflare o de Render), cambia en el panel `PROXIES_DE_CONFIANZA` a `2` y repite.
+   4. Si sale tu IP, está bien. Si sale otra, ajusta `PROXIES_DE_CONFIANZA` en el panel y repite:
+      - una `10.x` (interna de Render) significa que falta un proxy;
+      - una de Cloudflare (por ejemplo `104.x`) significa que falta otro.
+
+   **Medido el 08/11/2026:** el valor correcto es **3** (Cloudflare, el balanceador de Render y un proxy interno). Con 3 se guardó la IP real, y una IP inventada en `X-Forwarded-For` se ignoró.
 
 ## 5. Tareas desde un equipo del equipo (sin consola en Render)
 
