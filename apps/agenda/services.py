@@ -12,7 +12,7 @@ from apps.auditoria.models import RegistroAuditoria
 from apps.auditoria.services import registrar
 from apps.clinica.models import Consentimiento
 from apps.clinica.services import exigir_consentimiento
-from apps.cuentas.models import Profesional
+from apps.cuentas.models import Paciente, Profesional
 from apps.pagos import services as pagos
 
 from . import notificaciones
@@ -21,6 +21,8 @@ from .models import BloqueoHorario, Cita, Disponibilidad
 
 CAMPOS_EDITABLES = {"dia_semana", "hora_inicio", "hora_fin", "activa"}
 ESTADOS_CANCELABLES = (Cita.Estado.AGENDADA, Cita.Estado.CONFIRMADA)
+# Las que ocupan una hora a futuro y cuentan para el tope de citas por paciente.
+ESTADOS_ACTIVOS = (*ESTADOS_CANCELABLES, Cita.Estado.PENDIENTE_PAGO)
 MOTIVO_MAX = 200  # largo de Cita.motivo_cancelacion
 
 
@@ -63,7 +65,15 @@ def actualizar_disponibilidad(*, tramo: Disponibilidad, **cambios) -> Disponibil
 
 
 def reservar_cita(
-    *, paciente, profesional, tratamiento, inicio, comentarios_paciente="", ip=None, ahora=None
+    *,
+    paciente,
+    profesional,
+    tratamiento,
+    inicio,
+    comentarios_paciente="",
+    ip=None,
+    ahora=None,
+    sin_cobro=False,
 ) -> Cita:
     """Reserva una cita con el profesional que eligió el paciente.
 
@@ -78,6 +88,13 @@ def reservar_cita(
     y vuelve a calcular los horarios; las restricciones de la base quedan de respaldo.
     El precio se copia del tratamiento y ya no cambia. La reserva queda en la auditoría en la
     misma transacción, sin los comentarios del paciente.
+
+    Para que nadie retenga la agenda reservando sin pagar, un paciente tiene a lo más una
+    reserva esperando pago y `AGENDA_MAX_CITAS_FUTURAS` citas activas a futuro (ver
+    `_exigir_cupo_del_paciente`).
+
+    `sin_cobro=True` reserva confirmada sin pasar por Webpay. Solo lo usa el escenario de
+    demostración (sus citas no tienen quién las pague); ninguna vista ni la API lo exponen.
     """
     if timezone.is_naive(inicio):
         raise ValueError("`inicio` debe incluir la zona horaria.")
@@ -88,12 +105,14 @@ def reservar_cita(
     if not profesional.usuario.is_active:
         raise ValidationError({"profesional": ["El profesional no está disponible."]})
 
-    con_pago = pagos.requiere_pago(tratamiento)
+    con_pago = not sin_cobro and pagos.requiere_pago(tratamiento)
     with transaction.atomic():
         _bloquear_agenda(profesional)
+        _bloquear_paciente(paciente)
         # Las horas retenidas por pagos que vencieron se liberan antes de calcular.
         pagos.vencer_pendientes(ahora=ahora, profesional=profesional)
         pagos.vencer_pendientes(ahora=ahora, paciente=paciente)
+        _exigir_cupo_del_paciente(paciente, ahora or timezone.now())
         _exigir_horario_libre(
             profesional=profesional, tratamiento=tratamiento, inicio=inicio, ahora=ahora
         )
@@ -129,6 +148,46 @@ def _bloquear_agenda(profesional) -> None:
     horarios libres a la vez: la base solo impide cruces directos, no la pausa entre citas.
     """
     Profesional.objects.select_for_update().filter(pk=profesional.pk).exists()
+
+
+def _bloquear_paciente(paciente) -> None:
+    """Toma la fila del paciente hasta el fin de la transacción.
+
+    Sin esto, dos reservas a la vez del mismo paciente con profesionales distintos (cada una
+    con su agenda bloqueada) podrían pasar las dos el tope de `_exigir_cupo_del_paciente`.
+    Se toma después de la agenda, siempre en ese orden, para no cruzar bloqueos.
+    """
+    Paciente.objects.select_for_update().filter(pk=paciente.pk).exists()
+
+
+def _exigir_cupo_del_paciente(paciente, ahora) -> None:
+    """Límites para que un paciente no retenga la agenda reservando sin pagar.
+
+    - Una sola reserva esperando pago a la vez (las vencidas ya se liberaron antes). Incluye
+      la que se está verificando con Transbank: esa hora sigue retenida.
+    - A lo más `AGENDA_MAX_CITAS_FUTURAS` citas activas (pendientes de pago, agendadas o
+      confirmadas) que aún no comienzan.
+    """
+    futuras = Cita.objects.filter(paciente=paciente, inicio__gt=ahora)
+    if futuras.filter(estado=Cita.Estado.PENDIENTE_PAGO).exists():
+        raise ValidationError(
+            {
+                "inicio": [
+                    "Ya tienes una reserva esperando pago. Complétala desde «Mis citas» o "
+                    "espera a que venza su plazo antes de reservar otra hora."
+                ]
+            }
+        )
+    tope = settings.AGENDA_MAX_CITAS_FUTURAS
+    if futuras.filter(estado__in=ESTADOS_ACTIVOS).count() >= tope:
+        raise ValidationError(
+            {
+                "inicio": [
+                    "Ya tienes el máximo de citas próximas que se pueden reservar en línea "
+                    f"({tope}). Para otra hora, comunícate con la consulta."
+                ]
+            }
+        )
 
 
 def _exigir_horario_libre(*, profesional, tratamiento, inicio, ahora, excluir=None) -> None:

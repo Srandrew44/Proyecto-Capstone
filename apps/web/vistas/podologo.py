@@ -10,7 +10,6 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.dateparse import parse_date
 
 from apps.agenda import selectors as agenda
 from apps.agenda import services as agenda_servicios
@@ -40,6 +39,7 @@ from .comun import (
     en_modal,
     errores_de,
     es_htmx,
+    fecha_de,
     leer_json,
     redirigir,
     validar,
@@ -129,7 +129,7 @@ def _agenda_contexto(usuario, fecha):
 
 @solo_profesional
 def agenda_dia(request):
-    fecha = parse_date(request.GET.get("fecha") or "") or timezone.localdate()
+    fecha = fecha_de(request.GET.get("fecha")) or timezone.localdate()
     contexto = _agenda_contexto(request.user, fecha)
     if es_htmx(request):
         return render(request, "web/podologo/parciales/agenda_dia.html", contexto)

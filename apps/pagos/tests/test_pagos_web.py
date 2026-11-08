@@ -8,7 +8,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.agenda.horarios import horarios_libres
-from apps.agenda.models import Cita
+from apps.agenda.models import Cita, Notificacion
 from apps.agenda.tests.factories import DisponibilidadFactory, TratamientoFactory
 from apps.clinica.tests.factories import ConsentimientoFactory
 from apps.cuentas.tests.factories import PacienteFactory, ProfesionalFactory
@@ -178,3 +178,110 @@ def test_el_modal_de_cancelar_avisa_el_reembolso(reserva):
     Client().get(reverse("web:pago-retorno"), {"token_ws": Pago.objects.get(cita=cita).token})
     html = cliente.get(reverse("web:paciente-cancelar", args=[cita.pk]), **HTMX).content.decode()
     assert "Te devolveremos $25.000" in html
+
+
+def _pagar(cliente, cita):
+    cliente.get(reverse("web:pago-ir", args=[cita.pk]))
+    token = Pago.objects.get(cita=cita).token
+    return cliente.get(Client().get(reverse("web:pago-retorno"), {"token_ws": token}).url)
+
+
+def test_el_comprobante_promete_el_recordatorio_solo_si_se_programo(reserva, settings):
+    paciente, datos = reserva
+    settings.NOTIFICACIONES_RECORDATORIO_HORAS = 1
+    cliente, _, cita = _reservar(paciente, datos)
+    html = _pagar(cliente, cita).content.decode()
+    recordatorio = Notificacion.objects.get(cita=cita, tipo=Notificacion.Tipo.RECORDATORIO)
+    momento = timezone.localtime(recordatorio.programada_para)
+    assert "te recordaremos la cita el" in html
+    assert f"{momento:%H:%M} hrs" in html
+    assert "48 horas" not in html
+
+
+def test_si_la_cita_esta_cerca_no_promete_recordatorio(reserva, settings):
+    paciente, datos = reserva
+    # La cita está a menos de este plazo: no se programa recordatorio.
+    settings.NOTIFICACIONES_RECORDATORIO_HORAS = 24 * 60
+    cliente, _, cita = _reservar(paciente, datos)
+    html = _pagar(cliente, cita).content.decode()
+    assert "¡Pago aprobado y cita confirmada!" in html
+    assert "Te enviamos la confirmación por correo." in html
+    assert "te recordaremos" not in html
+
+
+def test_la_reserva_sin_pago_promete_el_recordatorio_solo_si_se_programo(reserva, settings):
+    paciente, datos = reserva
+    settings.PAGOS_WEBPAY_ACTIVO = False
+    settings.NOTIFICACIONES_RECORDATORIO_HORAS = 24 * 60
+    cliente = _cliente(paciente.usuario)
+    html = cliente.post(reverse("web:paciente-reservar"), datos, **HTMX).content.decode()
+    assert "¡Reserva confirmada!" in html
+    assert "te recordaremos" not in html
+    assert "48 horas" not in html
+
+
+def test_la_reserva_sin_pago_dice_cuando_llega_el_recordatorio(reserva, settings):
+    paciente, datos = reserva
+    settings.PAGOS_WEBPAY_ACTIVO = False
+    settings.NOTIFICACIONES_RECORDATORIO_HORAS = 1
+    cliente = _cliente(paciente.usuario)
+    html = cliente.post(reverse("web:paciente-reservar"), datos, **HTMX).content.decode()
+    assert "te recordaremos la cita el" in html
+
+
+def test_la_portada_no_promete_un_plazo_fijo():
+    html = Client().get(reverse("web:portada")).content.decode()
+    # El recuadro de cifras de la consulta ya no dice "48 h" fijo.
+    assert ">48 h<" not in html
+    assert "por correo antes de tu cita" in html
+
+
+def test_un_pago_vencido_no_se_muestra_como_reservado(reserva):
+    paciente, datos = reserva
+    cliente, _, cita = _reservar(paciente, datos)
+    Pago.objects.filter(cita=cita).update(vence_en=timezone.now() - timedelta(minutes=1))
+    html = cliente.get(reverse("web:pago-resultado", args=[cita.pk])).content.decode()
+    assert "sigue reservada" not in html
+    assert "Pagar ahora" not in html
+    assert "la hora quedó libre" in html
+    assert Pago.objects.get(cita=cita).estado == Pago.Estado.VENCIDO
+
+
+def test_el_comprobante_de_un_pago_por_verificar(reserva, webpay_falso):
+    paciente, datos = reserva
+    cliente, _, cita = _reservar(paciente, datos)
+    cliente.get(reverse("web:pago-ir", args=[cita.pk]))
+    token = Pago.objects.get(cita=cita).token
+    webpay_falso.commit_sin_respuesta = "se_perdio"
+    webpay_falso.falla_status = "red"
+    respuesta = Client().get(reverse("web:pago-retorno"), {"token_ws": token})
+    html = cliente.get(respuesta.url).content.decode()
+    assert "Estamos confirmando tu pago" in html
+    assert "Tu hora sigue reservada" in html
+    assert "Reservar otra vez" not in html
+
+
+def test_el_comprobante_explica_una_aprobacion_con_la_hora_liberada(reserva):
+    paciente, datos = reserva
+    cliente, _, cita = _reservar(paciente, datos)
+    cliente.get(reverse("web:pago-ir", args=[cita.pk]))
+    token = Pago.objects.get(cita=cita).token
+    # La cita dejó de esperar el pago (p. ej. se anuló desde el admin) antes de la vuelta.
+    Cita.objects.filter(pk=cita.pk).update(estado=Cita.Estado.CANCELADA)
+    respuesta = Client().get(reverse("web:pago-retorno"), {"token_ws": token})
+    html = cliente.get(respuesta.url).content.decode()
+    assert "El pago se devolvió" in html
+    assert "la hora se había liberado" in html
+    assert "La cita se canceló." not in html
+
+
+def test_el_comprobante_de_una_cita_pagada_y_cancelada(reserva, settings):
+    paciente, datos = reserva
+    settings.AGENDA_CANCELACION_MIN_HORAS = 1
+    cliente, _, cita = _reservar(paciente, datos)
+    _pagar(cliente, cita)
+    cliente.post(reverse("web:paciente-cancelar", args=[cita.pk]), {"motivo": ""}, **HTMX)
+    html = cliente.get(reverse("web:pago-resultado", args=[cita.pk])).content.decode()
+    assert "El pago se devolvió" in html
+    assert "La cita se canceló." in html
+    assert "la hora se había liberado" not in html

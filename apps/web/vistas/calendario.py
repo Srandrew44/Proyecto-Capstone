@@ -11,9 +11,10 @@ from datetime import date, timedelta
 
 from django.conf import settings
 from django.utils import timezone
-from django.utils.dateparse import parse_date, parse_datetime
 
 from apps.agenda.horarios import horarios_libres
+
+from .comun import fecha_de, fecha_hora_de
 
 MESES = [
     "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
@@ -23,7 +24,7 @@ DIAS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]
 
 
 def _mes(texto, por_defecto: date) -> date:
-    fecha = parse_date(f"{texto}-01") if texto else None
+    fecha = fecha_de(f"{texto}-01") if texto else None
     return fecha or por_defecto.replace(day=1)
 
 
@@ -40,10 +41,10 @@ def calendario(*, profesional, tratamiento, mes=None, dia=None, inicio=None, exc
     for horario in libres:
         por_dia[timezone.localdate(horario)].append(horario)
 
-    elegido = parse_datetime(inicio) if inicio else None
+    elegido = fecha_hora_de(inicio)
     if elegido and elegido not in libres:
         elegido = None  # alguien la tomó, o la cambiaron a mano en la URL
-    dia = parse_date(dia) if dia else None
+    dia = fecha_de(dia)
     if elegido:
         dia = timezone.localdate(elegido)
     primer_dia = min(por_dia)

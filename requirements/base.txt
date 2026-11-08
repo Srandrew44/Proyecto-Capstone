@@ -7,3 +7,4 @@ reportlab==4.2.5
 gunicorn==23.0.0
 whitenoise==6.9.0
 transbank-sdk==6.1.0
+anthropic==2.6.0

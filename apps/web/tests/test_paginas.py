@@ -204,3 +204,13 @@ def test_el_escenario_demo_carga_datos_y_no_se_duplica(settings):
     call_command("cargar_escenario_demo", stdout=salida)
     assert "ya estaba cargado" in salida.getvalue()
     assert Cita.objects.count() == citas
+
+
+def test_el_escenario_demo_con_pagos_activos_deja_las_citas_confirmadas(settings):
+    """Con Webpay activo (como en desarrollo y en Render) las citas demo no deben quedar
+    esperando un pago que nadie hará, ni chocar con el tope de una reserva sin pagar."""
+    settings.DEBUG = True
+    settings.PAGOS_WEBPAY_ACTIVO = True
+    call_command("cargar_escenario_demo", stdout=StringIO())
+    assert Cita.objects.filter(comentarios_paciente="Cita de demostración.").exists()
+    assert not Cita.objects.filter(estado=Cita.Estado.PENDIENTE_PAGO).exists()

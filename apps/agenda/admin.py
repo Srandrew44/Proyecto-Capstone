@@ -1,8 +1,9 @@
 from django import forms
 from django.contrib import admin
+from django.core.exceptions import ValidationError
 
 from .models import BloqueoHorario, Cita, Disponibilidad, Notificacion, Tratamiento
-from .services import validar_bloqueo
+from .services import crear_bloqueo
 
 
 @admin.register(Tratamiento)
@@ -44,32 +45,77 @@ class CitaAdmin(admin.ModelAdmin):
 
 
 class BloqueoHorarioForm(forms.ModelForm):
+    """Formulario del admin. Las reglas no se validan aquí sino en ``crear_bloqueo``.
+
+    Validar aparte (sin tomar la agenda ni vencer los pagos atrasados) rechazaba bloqueos
+    válidos y aceptaba otros que una reserva simultánea volvía inválidos. Si el servicio
+    rechaza el bloqueo, el admin vuelve a mostrar este formulario con ``error_servicio``.
+    """
+
+    error_servicio = None
+
     class Meta:
         model = BloqueoHorario
         fields = ["profesional", "inicio", "fin", "motivo"]
 
     def clean(self):
         datos = super().clean()
-        profesional, inicio, fin = (datos.get(c) for c in ("profesional", "inicio", "fin"))
-        if profesional and inicio and fin:
-            # Mismas reglas que la API: no se bloquea un horario con citas reservadas.
-            validar_bloqueo(
-                profesional=profesional,
-                inicio=inicio,
-                fin=fin,
-                motivo=datos.get("motivo", ""),
-            )
+        inicio, fin = datos.get("inicio"), datos.get("fin")
+        if inicio and fin and fin <= inicio:
+            # Lo revisa también el servicio, pero la restricción del modelo se comprueba antes
+            # que save_model y su mensaje genérico no le dice nada al usuario.
+            raise ValidationError({"fin": ["Debe ser posterior al inicio."]})
+        if self.error_servicio is not None:
+            error = self.error_servicio
+            errores = error.message_dict if hasattr(error, "error_dict") else {None: error.messages}
+            for campo, mensajes in errores.items():
+                self.add_error(campo if campo in self.fields else None, mensajes)
         return datos
 
 
 @admin.register(BloqueoHorario)
 class BloqueoHorarioAdmin(admin.ModelAdmin):
+    """Crea los bloqueos con el mismo servicio que la API y el sitio.
+
+    No se editan: ``crear_bloqueo`` solo crea, y cambiar las horas de un bloqueo debe pasar por
+    las mismas reglas. Para cambiar uno se borra y se crea otro.
+    """
+
     form = BloqueoHorarioForm
     list_display = ("profesional", "inicio", "fin", "motivo")
     list_filter = ("profesional",)
     list_select_related = ("profesional__usuario",)
     date_hierarchy = "inicio"
     ordering = ("-inicio",)
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def get_form(self, request, obj=None, change=False, **kwargs):
+        formulario = super().get_form(request, obj, change=change, **kwargs)
+        error = getattr(request, "_error_bloqueo", None)
+        if error is not None:
+            formulario = type(formulario.__name__, (formulario,), {"error_servicio": error})
+        return formulario
+
+    def changeform_view(self, request, object_id=None, form_url="", extra_context=None):
+        try:
+            return super().changeform_view(request, object_id, form_url, extra_context)
+        except ValidationError as exc:
+            # Lo lanzó crear_bloqueo en save_model. La transacción del admin ya se deshizo;
+            # se vuelve a procesar el envío para mostrar el error en el formulario.
+            request._error_bloqueo = exc
+            return super().changeform_view(request, object_id, form_url, extra_context)
+
+    def save_model(self, request, obj, form, change):
+        creado = crear_bloqueo(
+            profesional=obj.profesional, inicio=obj.inicio, fin=obj.fin, motivo=obj.motivo
+        )
+        # El admin sigue con `obj` (historial y redirección): que apunte al bloqueo creado.
+        obj.pk = creado.pk
+        obj.motivo = creado.motivo
+        obj.creado_en = creado.creado_en
+        obj._state.adding = False
 
 
 @admin.register(Notificacion)

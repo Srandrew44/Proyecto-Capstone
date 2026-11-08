@@ -1,0 +1,23 @@
+{% extends "web/esqueleto.html" %}
+{# Marco para visitantes sin sesión (el asistente en modo preguntas frecuentes). #}
+{% block cuerpo %}
+  <nav class="sticky top-0 z-30 border-b border-borde bg-white/95 backdrop-blur">
+    <div class="mx-auto flex max-w-4xl items-center justify-between gap-4 px-4 py-3.5">
+      <a href="{% url 'web:portada' %}" class="no-underline" aria-label="MyPodo, inicio">{% include "web/parciales/logo.html" %}</a>
+      <div class="flex gap-2">
+        <a href="{% url 'web:entrar' %}" class="btn btn-ghost btn-sm">Iniciar sesión</a>
+        <a href="{% url 'web:entrar' %}?modo=registro" class="btn btn-primary btn-sm">Crear cuenta</a>
+      </div>
+    </div>
+  </nav>
+  <main class="mx-auto max-w-4xl px-4 py-8">
+    <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 class="text-xl font-bold text-primario-oscuro">{% block encabezado %}{% endblock %}</h1>
+        <p class="text-[0.8125rem] text-texto-secundario">{% block bajada %}{% endblock %}</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">{% block acciones %}{% endblock %}</div>
+    </div>
+    {% block contenido %}{% endblock %}
+  </main>
+{% endblock %}

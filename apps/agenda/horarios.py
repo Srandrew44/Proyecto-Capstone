@@ -98,8 +98,11 @@ def horarios_libres(
         inicio__lt=_aware(hasta + timedelta(days=1), time.min) + pausa,
         fin__gt=_aware(desde, time.min) - pausa,
     ).exclude(estado=Cita.Estado.CANCELADA)
-    # Una hora retenida por un pago que ya venció está libre (se cancela al reservar).
-    citas = citas.exclude(estado=Cita.Estado.PENDIENTE_PAGO, pago__vence_en__lte=ahora)
+    # Una hora retenida por un pago que ya venció está libre (se cancela al reservar). Solo
+    # si el pago sigue pendiente: uno "por verificar" pudo cobrarse y retiene la hora.
+    citas = citas.exclude(
+        estado=Cita.Estado.PENDIENTE_PAGO, pago__estado="pendiente", pago__vence_en__lte=ahora
+    )
     if excluir is not None:
         citas = citas.exclude(pk=excluir.pk)
     ocupadas = list(citas.values_list("inicio", "fin"))

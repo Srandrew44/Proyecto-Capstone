@@ -1,15 +1,19 @@
 from datetime import timedelta
+from unittest import mock
 
 import pytest
+from django.contrib.admin.models import LogEntry
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError
+from django.utils import timezone
 
-from apps.agenda.admin import BloqueoHorarioForm
 from apps.agenda.horarios import horarios_libres
 from apps.agenda.models import BloqueoHorario, Cita
 from apps.agenda.services import crear_bloqueo, eliminar_bloqueo, reagendar_cita, reservar_cita
 from apps.clinica.tests.factories import ConsentimientoFactory
-from apps.cuentas.tests.factories import PacienteFactory, ProfesionalFactory
+from apps.cuentas.models import Usuario
+from apps.cuentas.tests.factories import PacienteFactory, ProfesionalFactory, UsuarioFactory
+from apps.pagos.models import Pago
 
 from .factories import (
     INICIO_BASE,
@@ -183,24 +187,73 @@ def test_no_se_reagenda_a_un_horario_bloqueado(profesional, tratamiento):
 
 # --- admin ---
 
+AGREGAR = "/admin/agenda/bloqueohorario/add/"
 
-def _formulario(profesional, inicio, fin):
+
+@pytest.fixture
+def cliente_admin(client):
+    client.force_login(UsuarioFactory(rol=Usuario.Rol.ADMIN, is_staff=True, is_superuser=True))
+    return client
+
+
+def _enviar_admin(cliente, profesional, inicio, fin, motivo=""):
+    inicio, fin = timezone.localtime(inicio), timezone.localtime(fin)
     datos = {
         "profesional": profesional.pk,
-        "inicio": f"{inicio:%Y-%m-%d %H:%M}",
-        "fin": f"{fin:%Y-%m-%d %H:%M}",
-        "motivo": "",
+        "inicio_0": f"{inicio:%Y-%m-%d}",
+        "inicio_1": f"{inicio:%H:%M:%S}",
+        "fin_0": f"{fin:%Y-%m-%d}",
+        "fin_1": f"{fin:%H:%M:%S}",
+        "motivo": motivo,
     }
-    return BloqueoHorarioForm(data=datos)
+    return cliente.post(AGREGAR, datos)
 
 
-def test_el_admin_rechaza_un_bloqueo_que_cruza_citas(profesional):
+def test_el_admin_crea_el_bloqueo_con_el_servicio(cliente_admin, profesional):
+    with mock.patch("apps.agenda.admin.crear_bloqueo", wraps=crear_bloqueo) as servicio:
+        respuesta = _enviar_admin(cliente_admin, profesional, _h(9), _h(12), "Trámite")
+    assert respuesta.status_code == 302, respuesta.content.decode()
+    servicio.assert_called_once()
+    bloqueo = BloqueoHorario.objects.get()
+    assert (bloqueo.profesional, bloqueo.inicio, bloqueo.fin) == (profesional, _h(9), _h(12))
+    assert bloqueo.motivo == "Trámite"
+    # El historial del admin apunta al bloqueo que creó el servicio.
+    assert LogEntry.objects.get().object_id == str(bloqueo.pk)
+
+
+def test_el_admin_vence_los_pagos_atrasados_antes_de_bloquear(cliente_admin, profesional):
+    """Antes el formulario validaba solo: una cita impaga y vencida impedía el bloqueo."""
+    cita = CitaFactory(profesional=profesional, inicio=_h(10), estado=Cita.Estado.PENDIENTE_PAGO)
+    Pago.objects.create(
+        cita=cita,
+        monto=cita.precio,
+        orden_compra="ORDEN-ADMIN-1",
+        vence_en=timezone.now() - timedelta(minutes=1),
+    )
+    respuesta = _enviar_admin(cliente_admin, profesional, _h(9), _h(12))
+    assert respuesta.status_code == 302, respuesta.content.decode()
+    assert BloqueoHorario.objects.count() == 1
+    cita.refresh_from_db()
+    assert cita.estado == Cita.Estado.CANCELADA
+
+
+def test_el_admin_muestra_en_el_formulario_el_rechazo_del_servicio(cliente_admin, profesional):
     CitaFactory(profesional=profesional, inicio=_h(10))
-    formulario = _formulario(profesional, _h(9), _h(12))
-    assert not formulario.is_valid()
-    assert "Cancélalas o reagéndalas" in str(formulario.errors)
+    respuesta = _enviar_admin(cliente_admin, profesional, _h(9), _h(12))
+    assert respuesta.status_code == 200
+    assert "Cancélalas o reagéndalas" in str(respuesta.context["adminform"].form.errors)
+    assert not BloqueoHorario.objects.exists()
 
 
-def test_el_admin_acepta_un_bloqueo_valido(profesional):
-    formulario = _formulario(profesional, _h(9), _h(12))
-    assert formulario.is_valid(), formulario.errors
+def test_el_admin_explica_que_el_fin_va_despues_del_inicio(cliente_admin, profesional):
+    respuesta = _enviar_admin(cliente_admin, profesional, _h(12), _h(9))
+    assert respuesta.status_code == 200
+    assert "Debe ser posterior al inicio." in str(respuesta.context["adminform"].form.errors)
+    assert not BloqueoHorario.objects.exists()
+
+
+def test_el_admin_no_edita_bloqueos(cliente_admin, profesional):
+    bloqueo = BloqueoHorarioFactory(profesional=profesional)
+    url = f"/admin/agenda/bloqueohorario/{bloqueo.pk}/change/"
+    assert cliente_admin.post(url, {"profesional": profesional.pk}).status_code == 403
+    assert cliente_admin.get(url).status_code == 200  # se puede ver (y borrar), no cambiar

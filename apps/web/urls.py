@@ -1,6 +1,6 @@
 from django.urls import path
 
-from .vistas import acceso, general, informes, paciente, pagos, podologo
+from .vistas import acceso, asistente, general, informes, paciente, pagos, podologo
 
 app_name = "web"
 
@@ -11,6 +11,13 @@ urlpatterns = [
     path("mi-panel/", acceso.mi_inicio, name="mi-panel"),
     path("notificaciones/", general.notificaciones, name="notificaciones"),
     path("informes/", informes.informes, name="informes"),
+    # Asistente virtual (visitantes y pacientes)
+    path("asistente/", asistente.asistente, name="asistente"),
+    path("asistente/enviar/", asistente.enviar, name="asistente-enviar"),
+    path("asistente/nueva/", asistente.nueva, name="asistente-nueva"),
+    path("asistente/aceptar/", asistente.aceptar, name="asistente-aceptar"),
+    path("asistente/revocar/", asistente.revocar, name="asistente-revocar"),
+    path("asistente/fotos/<uuid:pk>/", asistente.foto, name="asistente-foto"),
     # Paciente
     path("paciente/", paciente.inicio, name="paciente-inicio"),
     path("paciente/reservar/", paciente.reservar, name="paciente-reservar"),

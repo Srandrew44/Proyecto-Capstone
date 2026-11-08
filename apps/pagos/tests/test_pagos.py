@@ -245,6 +245,7 @@ def test_si_webpay_aprueba_tras_vencer_el_plazo_se_devuelve_el_pago(
     assert cita.estado == Cita.Estado.CANCELADA
     assert pago.estado == Pago.Estado.REEMBOLSADO
     assert webpay_falso.reembolsos == [(token, 25000)]
+    assert pago.motivo_reembolso == Pago.MotivoReembolso.HORA_LIBERADA
 
 
 def test_un_bloqueo_no_puede_cruzar_una_hora_retenida(
@@ -284,6 +285,7 @@ def test_cancelar_una_cita_pagada_la_reembolsa(
     assert pago.estado == Pago.Estado.REEMBOLSADO
     assert pago.tipo_reembolso == "REVERSED"
     assert webpay_falso.reembolsos == [(pago.token, 25000)]
+    assert pago.motivo_reembolso == Pago.MotivoReembolso.CANCELACION
     aviso = Notificacion.objects.get(
         cita=cita, tipo=Notificacion.Tipo.CANCELACION, destinatario=paciente.usuario
     )

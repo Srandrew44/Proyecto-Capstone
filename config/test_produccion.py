@@ -17,6 +17,8 @@ print(json.dumps({
     "proxy": s.SECURE_PROXY_SSL_HEADER,
     "verificar_conexion": s.DATABASES["default"]["CONN_HEALTH_CHECKS"],
     "debug": s.DEBUG,
+    "proxies": s.PROXIES_DE_CONFIANZA,
+    "num_proxies": s.REST_FRAMEWORK["NUM_PROXIES"],
 }))
 """
 
@@ -36,7 +38,9 @@ def _cargar(**entorno):
 
 def test_produccion_acepta_el_dominio_de_render_y_sirve_los_estaticos():
     resultado = _cargar(
-        RENDER_EXTERNAL_HOSTNAME="mypodo.onrender.com", DETRAS_DE_PROXY_HTTPS="True"
+        RENDER_EXTERNAL_HOSTNAME="mypodo.onrender.com",
+        DETRAS_DE_PROXY_HTTPS="True",
+        PROXIES_DE_CONFIANZA="1",
     )
     assert resultado.returncode == 0, resultado.stderr
     ajustes = json.loads(resultado.stdout)
@@ -47,6 +51,24 @@ def test_produccion_acepta_el_dominio_de_render_y_sirve_los_estaticos():
     assert ajustes["estaticos"].endswith("CompressedManifestStaticFilesStorage")
     assert ajustes["proxy"] == ["HTTP_X_FORWARDED_PROTO", "https"]
     assert ajustes["verificar_conexion"] is True
+    assert ajustes["proxies"] == ajustes["num_proxies"] == 1
+
+
+def test_sin_la_variable_no_se_confia_en_ningun_proxy():
+    """Por defecto la IP es REMOTE_ADDR: X-Forwarded-For solo cuenta si se declara el proxy."""
+    entorno = {k: v for k, v in os.environ.items() if k != "PROXIES_DE_CONFIANZA"}
+    resultado = subprocess.run(
+        [sys.executable, "-c", LEER_AJUSTES],
+        env={
+            **entorno,
+            "DJANGO_SETTINGS_MODULE": "config.settings.prod",
+            "SECRET_KEY": CLAVE_LARGA,
+        },
+        capture_output=True,
+        text=True,
+    )
+    assert resultado.returncode == 0, resultado.stderr
+    assert json.loads(resultado.stdout)["proxies"] == 0
 
 
 def test_produccion_no_arranca_con_una_clave_debil():

@@ -1,15 +1,20 @@
+import logging
 import time
 
 from django.core.management.base import BaseCommand
 
 from apps.agenda.notificaciones import enviar_pendientes
-from apps.pagos.services import reintentar_reembolsos, vencer_pendientes
+from apps.chatbot.services import borrar_fotos_vencidas
+from apps.pagos.services import reintentar_reembolsos, vencer_pendientes, verificar_pagos
+
+logger = logging.getLogger(__name__)
 
 
 class Command(BaseCommand):
     help = (
-        "Envía los correos pendientes cuya hora llegó, libera las horas cuyo pago venció y "
-        "reintenta los reembolsos fallidos. Con --continuo se repite sin parar."
+        "Envía los correos pendientes cuya hora llegó, libera las horas cuyo pago venció, "
+        "verifica con Transbank los pagos sin respuesta clara, reintenta los reembolsos "
+        "fallidos y borra las fotos vencidas del asistente. Con --continuo se repite sin parar."
     )
 
     def add_arguments(self, parser):
@@ -22,20 +27,46 @@ class Command(BaseCommand):
 
     def handle(self, *args, continuo, intervalo, **options):
         while True:
-            # Primero los pagos: una hora liberada no debe recibir su recordatorio.
-            vencidos = vencer_pendientes()
-            reembolsos = reintentar_reembolsos()
-            if vencidos or any(reembolsos.values()) or not continuo:
-                self.stdout.write(
-                    f"Pagos vencidos: {vencidos}, reembolsos hechos: {reembolsos['reembolsados']}, "
-                    f"reembolsos fallidos: {reembolsos['fallidos']}"
-                )
-            resumen = enviar_pendientes()
-            if any(resumen.values()) or not continuo:
-                self.stdout.write(
-                    "Enviadas: {enviadas}, reintentos: {reintentos}, fallidas: {fallidas}, "
-                    "anuladas: {anuladas}".format(**resumen)
-                )
+            # Primero los pagos: una hora liberada no debe recibir su recordatorio. Cada tarea
+            # va aparte: si una falla, las demás (y el envío de correos) siguen.
+            self._tarea("pagos", self._pagos, continuo)
+            self._tarea("fotos", self._fotos, continuo)
+            self._tarea("correos", self._correos, continuo)
             if not continuo:
                 return
             time.sleep(intervalo)
+
+    def _tarea(self, nombre, funcion, continuo):
+        try:
+            funcion(continuo)
+        except Exception:
+            if not continuo:
+                raise
+            logger.exception("Falló la tarea periódica de %s", nombre)
+
+    def _pagos(self, continuo):
+        vencidos = vencer_pendientes()
+        # Antes que los reembolsos: un pago por verificar puede terminar en uno.
+        verificados = verificar_pagos()
+        reembolsos = reintentar_reembolsos()
+        if vencidos or any(verificados.values()) or any(reembolsos.values()) or not continuo:
+            self.stdout.write(
+                f"Pagos vencidos: {vencidos}, verificados aprobados: {verificados['aprobados']}, "
+                f"verificados rechazados: {verificados['rechazados']}, "
+                f"por verificar sin respuesta: {verificados['sin_respuesta']}, "
+                f"reembolsos hechos: {reembolsos['reembolsados']}, "
+                f"reembolsos fallidos: {reembolsos['fallidos']}"
+            )
+
+    def _fotos(self, continuo):
+        fotos = borrar_fotos_vencidas()
+        if fotos:
+            self.stdout.write(f"Fotos del asistente borradas por plazo: {fotos}")
+
+    def _correos(self, continuo):
+        resumen = enviar_pendientes()
+        if any(resumen.values()) or not continuo:
+            self.stdout.write(
+                "Enviadas: {enviadas}, reintentos: {reintentos}, fallidas: {fallidas}, "
+                "anuladas: {anuladas}".format(**resumen)
+            )

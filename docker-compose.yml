@@ -30,6 +30,8 @@ services:
     build: .
     env_file: .env
     command: python manage.py enviar_notificaciones --continuo --intervalo 60
+    # Si arranca antes de que web aplique migraciones nuevas, falla una vez y se reinicia solo.
+    restart: unless-stopped
     volumes:
       - .:/app
     depends_on:

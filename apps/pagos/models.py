@@ -10,17 +10,27 @@ class Pago(models.Model):
     Se crea junto con la cita, que queda pendiente de pago y retiene la hora hasta `vence_en`.
     Si Webpay aprueba, la cita se confirma; si se rechaza, se abandona o vence, la cita se
     cancela y la hora se libera. Si después se cancela una cita pagada, se reembolsa.
+    Si Transbank no responde al confirmar, no se sabe si cobró: el pago queda "por verificar"
+    (la hora sigue retenida) hasta que la tarea periódica consulte su estado.
     No se guarda ningún dato de la tarjeta salvo sus últimos 4 dígitos (para el comprobante).
     """
 
     class Estado(models.TextChoices):
         PENDIENTE = "pendiente", "Pendiente"
+        POR_VERIFICAR = "por_verificar", "Por verificar con Transbank"
         AUTORIZADO = "autorizado", "Autorizado"
         RECHAZADO = "rechazado", "Rechazado"
         ABANDONADO = "abandonado", "Abandonado en Webpay"
         VENCIDO = "vencido", "Vencido sin pagar"
         REEMBOLSO_PENDIENTE = "reembolso_pendiente", "Reembolso pendiente"
+        # Ya se pidió a Transbank y no ha vuelto la respuesta: nadie más debe pedirlo.
+        REEMBOLSANDO = "reembolsando", "Reembolso en curso"
         REEMBOLSADO = "reembolsado", "Reembolsado"
+
+    class MotivoReembolso(models.TextChoices):
+        CANCELACION = "cancelacion", "Se canceló la cita pagada"
+        # Transbank aprobó cuando la cita ya no esperaba el pago (se liberó o anuló la hora).
+        HORA_LIBERADA = "hora_liberada", "Pago aprobado con la hora ya liberada"
 
     # Estados de un intento que nunca llegó a cobrarse: la cita no cuenta en los informes.
     SIN_COBRO = (Estado.RECHAZADO, Estado.ABANDONADO, Estado.VENCIDO)
@@ -47,6 +57,10 @@ class Pago(models.Model):
     reembolsado_en = models.DateTimeField(null=True, blank=True)
     tipo_reembolso = models.CharField(max_length=10, blank=True, help_text="REVERSED o NULLIFIED")
     intentos_reembolso = models.PositiveSmallIntegerField(default=0)
+    reembolso_iniciado_en = models.DateTimeField(
+        null=True, blank=True, help_text="Cuándo se pidió a Transbank el último reembolso."
+    )
+    motivo_reembolso = models.CharField(max_length=15, choices=MotivoReembolso.choices, blank=True)
     error = models.CharField(max_length=500, blank=True)
 
     class Meta:

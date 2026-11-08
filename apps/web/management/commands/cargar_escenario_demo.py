@@ -256,6 +256,8 @@ class Command(BaseCommand):
                     tratamiento=tratamientos[0],
                     inicio=inicio,
                     comentarios_paciente="Cita de demostración.",
+                    # Confirmadas: nadie pagará estas citas en Webpay (si no, vencerían).
+                    sin_cobro=True,
                 )
                 reservadas += 1
         return reservadas

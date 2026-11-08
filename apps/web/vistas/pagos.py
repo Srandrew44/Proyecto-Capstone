@@ -7,6 +7,7 @@ from django.urls import reverse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_http_methods
 
+from apps.agenda.models import Notificacion
 from apps.auditoria.services import ip_de
 from apps.pagos import services as pagos
 from apps.pagos.models import Pago
@@ -57,6 +58,11 @@ def retorno(request):
 @solo_paciente
 @require_GET
 def resultado(request, pk):
+    # Un pago cuyo plazo ya venció no debe mostrarse como "tu hora sigue reservada".
+    pagos.vencer_pendientes(paciente=request.user.paciente)
     pago = _mi_pago(request, pk)
-    contexto = contexto_base("citas", pago=pago, cita=pago.cita)
+    recordatorio = pago.cita.notificaciones.filter(
+        tipo=Notificacion.Tipo.RECORDATORIO, estado=Notificacion.Estado.PENDIENTE
+    ).first()
+    contexto = contexto_base("citas", pago=pago, cita=pago.cita, recordatorio=recordatorio)
     return render(request, "web/paciente/pago_resultado.html", contexto)
