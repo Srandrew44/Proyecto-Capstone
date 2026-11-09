@@ -1,0 +1,139 @@
+/* Panel de administración con el diseño de MyPodo (templates/admin/base_site.html).
+ * Se apoya en las variables de color del admin de Django: así cada pantalla del admin toma
+ * los colores del sitio sin reescribir su CSS. Colores y fuentes: frontend/tailwind.config.js. */
+
+@font-face { font-family: 'DM Sans'; font-weight: 400; font-display: swap; src: url('../fuentes/dm-sans-400.woff2') format('woff2'); }
+@font-face { font-family: 'DM Sans'; font-weight: 500; font-display: swap; src: url('../fuentes/dm-sans-500.woff2') format('woff2'); }
+@font-face { font-family: 'DM Sans'; font-weight: 600; font-display: swap; src: url('../fuentes/dm-sans-600.woff2') format('woff2'); }
+@font-face { font-family: 'DM Sans'; font-weight: 700; font-display: swap; src: url('../fuentes/dm-sans-700.woff2') format('woff2'); }
+@font-face { font-family: 'Poppins'; font-weight: 600; font-display: swap; src: url('../fuentes/poppins-600.woff2') format('woff2'); }
+@font-face { font-family: 'Poppins'; font-weight: 700; font-display: swap; src: url('../fuentes/poppins-700.woff2') format('woff2'); }
+
+:root, html[data-theme="light"], html[data-theme="dark"] {
+  color-scheme: light;
+  --primary: #3b3f9e;              /* primario */
+  --secondary: #2a2d78;            /* primario oscuro */
+  --accent: #f26522;               /* acento vivo */
+  --primary-fg: #fff;
+
+  --body-fg: #1d2046;              /* texto */
+  --body-bg: #fff;
+  --body-quiet-color: #8a8da8;     /* texto tenue */
+  --body-medium-color: #575b7a;    /* texto secundario */
+  --body-loud-color: #1d2046;
+
+  --header-color: #fff;
+  --header-branding-color: #fff;
+  --header-bg: #2a2d78;
+  --header-link-color: #fff;
+
+  --breadcrumbs-fg: #575b7a;
+  --breadcrumbs-link-fg: #3b3f9e;
+  --breadcrumbs-bg: #eceefb;       /* primario claro */
+
+  --link-fg: #3b3f9e;
+  --link-hover-color: #c2410c;     /* acento */
+  --link-selected-fg: #2a2d78;
+
+  --hairline-color: #e3e5f0;       /* borde */
+  --border-color: #c7cbe0;         /* borde fuerte */
+
+  --error-fg: #c0392b;
+  --message-success-bg: #e8f5ee;
+  --message-warning-bg: #fef6e8;
+  --message-error-bg: #fdecea;
+
+  --darkened-bg: #f5f6fb;          /* fondo */
+  --selected-bg: #eceefb;
+  --selected-row: #fff1e8;         /* acento claro */
+
+  --button-fg: #fff;
+  --button-bg: #3b3f9e;
+  --button-hover-bg: #2a2d78;
+  --default-button-bg: #c2410c;    /* la acción principal, en naranja como en el sitio */
+  --default-button-hover-bg: #9a3412;
+  --close-button-bg: #8a8da8;
+  --close-button-hover-bg: #575b7a;
+  --delete-button-bg: #c0392b;
+  --delete-button-hover-bg: #a5281b;
+
+  --object-tools-fg: #fff;
+  --object-tools-bg: #3b3f9e;
+  --object-tools-hover-bg: #2a2d78;
+
+  --font-family-primary: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+body { background: #f5f6fb; }
+
+/* El sitio no tiene modo oscuro: se oculta el botón para cambiar el tema. */
+.theme-toggle { display: none !important; }
+
+/* Encabezado y marca */
+#header {
+  background: linear-gradient(90deg, #2a2d78 0%, #3b3f9e 70%, #5a3fa6 100%);
+  padding: 12px 32px;
+  box-shadow: 0 2px 6px rgba(29, 32, 70, 0.15);
+}
+#site-name a.marca-mypodo { display: inline-flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; }
+.marca-nombre { font-family: Poppins, "DM Sans", sans-serif; font-size: 1.375rem; font-weight: 700; letter-spacing: -0.01em; }
+.marca-nombre span { color: #f26522; }
+.marca-seccion {
+  margin-left: 6px; padding: 3px 10px; border-radius: 999px;
+  background: rgba(242, 101, 34, 0.18); color: #ffb48a;
+  font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em;
+}
+#user-tools { font-family: "DM Sans", sans-serif; font-size: 0.8125rem; text-transform: none; letter-spacing: 0; }
+#user-tools a { border-bottom: none; }
+#user-tools a:hover { color: #ffb48a; text-decoration: none; }
+
+/* Títulos con la tipografía del sitio */
+h1, h2, h3, #content h1, .module h2, .module caption {
+  font-family: Poppins, "DM Sans", sans-serif;
+}
+#content h1 { color: #2a2d78; font-weight: 700; }
+
+/* Tarjetas y tablas como en el sitio: bordes suaves y redondeados */
+.module, #changelist-filter, .inline-group, fieldset.module {
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(29, 32, 70, 0.08);
+  overflow: hidden;
+  background: #fff;
+}
+.module h2, .module caption, .inline-group h2 {
+  background: #3b3f9e; color: #fff; font-weight: 600; letter-spacing: 0.01em; text-transform: none;
+}
+#changelist-filter h2 { background: #2a2d78; }
+#content-related .module h2 { background: #eceefb; color: #2a2d78; }
+div.breadcrumbs { border-bottom: 1px solid #e3e5f0; padding: 10px 32px; }
+#nav-sidebar .current-model { background: #fff1e8; }
+#nav-sidebar .module th a, #nav-sidebar .module caption a { font-weight: 600; }
+thead th, tfoot td { background: #f5f6fb; color: #575b7a; }
+
+/* Botones y campos */
+.button, input[type=submit], input[type=button], .submit-row input, a.button {
+  border-radius: 8px; font-weight: 600; font-family: "DM Sans", sans-serif;
+}
+.object-tools a:link, .object-tools a:visited { border-radius: 999px; }
+input[type=text], input[type=password], input[type=email], input[type=url], input[type=number],
+input[type=tel], textarea, select, .vTextField {
+  border-radius: 6px; border-color: #c7cbe0;
+}
+input:focus, textarea:focus, select:focus { border-color: #3b3f9e; outline: 2px solid #eceefb; }
+
+/* Pantalla de inicio de sesión: tarjeta centrada sobre el degradado del sitio */
+body.login {
+  background: linear-gradient(135deg, #2a2d78 0%, #3b3f9e 55%, #5a3fa6 100%) fixed;
+  min-height: 100vh;
+}
+body.login #container {
+  border-radius: 22px; border: none; overflow: hidden;
+  box-shadow: 0 18px 44px rgba(29, 32, 70, 0.35);
+  margin-top: 12vh;
+}
+body.login #header { padding: 20px 28px; box-shadow: none; }
+body.login #content { padding: 24px 28px 28px; }
+body.login .submit-row input { width: 100%; padding: 10px; background: #c2410c; }
+body.login .submit-row input:hover { background: #9a3412; }
+
+.pie-mypodo { padding: 16px 32px; color: #8a8da8; font-size: 0.75rem; }
