@@ -214,3 +214,12 @@ def test_el_escenario_demo_con_pagos_activos_deja_las_citas_confirmadas(settings
     call_command("cargar_escenario_demo", stdout=StringIO())
     assert Cita.objects.filter(comentarios_paciente="Cita de demostración.").exists()
     assert not Cita.objects.filter(estado=Cita.Estado.PENDIENTE_PAGO).exists()
+
+
+def test_el_panel_de_administracion_usa_el_diseno_de_mypodo():
+    respuesta = Client().get(reverse("admin:login"))
+    html = respuesta.content.decode()
+    assert "web/css/admin.css" in html
+    assert "MyPodo" in html and "Administración" in html
+    # Sin modo oscuro: el sitio no lo tiene.
+    assert "dark_mode.css" not in html

@@ -117,7 +117,15 @@ Los correos salen por el servidor que tenga tu `.env`: Mailpit en local o Gmail 
 Remove-Item Env:DATABASE_URL, Env:DJANGO_SUPERUSER_PASSWORD -ErrorAction SilentlyContinue
 ```
 
-El escenario demo crea cuentas con una contraseña conocida por el equipo. Sirve para una demo con datos ficticios, pero en un sitio público esas cuentas no deben guardar nada real.
+**Proteger las cuentas demo (obligatorio en el sitio público).** El escenario demo crea las cuentas `@example.com` con una contraseña que está escrita en el código. Para cambiarla por una que solo conozca el equipo (no se ve al escribirla ni queda en el historial):
+
+```powershell
+$s = Read-Host "Clave nueva de las cuentas demo" -AsSecureString; $env:DEMO_CLAVE_NUEVA = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
+docker compose run --rm -e DATABASE_URL -e DEMO_CLAVE_NUEVA web python manage.py cambiar_claves_demo
+Remove-Item Env:DEMO_CLAVE_NUEVA; Remove-Variable s
+```
+
+O para bloquearlas del todo: `docker compose run --rm -e DATABASE_URL web python manage.py cambiar_claves_demo --desactivar`. No afecta al administrador ni a cuentas reales.
 
 ## Pago con Webpay Plus (Transbank)
 
