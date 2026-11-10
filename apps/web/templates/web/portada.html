@@ -192,6 +192,7 @@
               <div class="border-t-4 border-acento-vivo p-5">
                 <h3 class="text-base font-semibold text-primario-oscuro">{{ p.usuario.nombre }} {{ p.usuario.apellido }}</h3>
                 <p class="text-sm text-texto-tenue">{{ p.especialidad }}</p>
+                {% if p.descripcion %}<p class="mt-2 text-sm text-texto-secundario">{{ p.descripcion|truncatechars:180 }}</p>{% endif %}
               </div>
             </div>
           {% endfor %}

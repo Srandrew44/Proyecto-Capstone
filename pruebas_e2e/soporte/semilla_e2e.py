@@ -41,13 +41,13 @@ def paciente(nombre, apellido, cuerpo_rut, consentimiento=True):
     return p
 
 
-def cita(p, inicio):
+def cita(p, inicio, duracion=None):
     return Cita.objects.create(
         paciente=p,
         profesional=tomas,
         tratamiento=tratamiento,
         inicio=inicio,
-        fin=inicio + timedelta(minutes=tratamiento.duracion_min),
+        fin=inicio + (duracion or timedelta(minutes=tratamiento.duracion_min)),
         estado=Cita.Estado.CONFIRMADA,
         precio=tratamiento.precio,
     )
@@ -55,17 +55,35 @@ def cita(p, inicio):
 
 ahora = timezone.now().replace(second=0, microsecond=0)
 
+# La agenda del día (POD-01, POD-02 y POD-06) necesita dos citas que YA comenzaron HOY: la de
+# Elena y la de Felipe. Con horas fijas relativas a "ahora" (3 h y 90 min antes), si las
+# pruebas corrían de madrugada esas citas caían en el día anterior y no aparecían en la agenda.
+# Si desde la medianoche pasaron menos de 3 h, las dos parten a las 00:00, una tras otra y
+# acortadas para caber (un profesional no puede tener citas cruzadas).
+medianoche = timezone.localtime(ahora).replace(hour=0, minute=0)
+desde_medianoche = ahora - medianoche
+if desde_medianoche >= timedelta(hours=3):
+    inicio_elena, inicio_felipe, duracion_hoy = (
+        ahora - timedelta(hours=3),
+        ahora - timedelta(minutes=90),
+        None,
+    )
+else:
+    minutos = max(1, min(tratamiento.duracion_min, int(desde_medianoche.total_seconds()) // 120))
+    duracion_hoy = timedelta(minutes=minutos)
+    inicio_elena, inicio_felipe = medianoche, medianoche + duracion_hoy
+
 # Elena: tiene ficha, una cita que ya comenzó (para atenderla), una a menos de 24 h (no se
 # puede cancelar en línea) y una futura (la cancela el podólogo).
 elena = paciente("Elena", "Atender", 20111222)
-cita(elena, ahora - timedelta(hours=3))
+cita(elena, inicio_elena, duracion_hoy)
 cita(elena, ahora + timedelta(hours=3))
 futura = timezone.localtime(ahora + timedelta(days=5)).replace(hour=7, minute=0)
 cita(elena, futura)
 clinica.crear_ficha(profesional=tomas, paciente=elena, diabetes=False, hta=True)
 
 # Felipe: sin ficha, con una cita que ya comenzó (para registrar la inasistencia).
-cita(paciente("Felipe", "Ausente", 20222333), ahora - timedelta(minutes=90))
+cita(paciente("Felipe", "Ausente", 20222333), inicio_felipe, duracion_hoy)
 
 # Sofía: con consentimiento y sin ficha (el podólogo se la crea).
 cita(paciente("Sofia", "Sinficha", 20333444), ahora - timedelta(hours=7))

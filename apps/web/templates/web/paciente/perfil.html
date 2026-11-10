@@ -1,7 +1,7 @@
 {% extends "web/base.html" %}
 {% block titulo %}Mi perfil{% endblock %}
 {% block encabezado %}Mi perfil{% endblock %}
-{% block bajada %}Tus datos de contacto y antecedentes personales{% endblock %}
+{% block bajada %}Tus datos de contacto y tu contraseña{% endblock %}
 {% block contenido %}
   {% with paciente=user.paciente %}
   <div class="grid gap-5 lg:grid-cols-2">
@@ -13,20 +13,53 @@
       <ul class="detail-list">
         <li><span class="detail-label">RUT</span><span class="detail-value">{{ paciente.rut }}</span></li>
         <li><span class="detail-label">Fecha de nacimiento</span><span class="detail-value">{{ paciente.fecha_nacimiento|date:"j \d\e F \d\e Y" }}</span></li>
-        <li><span class="detail-label">Actividad</span><span class="detail-value">{{ paciente.actividad }}</span></li>
-        <li><span class="detail-label">Teléfono</span><span class="detail-value">{{ user.telefono }}</span></li>
-        <li><span class="detail-label">Contacto de emergencia</span><span class="detail-value">{{ paciente.telefono_contacto }}</span></li>
-        <li><span class="detail-label">Dirección</span><span class="detail-value">{{ paciente.direccion }}, {{ paciente.comuna }}</span></li>
+        <li><span class="detail-label">Correo</span><span class="detail-value">{{ user.email }}</span></li>
       </ul>
-    </div>
-    <div class="card">
-      <div class="card-header"><h3>¿Necesitas cambiar algo?</h3></div>
-      <p class="mb-4 text-sm text-texto-secundario">Por ahora tus datos los corrige la consulta: avísale a tu podólogo en tu próxima cita.</p>
-      <div class="flex flex-wrap gap-2">
+      <p class="mt-4 text-xs text-texto-tenue">Tu nombre, RUT, fecha de nacimiento y correo identifican tu ficha clínica: para corregirlos, avísale a la consulta.</p>
+      <div class="mt-4 flex flex-wrap gap-2">
         <a href="{% url 'web:paciente-consentimiento' %}" class="btn btn-secondary btn-sm">Ver consentimiento</a>
         <a href="{% url 'web:notificaciones' %}" class="btn btn-secondary btn-sm">Ver mis correos</a>
       </div>
     </div>
+    <div class="card" id="datos-contacto">
+      <div class="card-header"><h3>Datos de contacto</h3></div>
+      <form method="post" class="grid gap-4">
+        {% csrf_token %}
+        <input type="hidden" name="accion" value="perfil">
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div class="form-group">
+            <label class="form-label" for="telefono">Teléfono</label>
+            <input id="telefono" name="telefono" class="form-input" maxlength="20" required value="{{ valores.telefono }}" autocomplete="tel">
+            {% include "web/parciales/error_campo.html" with lista=errores_perfil.telefono %}
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="telefono_contacto">Contacto de emergencia</label>
+            <input id="telefono_contacto" name="telefono_contacto" class="form-input" maxlength="20" required value="{{ valores.telefono_contacto }}">
+            {% include "web/parciales/error_campo.html" with lista=errores_perfil.telefono_contacto %}
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="direccion">Dirección</label>
+          <input id="direccion" name="direccion" class="form-input" maxlength="255" required value="{{ valores.direccion }}" autocomplete="street-address">
+          {% include "web/parciales/error_campo.html" with lista=errores_perfil.direccion %}
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div class="form-group">
+            <label class="form-label" for="comuna">Comuna</label>
+            <input id="comuna" name="comuna" class="form-input" maxlength="100" required value="{{ valores.comuna }}">
+            {% include "web/parciales/error_campo.html" with lista=errores_perfil.comuna %}
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="actividad">Actividad</label>
+            <input id="actividad" name="actividad" class="form-input" maxlength="100" required value="{{ valores.actividad }}">
+            {% include "web/parciales/error_campo.html" with lista=errores_perfil.actividad %}
+          </div>
+        </div>
+        {% include "web/parciales/error_campo.html" with lista=errores_perfil.general %}
+        <div><button type="submit" class="btn btn-primary">Guardar cambios</button></div>
+      </form>
+    </div>
   </div>
+  <div class="mt-5">{% include "web/parciales/cambiar_clave.html" %}</div>
   {% endwith %}
 {% endblock %}
