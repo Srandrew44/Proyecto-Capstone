@@ -9,7 +9,7 @@ from django.test import Client
 from django.utils import timezone
 
 from apps.auditoria.models import RegistroAuditoria
-from apps.cuentas.bloqueo import MAX_POR_CORREO, MAX_POR_IP, VENTANA
+from apps.cuentas.bloqueo import MAX_POR_CORREO, MAX_POR_IP, VENTANA, huella_email
 from apps.cuentas.models import Usuario
 
 from .factories import CLAVE, PacienteFactory, UsuarioFactory
@@ -48,7 +48,9 @@ def test_el_freno_vence_al_pasar_la_ventana(api_client):
     email = PacienteFactory().usuario.email
     hace_rato = timezone.now() - VENTANA - timedelta(minutes=1)
     for _ in range(MAX_POR_CORREO):
-        RegistroAuditoria.objects.create(accion=FALLIDO, detalle={"email": email}, fecha=hace_rato)
+        RegistroAuditoria.objects.create(
+            accion=FALLIDO, detalle={"correo": huella_email(email)}, fecha=hace_rato
+        )
     assert _login(api_client, email, CLAVE).status_code == 200
 
 
@@ -65,7 +67,9 @@ def test_los_intentos_durante_el_freno_no_lo_alargan(api_client):
     ahora = timezone.now()
     for _ in range(MAX_POR_CORREO):
         RegistroAuditoria.objects.create(
-            accion=FALLIDO, detalle={"email": email}, fecha=ahora - VENTANA + timedelta(seconds=10)
+            accion=FALLIDO,
+            detalle={"correo": huella_email(email)},
+            fecha=ahora - VENTANA + timedelta(seconds=10),
         )
     for _ in range(MAX_POR_CORREO):
         assert _login(api_client, email, "incorrecta").status_code == 429
@@ -80,7 +84,7 @@ def test_una_ip_con_muchos_fallos_queda_frenada(api_client):
     email = PacienteFactory().usuario.email
     for n in range(MAX_POR_IP):
         RegistroAuditoria.objects.create(
-            accion=FALLIDO, ip="127.0.0.1", detalle={"email": f"otro{n}@example.com"}
+            accion=FALLIDO, ip="127.0.0.1", detalle={"correo": huella_email(f"otro{n}@example.com")}
         )
     assert _login(api_client, email, CLAVE).status_code == 429
 
@@ -123,3 +127,13 @@ def test_la_api_y_las_paginas_con_sesion_no_quedan_en_cache(client):
 def test_la_sesion_dura_una_jornada_y_no_la_lee_javascript():
     assert settings.SESSION_COOKIE_AGE == 8 * 3600
     assert settings.SESSION_COOKIE_HTTPONLY is True
+
+
+def test_un_correo_sin_cuenta_se_frena_igual_que_uno_con_cuenta(api_client):
+    """Si solo se frenaran los correos que existen, probando se sabría cuáles son pacientes.
+    Con la huella en vez del correo, los fallos de un correo sin cuenta se siguen contando."""
+    existente = PacienteFactory().usuario.email
+    _fallar(api_client, existente, MAX_POR_CORREO)
+    _fallar(api_client, "nadie@correo.cl", MAX_POR_CORREO)
+    assert _login(api_client, existente, "incorrecta").status_code == 429
+    assert _login(api_client, "nadie@correo.cl", "incorrecta").status_code == 429
