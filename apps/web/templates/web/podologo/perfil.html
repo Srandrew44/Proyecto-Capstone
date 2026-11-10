@@ -1,7 +1,7 @@
 {% extends "web/base.html" %}
 {% block titulo %}Mi perfil{% endblock %}
 {% block encabezado %}Mi perfil{% endblock %}
-{% block bajada %}Datos profesionales{% endblock %}
+{% block bajada %}Datos profesionales y contraseña{% endblock %}
 {% block contenido %}
   {% with profesional=user.profesional %}
   <div class="grid gap-5 lg:grid-cols-2">
@@ -12,21 +12,40 @@
       </div>
       <ul class="detail-list">
         <li><span class="detail-label">Correo</span><span class="detail-value">{{ user.email }}</span></li>
-        <li><span class="detail-label">Teléfono</span><span class="detail-value">{{ user.telefono|default:"—" }}</span></li>
         <li><span class="detail-label">N° de registro</span><span class="detail-value">{{ profesional.numero_colegiado|default:"—" }}</span></li>
         <li><span class="detail-label">Pausa entre citas</span><span class="detail-value">{{ profesional.pausa_entre_citas_min }} min</span></li>
       </ul>
-      {% if profesional.descripcion %}<p class="mt-4 text-sm text-texto-secundario">{{ profesional.descripcion }}</p>{% endif %}
+      <p class="mt-4 text-xs text-texto-tenue">Tu especialidad, registro y pausa entre citas afectan la agenda: los cambia el administrador.</p>
+      <div class="mt-5 border-t border-borde pt-4">
+        <h4 class="mb-2 font-titulo text-sm font-semibold text-primario-oscuro">Consulta</h4>
+        <ul class="detail-list">
+          <li><span class="detail-label">Nombre</span><span class="detail-value">{{ consulta.nombre }}</span></li>
+          <li><span class="detail-label">Dirección</span><span class="detail-value">{{ consulta.direccion|default:"Sin configurar" }}{% if consulta.comuna %}, {{ consulta.comuna }}{% endif %}</span></li>
+          <li><span class="detail-label">Indicaciones</span><span class="detail-value">{{ consulta.indicaciones|default:"—" }}</span></li>
+        </ul>
+      </div>
     </div>
-    <div class="card">
-      <div class="card-header"><h3>Consulta</h3></div>
-      <ul class="detail-list">
-        <li><span class="detail-label">Nombre</span><span class="detail-value">{{ consulta.nombre }}</span></li>
-        <li><span class="detail-label">Dirección</span><span class="detail-value">{{ consulta.direccion|default:"Sin configurar" }}{% if consulta.comuna %}, {{ consulta.comuna }}{% endif %}</span></li>
-        <li><span class="detail-label">Indicaciones</span><span class="detail-value">{{ consulta.indicaciones|default:"—" }}</span></li>
-      </ul>
-      <p class="mt-4 text-xs text-texto-tenue">Estos datos y los del perfil los cambia el administrador.</p>
+    <div class="card" id="datos-contacto">
+      <div class="card-header"><h3>Tus datos</h3></div>
+      <form method="post" class="grid gap-4">
+        {% csrf_token %}
+        <input type="hidden" name="accion" value="perfil">
+        <div class="form-group">
+          <label class="form-label" for="telefono">Teléfono</label>
+          <input id="telefono" name="telefono" class="form-input" maxlength="20" value="{{ valores.telefono }}" autocomplete="tel">
+          {% include "web/parciales/error_campo.html" with lista=errores_perfil.telefono %}
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="descripcion">Presentación para los pacientes</label>
+          <textarea id="descripcion" name="descripcion" class="form-textarea" rows="5" maxlength="1000" placeholder="Ej.: podóloga clínica con experiencia en pie diabético.">{{ valores.descripcion }}</textarea>
+          <p class="text-xs text-texto-tenue">Se muestra en la portada, en la sección Equipo.</p>
+          {% include "web/parciales/error_campo.html" with lista=errores_perfil.descripcion %}
+        </div>
+        {% include "web/parciales/error_campo.html" with lista=errores_perfil.general %}
+        <div><button type="submit" class="btn btn-primary">Guardar cambios</button></div>
+      </form>
     </div>
   </div>
+  <div class="mt-5">{% include "web/parciales/cambiar_clave.html" %}</div>
   {% endwith %}
 {% endblock %}

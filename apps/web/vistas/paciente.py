@@ -22,6 +22,7 @@ from apps.auditoria.services import ip_de
 from apps.clinica import selectors as clinica
 from apps.clinica import services as clinica_servicios
 from apps.clinica.models import Consentimiento
+from apps.cuentas.api.serializers import PerfilPacienteSerializer
 from apps.pagos import services as pagos
 from apps.pagos.models import Pago
 
@@ -38,6 +39,7 @@ from .comun import (
     validar,
 )
 from .ficha import contexto_ficha, ficha_completa
+from .perfil import procesar as procesar_perfil
 
 solo_paciente = con_rol(Rol.PACIENTE)
 TRATAMIENTO_DATOS = Consentimiento.Tipo.TRATAMIENTO_DATOS
@@ -316,4 +318,18 @@ def revocar_consentimiento(request):
 
 @solo_paciente
 def perfil(request):
-    return render(request, "web/paciente/perfil.html", contexto_base("perfil"))
+    usuario = request.user
+    paciente = usuario.paciente
+    iniciales = {
+        "telefono": usuario.telefono,
+        "telefono_contacto": paciente.telefono_contacto,
+        "direccion": paciente.direccion,
+        "comuna": paciente.comuna,
+        "actividad": paciente.actividad,
+    }
+    return procesar_perfil(
+        request,
+        plantilla="web/paciente/perfil.html",
+        serializador=PerfilPacienteSerializer,
+        iniciales=iniciales,
+    )

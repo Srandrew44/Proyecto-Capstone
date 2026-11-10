@@ -1,6 +1,6 @@
 """Escrituras y casos de uso de cuentas. La lógica de negocio vive aquí, no en las vistas."""
 
-from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
@@ -146,4 +146,92 @@ def iniciar_sesion(request, *, email, password) -> Usuario:
 
 
 def cerrar_sesion(request) -> None:
+    """Cierra la sesión y lo deja en la auditoría (antes de cerrarla, cuando aún se sabe quién)."""
+    usuario = request.user
+    if usuario.is_authenticated:
+        registrar(
+            accion=RegistroAuditoria.Accion.LOGOUT,
+            usuario=usuario,
+            recurso_tipo="usuario",
+            recurso_id=usuario.pk,
+            ip=ip_de(request),
+        )
     logout(request)
+
+
+# --- perfil propio (RF-027) ---
+#
+# Cada usuario corrige sus datos de contacto. Los de identidad (nombre, RUT, fecha de
+# nacimiento, correo) y los que afectan la agenda (especialidad, registro, pausa) los cambia
+# la consulta desde el panel de administración.
+
+CAMPOS_PACIENTE_USUARIO = ("telefono",)
+CAMPOS_PACIENTE = ("telefono_contacto", "direccion", "comuna", "actividad")
+CAMPOS_PROFESIONAL_USUARIO = ("telefono",)
+CAMPOS_PROFESIONAL = ("descripcion",)
+
+
+def actualizar_perfil(*, usuario, datos: dict, ip=None) -> list[str]:
+    """Guarda los campos editables del perfil propio. Devuelve los que cambiaron.
+
+    La auditoría guarda qué campos cambiaron, no sus valores (son datos de contacto).
+    """
+    if hasattr(usuario, "paciente") and usuario.rol == Usuario.Rol.PACIENTE:
+        perfil, propios, del_usuario = usuario.paciente, CAMPOS_PACIENTE, CAMPOS_PACIENTE_USUARIO
+    elif hasattr(usuario, "profesional") and usuario.rol == Usuario.Rol.PROFESIONAL:
+        perfil = usuario.profesional
+        propios, del_usuario = CAMPOS_PROFESIONAL, CAMPOS_PROFESIONAL_USUARIO
+    else:
+        raise ValidationError("Esta cuenta no tiene un perfil editable.")
+
+    cambiados = []
+    for objeto, campos in ((usuario, del_usuario), (perfil, propios)):
+        for campo in campos:
+            if campo not in datos:
+                continue
+            valor = datos[campo].strip()
+            if getattr(objeto, campo) != valor:
+                setattr(objeto, campo, valor)
+                cambiados.append(campo)
+    if not cambiados:
+        return []
+    with transaction.atomic():
+        usuario.full_clean(validate_unique=False, validate_constraints=False)
+        perfil.full_clean(validate_unique=False, validate_constraints=False)
+        for objeto, campos in ((usuario, del_usuario), (perfil, propios)):
+            if por_guardar := [c for c in cambiados if c in campos]:
+                objeto.save(update_fields=por_guardar)
+        registrar(
+            accion=RegistroAuditoria.Accion.EDITAR_PERFIL,
+            usuario=usuario,
+            recurso_tipo="usuario",
+            recurso_id=usuario.pk,
+            ip=ip,
+            detalle={"campos": cambiados},
+        )
+    return cambiados
+
+
+def cambiar_clave(request, *, actual: str, nueva: str) -> None:
+    """Cambia la contraseña propia. Exige la actual y mantiene abierta esta sesión (las demás
+    sesiones de la cuenta se cierran, porque cambia el hash de la sesión)."""
+    usuario = request.user
+    if not usuario.check_password(actual):
+        raise ValidationError({"actual": ["La contraseña actual no es correcta."]})
+    if actual == nueva:
+        raise ValidationError({"nueva": ["La contraseña nueva debe ser distinta de la actual."]})
+    try:
+        validate_password(nueva, usuario)
+    except ValidationError as exc:
+        raise ValidationError({"nueva": exc.messages}) from exc
+    with transaction.atomic():
+        usuario.set_password(nueva)
+        usuario.save(update_fields=["password"])
+        registrar(
+            accion=RegistroAuditoria.Accion.CAMBIAR_CLAVE,
+            usuario=usuario,
+            recurso_tipo="usuario",
+            recurso_id=usuario.pk,
+            ip=ip_de(request),
+        )
+    update_session_auth_hash(request, usuario)

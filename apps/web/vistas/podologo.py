@@ -30,6 +30,7 @@ from apps.clinica.api.serializers import (
     MarcaSerializer,
 )
 from apps.clinica.informes import calcular_informe
+from apps.cuentas.api.serializers import PerfilProfesionalSerializer
 
 from .comun import (
     Rol,
@@ -54,6 +55,7 @@ from .ficha import (
     ficha_completa,
 )
 from .informes import barras_semanales
+from .perfil import procesar as procesar_perfil
 
 solo_profesional = con_rol(Rol.PROFESIONAL)
 PENDIENTES = (Cita.Estado.AGENDADA, Cita.Estado.CONFIRMADA)
@@ -643,4 +645,11 @@ def tratamientos(request):
 
 @solo_profesional
 def perfil(request):
-    return render(request, "web/podologo/perfil.html", contexto_base("perfil"))
+    usuario = request.user
+    iniciales = {"telefono": usuario.telefono, "descripcion": usuario.profesional.descripcion}
+    return procesar_perfil(
+        request,
+        plantilla="web/podologo/perfil.html",
+        serializador=PerfilProfesionalSerializer,
+        iniciales=iniciales,
+    )

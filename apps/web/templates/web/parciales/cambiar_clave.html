@@ -1,0 +1,27 @@
+<div class="card" id="cambiar-clave">
+  <div class="card-header"><h3>Cambiar contraseña</h3></div>
+  <form method="post" class="grid gap-4 sm:grid-cols-3">
+    {% csrf_token %}
+    <input type="hidden" name="accion" value="clave">
+    <div class="form-group">
+      <label class="form-label" for="clave-actual">Contraseña actual</label>
+      <input id="clave-actual" name="actual" type="password" class="form-input" autocomplete="current-password" required>
+      {% include "web/parciales/error_campo.html" with lista=errores_clave.actual %}
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="clave-nueva">Contraseña nueva</label>
+      <input id="clave-nueva" name="nueva" type="password" class="form-input" autocomplete="new-password" minlength="8" required>
+      {% include "web/parciales/error_campo.html" with lista=errores_clave.nueva %}
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="clave-repetida">Repite la nueva</label>
+      <input id="clave-repetida" name="repetida" type="password" class="form-input" autocomplete="new-password" minlength="8" required>
+      {% include "web/parciales/error_campo.html" with lista=errores_clave.repetida %}
+    </div>
+    {% include "web/parciales/error_campo.html" with lista=errores_clave.general %}
+    <div class="sm:col-span-3">
+      <p class="mb-3 text-xs text-texto-tenue">Al menos 8 caracteres, que no sea común ni parecida a tu nombre o correo. Las sesiones abiertas en otros equipos se cerrarán.</p>
+      <button type="submit" class="btn btn-secondary">Cambiar contraseña</button>
+    </div>
+  </form>
+</div>

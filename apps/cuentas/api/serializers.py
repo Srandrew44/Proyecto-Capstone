@@ -37,3 +37,31 @@ class RegistroPacienteSerializer(serializers.Serializer):
 class LoginSerializer(serializers.Serializer):
     email = serializers.CharField(max_length=254)
     password = serializers.CharField(write_only=True, trim_whitespace=False, max_length=128)
+
+
+class PerfilPacienteSerializer(serializers.Serializer):
+    """Datos de contacto que el paciente corrige él mismo (RF-027)."""
+
+    telefono = serializers.CharField(max_length=20)
+    telefono_contacto = serializers.CharField(max_length=20)
+    direccion = serializers.CharField(max_length=255)
+    comuna = serializers.CharField(max_length=100)
+    actividad = serializers.CharField(max_length=100)
+
+
+class PerfilProfesionalSerializer(serializers.Serializer):
+    """Lo que el podólogo corrige él mismo: su teléfono y la presentación que ven los pacientes."""
+
+    telefono = serializers.CharField(max_length=20, required=False, allow_blank=True)
+    descripcion = serializers.CharField(max_length=1000, required=False, allow_blank=True)
+
+
+class CambioClaveSerializer(serializers.Serializer):
+    actual = serializers.CharField(trim_whitespace=False, max_length=128)
+    nueva = serializers.CharField(trim_whitespace=False, max_length=128)
+    repetida = serializers.CharField(trim_whitespace=False, max_length=128)
+
+    def validate(self, datos):
+        if datos["nueva"] != datos["repetida"]:
+            raise serializers.ValidationError({"repetida": ["Las contraseñas no coinciden."]})
+        return datos

@@ -33,6 +33,9 @@ class RegistroAuditoria(models.Model):
         DESCARGAR_DERIVACION = "descargar_derivacion", "Descarga de derivación en PDF"
         PAGAR_CITA = "pagar_cita", "Pago de cita con Webpay"
         REEMBOLSAR_PAGO = "reembolsar_pago", "Reembolso de pago"
+        LOGOUT = "logout", "Cierre de sesión"
+        EDITAR_PERFIL = "editar_perfil", "Edición del propio perfil"
+        CAMBIAR_CLAVE = "cambiar_clave", "Cambio de la propia contraseña"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     usuario = models.ForeignKey(
