@@ -1,109 +1,173 @@
-# MyPodo — gestión de citas podológicas a domicilio
+# MyPodo — citas y ficha clínica podológica
 
-Proyecto APT, Ingeniería en Informática, Duoc UC. Monolito modular con capas, en Django.
+Sistema web para una consulta podológica: los pacientes reservan y pagan su hora en línea, y los
+podólogos llevan la agenda, la ficha clínica y las derivaciones. Incluye un asistente virtual que
+orienta a los pacientes, también a partir de fotos de sus pies.
 
-## Requisitos previos (Windows)
+Proyecto APT de Ingeniería en Informática, Duoc UC, desarrollado por **Sebastián González** y
+**Matías Pino**, con un podólogo real como cliente.
 
-1. **Git para Windows**.
-2. **Docker Desktop** con WSL2 activado. Abre Docker Desktop y espera a que indique que está corriendo.
+**Sitio publicado:** https://mypodo-web.onrender.com (plan gratis de Render: la primera visita tras
+un rato sin uso puede tardar cerca de un minuto en despertar).
 
-No necesitas instalar Python ni PostgreSQL: todo corre dentro de contenedores.
+## Qué hace
 
-## Primer arranque
+| Rol | Funcionalidades |
+|---|---|
+| **Visitante** | Portada con tratamientos, precios y equipo; registro de paciente; asistente virtual para preguntas frecuentes. |
+| **Paciente** | Consentimiento informado; reserva en tres pasos (podólogo, tratamiento, hora) con **pago en Webpay**; cancelar y reagendar hasta 24 h antes con **reembolso automático**; ficha clínica y derivaciones en PDF; correos de confirmación y recordatorio; **asistente virtual** con orientación por síntomas y fotos; editar su perfil y su contraseña. |
+| **Podólogo** | Agenda del día, atender citas e inasistencias; fichas clínicas con antecedentes, atenciones con corrección enlazada y dibujo de los pies; derivaciones en PDF; horario semanal y bloqueos; informe de gestión con PDF; editar su perfil. |
+| **Administrador** | Panel `/admin/` con el diseño de MyPodo (podólogos, tratamientos, pagos, auditoría); informes de toda la consulta. |
 
-En PowerShell, dentro de la carpeta del proyecto:
+Seguridad y privacidad: contraseñas con Argon2, sesiones de 8 h, freno de intentos de login,
+auditoría de solo escritura de cada acceso a datos de salud, política de seguridad de contenido
+(CSP) sin scripts en línea, y ningún dato de identificación enviado al modelo de lenguaje.
+
+## Tecnología
+
+- Python 3.12, **Django 5.2**, Django REST Framework, **PostgreSQL 16** (restricciones de exclusión
+  con `btree_gist` para que nunca haya citas cruzadas).
+- Plantillas de Django con **htmx** y **Tailwind** (el CSS compilado se versiona: Docker no necesita Node).
+- **Webpay Plus** (Transbank) para los pagos, **Claude** (Anthropic) para el asistente, ReportLab para los PDF.
+- Docker Compose en desarrollo; **Render** + **Neon** en producción.
+- Calidad: pytest (más de 800 pruebas), Playwright (40 pruebas de punta a punta), ruff, CI en GitHub Actions y gitleaks.
+
+## Arranque local (Windows)
+
+Requisitos: **Git para Windows** y **Docker Desktop** (con WSL2). No hace falta instalar Python ni
+PostgreSQL. En PowerShell:
 
 ```powershell
-git clone <URL-del-repositorio>
-cd mypodo
-.\tasks.ps1 up
+git clone https://github.com/Srandrew44/Proyecto-Capstone.git
+cd Proyecto-Capstone
+.\tasks.ps1 up      # crea .env desde .env.example, construye y levanta todo, y migra
+.\tasks.ps1 demo    # carga datos ficticios para recorrer el sitio
 ```
 
-Si PowerShell bloquea el script, ejecuta una vez: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
-
-El primer comando crea `.env` a partir de `.env.example`. Cambia `SECRET_KEY` por un valor propio.
-Luego `up` construye la imagen, espera a que PostgreSQL esté listo y aplica las migraciones.
+Si PowerShell bloquea el script: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+Revisa `.env` y cambia `SECRET_KEY` por un valor propio.
 
 | Qué | Dónde |
 |---|---|
-| Comprobación de la app | http://localhost:8000/salud/ |
-| Panel de administración | http://localhost:8000/admin/ (crea un admin con `.\tasks.ps1 superuser`) |
+| Sitio | http://localhost:8000/ |
+| Panel de administración | http://localhost:8000/admin/ |
 | Correos de desarrollo (Mailpit) | http://localhost:8025 |
+| Comprobación | http://localhost:8000/salud/ |
+
+**Datos de demostración:** `.\tasks.ps1 demo` crea 2 podólogos y 5 pacientes `@example.com` con
+citas, fichas y atenciones. La contraseña de todos está en la constante `CLAVE` de
+`apps/web/management/commands/cargar_escenario_demo.py`. Solo para desarrollo: en el sitio
+publicado esas cuentas están desactivadas.
+
+**Administrador local** (el `createsuperuser` interactivo no acepta la contraseña dentro de Docker
+en Windows; así sí funciona):
+
+```powershell
+$env:DJANGO_SUPERUSER_PASSWORD = "<contraseña>"
+docker compose run --rm -e DJANGO_SUPERUSER_PASSWORD web python manage.py createsuperuser --noinput --email <correo> --nombre <nombre> --apellido <apellido>
+```
 
 ## Comandos
 
-Ejecuta `.\tasks.ps1` sin argumentos para ver la lista. Los más usados:
+`.\tasks.ps1` sin argumentos muestra la lista completa.
 
 ```powershell
-.\tasks.ps1 test        # pruebas
-.\tasks.ps1 lint        # revisión de estilo
-.\tasks.ps1 format      # corrige el estilo automáticamente
+.\tasks.ps1 up          # levanta todo (Django, PostgreSQL, Mailpit y el notificador de correos)
+.\tasks.ps1 down        # detiene los contenedores
+.\tasks.ps1 test        # pruebas (acepta argumentos de pytest)
+.\tasks.ps1 lint        # revisa el estilo con ruff
+.\tasks.ps1 format      # corrige el estilo
 .\tasks.ps1 migrate     # aplica migraciones
-.\tasks.ps1 down        # detiene todo
+.\tasks.ps1 demo        # datos de demostración
+.\tasks.ps1 css         # recompila Tailwind tras cambiar plantillas (necesita Node)
+.\tasks.ps1 logs        # registros de Django
+.\tasks.ps1 shell       # consola de Django
+.\tasks.ps1 reset-db    # borra la base local (pide confirmación)
 ```
+
+## Pagos con Webpay
+
+Al reservar, la cita queda **pendiente de pago** y la hora retenida 15 minutos mientras el paciente
+paga en Webpay. Si se aprueba, se confirma y sale el correo; si se rechaza, se abandona o vence, la
+hora se libera. Al cancelar una cita pagada, el reembolso es automático.
+
+En desarrollo y en el sitio publicado se usa el **ambiente de integración** de Transbank: no se
+cobra dinero real. Datos de prueba públicos de Transbank:
+
+- Tarjeta VISA `4051 8856 0044 6623`, CVV `123`, cualquier fecha futura.
+- Banco simulado: RUT `11.111.111-1`, clave `123`.
+
+Para cobrar de verdad, el podólogo debe contratar Webpay Plus y configurar `TRANSBANK_AMBIENTE=produccion`,
+`TRANSBANK_CODIGO_COMERCIO` y `TRANSBANK_API_KEY`.
+
+## Asistente virtual
+
+`/asistente/` responde preguntas frecuentes a cualquiera. Un paciente que acepta el consentimiento
+"uso del asistente" puede además describir síntomas y adjuntar fotos de sus pies para recibir una
+**orientación preliminar** (podología, traumatología, dermatología o urgencia). **No diagnostica.**
+
+- Con `ANTHROPIC_API_KEY` en `.env` responde Claude (multimodal); sin clave, o si Claude falla,
+  responde un clasificador por reglas. Las señales de alarma se revisan siempre.
+- Al modelo no se envían nombre, RUT ni contacto. Las fotos se guardan sin metadatos y se borran a
+  los 7 días.
+- La base de conocimientos (`apps/chatbot/conocimiento.py`) está **pendiente de validación por el
+  podólogo**; la página lo indica.
 
 ## Estructura
 
 ```
-config/          ajustes (base, dev, test, prod), urls, wsgi/asgi
+config/            ajustes (base, dev, test, prod), urls, seguridad (CSP y cabeceras)
 apps/
-  cuentas/       Usuario, Paciente, Profesional, registro, login y permisos
-  agenda/        Disponibilidad, Cita, Notificación (extensión btree_gist ya activada)
-  clinica/       Consentimiento (B1); ficha, atención y derivación vendrán en B4
-  chatbot/       Interacciones y triaje
-  auditoria/     Registro de accesos y acciones sensibles (solo escritura)
-integraciones/   correo y triaje (modelo de lenguaje y reglas)
+  cuentas/         usuario, paciente y profesional; registro, login, freno de intentos, perfil
+  agenda/          tratamientos, horarios, citas, bloqueos, notificaciones por correo
+  clinica/         consentimientos, ficha, atenciones, derivaciones en PDF, informes de gestión
+  pagos/           pagos y reembolsos con Webpay
+  chatbot/         asistente virtual: conversaciones, triaje, fotos, base de conocimientos
+  auditoria/       registro de accesos y acciones sensibles (solo escritura, con trigger en la base)
+  web/             páginas del sitio (vistas, plantillas htmx, estáticos y comandos de demo)
+integraciones/     clientes externos: Webpay (Transbank) y Claude (Anthropic)
+templates/admin/   diseño del panel de administración
+frontend/          fuentes de Tailwind (estilos.css) y su compilación
+pruebas_e2e/       pruebas de punta a punta con Playwright (ver su README)
+docs/              guía de despliegue en Render y Neon
 ```
 
-Cada app usa la misma plantilla: `models.py`, `services.py` (escrituras y casos de uso),
-`selectors.py` (consultas), `api/` (serializers, vistas, permisos) y `tests/`.
+Cada app sigue la misma plantilla: `models.py`, `services.py` (reglas de negocio y escrituras),
+`selectors.py` (consultas filtradas por el usuario que pregunta), `api/` y `tests/`.
 
-## API del hito B1
+## API REST
 
-Autenticación por sesión con cookie. Los POST necesitan el token CSRF: se obtiene con
-`GET /api/auth/csrf/` y se reenvía en el encabezado `X-CSRFToken`.
+Autenticación por sesión con cookie; los POST necesitan el token CSRF (`GET /api/auth/csrf/` y el
+encabezado `X-CSRFToken`). Sin sesión responde 403, y un recurso ajeno responde 404.
 
-| Método y ruta | Quién | Qué hace |
-|---|---|---|
-| `GET /api/auth/csrf/` | todos | Entrega la cookie CSRF |
-| `POST /api/auth/registro/` | anónimo | Crea cuenta y perfil de paciente (201) |
-| `POST /api/auth/login/` | anónimo | Abre sesión (200) o responde 401 con un mensaje único |
-| `POST /api/auth/logout/` | con sesión | Cierra la sesión (204) |
-| `GET /api/auth/yo/` | con sesión | Datos de la cuenta actual |
-| `GET /api/consentimientos/` | paciente | Lista sus consentimientos |
-| `POST /api/consentimientos/` | paciente | Acepta uno: `{"tipo": "uso_chatbot"}` (201, o 200 si ya estaba vigente) |
-| `POST /api/consentimientos/<id>/revocar/` | paciente | Revoca uno propio (el ajeno responde 404) |
+| Grupo | Rutas principales |
+|---|---|
+| Cuentas | `auth/csrf/`, `auth/registro/`, `auth/login/`, `auth/logout/`, `auth/yo/` |
+| Agenda | `consulta/`, `tratamientos/`, `profesionales/`, `horarios-libres/`, `citas/` (y `cancelar/`, `reagendar/`, `inasistencia/`), `agenda-del-dia/`, `notificaciones/`, `bloqueos/`, `disponibilidades/` |
+| Clínica | `consentimientos/`, `pacientes/`, `pacientes/<id>/ficha/`, `mi-ficha/`, `atenciones/<id>/`, `derivaciones/<id>/pdf/`, `informes/`, `informes/pdf/` |
 
-Sin sesión, la API responde 403. El profesional no se registra solo: lo crea un administrador
-desde el panel (Usuario con rol profesional y luego su Profesional).
+Todas cuelgan de `/api/`. Reservar por API devuelve la cita pendiente de pago con su `pago_url`.
+
+## Pruebas
+
+```powershell
+.\tasks.ps1 test                 # pytest: modelos, servicios, API, vistas y seguridad
+cd pruebas_e2e; npm install; npm test   # Playwright: recorre el sitio en un navegador real
+```
+
+Las pruebas E2E usan su propia base (`mypodo_e2e`) y un servidor en el puerto 8001: no tocan tu
+base de desarrollo. Detalle en [pruebas_e2e/README.md](pruebas_e2e/README.md).
+
+## Despliegue
+
+El sitio corre en **Render** (plan gratis) con la base en **Neon** (PostgreSQL). Render despliega
+solo cada cambio que entra a `main`. La guía paso a paso, incluidas las variables de entorno, las
+tareas que se corren a mano (no hay cron en el plan gratis) y la verificación de la IP real detrás
+del proxy, está en [docs/DESPLIEGUE_RENDER.md](docs/DESPLIEGUE_RENDER.md).
 
 ## Reglas de trabajo
 
-- Una rama por tarjeta de Trello: `tarjeta-<n>-descripcion` (por ejemplo `tarjeta-12-login`).
-- Ninguna rama entra a `main` sin pull request revisado por la otra persona.
-- Cada pull request debe pasar la CI (lint, formato, migraciones al día, pruebas y escaneo de secretos).
+- Una rama por cambio (idealmente por tarjeta de Trello: `tarjeta-<n>-descripcion`).
+- Nada entra a `main` sin pull request; la CI debe pasar (lint, formato, migraciones al día,
+  pruebas y escaneo de secretos).
 - Nunca subas `.env`, claves ni datos reales de pacientes.
-
-## Crear el repositorio en GitHub (una sola vez, lo hace uno de los dos)
-
-1. En GitHub: **New repository**, nombre `mypodo`, **Private**, sin README ni .gitignore.
-2. En la carpeta del proyecto:
-   ```powershell
-   git init -b main
-   git add .
-   git commit -m "B0: base del proyecto"
-   git remote add origin https://github.com/<usuario>/mypodo.git
-   git push -u origin main
-   ```
-3. **Settings → Collaborators**: agrega a la otra persona.
-4. **Settings → Branches → Add branch ruleset** (o *branch protection rule*) sobre `main`:
-   exigir pull request, 1 aprobación y que pasen los checks de CI.
-5. Opcional en local: `pip install pre-commit && pre-commit install` (aplica ruff y busca secretos antes de cada commit).
-
-## Producción o demo expuesta
-
-`config/settings/prod.py` activa cookies seguras, HTTPS y HSTS. Para una demo local sin certificado
-puede relajarse con `SECURE_HTTPS=False`. Antes de exponer algo, ejecuta
-`python manage.py check --deploy` con esos ajustes.
-
-Para publicar en Render con la base en Neon, sigue [docs/DESPLIEGUE_RENDER.md](docs/DESPLIEGUE_RENDER.md).
