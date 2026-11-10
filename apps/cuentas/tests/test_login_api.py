@@ -2,6 +2,7 @@ import pytest
 from rest_framework.test import APIClient
 
 from apps.auditoria.models import RegistroAuditoria
+from apps.cuentas.bloqueo import huella_email
 
 from .factories import CLAVE, PacienteFactory, UsuarioFactory
 
@@ -32,16 +33,26 @@ def test_login_ignora_mayusculas_y_espacios_en_el_correo(api_client):
     assert respuesta.status_code == 200
 
 
-def test_login_fallido_responde_401_y_audita_sin_usuario(api_client):
+def test_login_fallido_queda_ligado_a_la_cuenta_sin_el_correo_en_texto(api_client):
     paciente = PacienteFactory()
     respuesta = api_client.post(
         LOGIN, {"email": paciente.usuario.email, "password": "incorrecta"}, format="json"
     )
     assert respuesta.status_code == 401
     registro = RegistroAuditoria.objects.get(accion=RegistroAuditoria.Accion.LOGIN_FALLIDO)
-    assert registro.usuario is None
-    assert registro.detalle == {"email": paciente.usuario.email}
+    assert registro.usuario == paciente.usuario
+    assert registro.detalle == {"correo": huella_email(paciente.usuario.email)}
+    assert paciente.usuario.email not in str(registro.detalle)
     assert api_client.get(YO).status_code == 403
+
+
+def test_login_fallido_con_un_correo_sin_cuenta_no_guarda_nada_legible(api_client):
+    api_client.post(LOGIN, {"email": "Nadie@Correo.cl", "password": "x"}, format="json")
+    registro = RegistroAuditoria.objects.get(accion=RegistroAuditoria.Accion.LOGIN_FALLIDO)
+    assert registro.usuario is None
+    assert "nadie" not in str(registro.detalle).lower()
+    # La misma huella sin importar mayúsculas ni espacios: el freno los cuenta juntos.
+    assert registro.detalle["correo"] == huella_email("  nadie@correo.CL ")
 
 
 def test_correo_inexistente_da_el_mismo_error_que_clave_incorrecta(api_client):
