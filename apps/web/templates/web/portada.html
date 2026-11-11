@@ -187,12 +187,14 @@
           {% for p in profesionales %}
             <div class="group overflow-hidden rounded-lg border border-borde bg-white text-center shadow-sm transition hover:shadow-lg">
               <div class="grid h-40 place-items-center bg-gradient-to-br from-primario-claro to-[#f6eefc]">
-                <span class="grid h-24 w-24 place-items-center rounded-full bg-gradient-to-br from-primario to-primario-violeta font-titulo text-3xl font-bold text-white shadow-md ring-4 ring-white">{{ p.usuario.nombre|first }}{{ p.usuario.apellido|first }}</span>
+                {% if p.foto_actualizada_en %}<img src="{% url 'web:profesional-foto' p.pk %}?v={{ p.foto_actualizada_en|date:'U' }}" alt="Foto de {{ p.usuario.nombre }} {{ p.usuario.apellido }}" class="h-24 w-24 rounded-full object-cover shadow-md ring-4 ring-white">
+                {% else %}<span class="grid h-24 w-24 place-items-center rounded-full bg-gradient-to-br from-primario to-primario-violeta font-titulo text-3xl font-bold text-white shadow-md ring-4 ring-white">{{ p.usuario.nombre|first }}{{ p.usuario.apellido|first }}</span>{% endif %}
               </div>
               <div class="border-t-4 border-acento-vivo p-5">
                 <h3 class="text-base font-semibold text-primario-oscuro">{{ p.usuario.nombre }} {{ p.usuario.apellido }}</h3>
                 <p class="text-sm text-texto-tenue">{{ p.especialidad }}</p>
                 {% if p.descripcion %}<p class="mt-2 text-sm text-texto-secundario">{{ p.descripcion|truncatechars:180 }}</p>{% endif %}
+                <a href="{% url 'web:profesional-publico' p.pk %}" class="mt-3 inline-block text-sm font-semibold">Ver perfil y formación</a>
               </div>
             </div>
           {% endfor %}

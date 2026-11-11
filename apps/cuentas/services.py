@@ -2,14 +2,16 @@
 
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.password_validation import validate_password
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
+from django.utils import timezone
 
 from apps.auditoria.models import RegistroAuditoria
 from apps.auditoria.services import ip_de, registrar
 
 from .bloqueo import esta_bloqueado, registrar_fallo
-from .models import Paciente, Profesional, Usuario
+from .documentos import limpiar_documento, limpiar_foto
+from .models import Certificacion, Paciente, Profesional, Usuario
 from .rut import normalizar_rut
 
 
@@ -235,3 +237,105 @@ def cambiar_clave(request, *, actual: str, nueva: str) -> None:
             ip=ip_de(request),
         )
     update_session_auth_hash(request, usuario)
+
+
+# --- perfil profesional: foto, tratamientos y certificaciones ---
+
+
+def cambiar_foto(*, profesional, archivo) -> None:
+    profesional.foto = limpiar_foto(archivo)
+    profesional.foto_actualizada_en = timezone.now()
+    profesional.save(update_fields=["foto", "foto_actualizada_en"])
+
+
+def quitar_foto(*, profesional) -> None:
+    # Sin fecha = sin foto: así las listas saben si hay foto sin cargar la imagen.
+    profesional.foto = None
+    profesional.foto_actualizada_en = None
+    profesional.save(update_fields=["foto", "foto_actualizada_en"])
+
+
+def cambiar_tratamientos(*, profesional, tratamientos) -> None:
+    """Los tratamientos que el podólogo dice realizar (se muestran en su perfil público)."""
+    profesional.tratamientos.set(tratamientos)
+
+
+def agregar_certificacion(*, profesional, nombre, institucion, anio, archivo) -> Certificacion:
+    """La sube el podólogo. Queda sin verificar hasta que el administrador revise el documento."""
+    if not (1950 <= anio <= timezone.localdate().year):
+        raise ValidationError({"anio": ["Indica un año válido."]})
+    contenido, tipo = limpiar_documento(archivo)
+    return Certificacion.objects.create(
+        profesional=profesional,
+        nombre=nombre.strip(),
+        institucion=institucion.strip(),
+        anio=anio,
+        documento=contenido,
+        documento_tipo=tipo,
+        documento_nombre=(getattr(archivo, "name", "") or "")[:150],
+    )
+
+
+def eliminar_certificacion(*, certificacion, usuario) -> None:
+    """El podólogo quita una certificación propia (por ejemplo, si la subió con un error)."""
+    if not certificacion.es_de(usuario):
+        raise PermissionDenied("La certificación no es de este usuario.")
+    certificacion.delete()
+
+
+def verificar_certificacion(*, certificacion, admin, ip=None, verificada=True) -> None:
+    """El administrador revisa el documento y la publica (o la retira) del perfil público."""
+    certificacion.verificada = verificada
+    certificacion.verificada_por = admin if verificada else None
+    certificacion.verificada_en = timezone.now() if verificada else None
+    certificacion.save(update_fields=["verificada", "verificada_por", "verificada_en"])
+    registrar(
+        accion=RegistroAuditoria.Accion.VERIFICAR_CERTIFICACION,
+        usuario=admin,
+        recurso_tipo="certificacion",
+        recurso_id=certificacion.pk,
+        ip=ip,
+        detalle={"verificada": verificada},
+    )
+
+
+# --- dar de baja y reactivar (no se borra: la ficha clínica se conserva) ---
+
+
+def dar_de_baja(*, usuario, admin, ip=None) -> int:
+    """Desactiva la cuenta: no puede entrar ni aparece para reservar. Su historia se conserva.
+
+    Devuelve cuántas citas futuras activas quedan (de un podólogo, hay que cancelarlas o
+    reagendarlas aparte: dar de baja no avisa a nadie por sí solo).
+    """
+    from apps.agenda.models import Cita
+
+    if usuario.pk == admin.pk:
+        raise ValidationError("No puedes darte de baja a ti mismo.")
+    with transaction.atomic():
+        usuario.is_active = False
+        usuario.save(update_fields=["is_active"])
+        registrar(
+            accion=RegistroAuditoria.Accion.DAR_DE_BAJA,
+            usuario=admin,
+            recurso_tipo="usuario",
+            recurso_id=usuario.pk,
+            ip=ip,
+        )
+    activos = ("pendiente_pago", "agendada", "confirmada")
+    return Cita.objects.filter(
+        profesional_id=usuario.pk, estado__in=activos, inicio__gt=timezone.now()
+    ).count()
+
+
+def reactivar(*, usuario, admin, ip=None) -> None:
+    with transaction.atomic():
+        usuario.is_active = True
+        usuario.save(update_fields=["is_active"])
+        registrar(
+            accion=RegistroAuditoria.Accion.REACTIVAR,
+            usuario=admin,
+            recurso_tipo="usuario",
+            recurso_id=usuario.pk,
+            ip=ip,
+        )

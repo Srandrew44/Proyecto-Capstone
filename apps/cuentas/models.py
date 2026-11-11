@@ -145,9 +145,28 @@ class Profesional(models.Model):
         related_name="profesional",
     )
     especialidad = models.CharField(max_length=100)
-    numero_colegiado = models.CharField(max_length=50, blank=True)
+    numero_colegiado = models.CharField(
+        "N° de registro en la Superintendencia de Salud",
+        max_length=50,
+        blank=True,
+        help_text="Registro Nacional de Prestadores Individuales. Lo ingresa el administrador.",
+    )
     pausa_entre_citas_min = models.PositiveSmallIntegerField(default=15)
     descripcion = models.TextField(blank=True)
+    # Formación (la ingresa el administrador tras revisar el título; el paciente la ve).
+    titulo = models.CharField("título profesional", max_length=150, blank=True)
+    institucion_titulo = models.CharField("institución que lo otorgó", max_length=150, blank=True)
+    anio_titulo = models.PositiveSmallIntegerField("año de titulación", null=True, blank=True)
+    tratamientos = models.ManyToManyField(
+        "agenda.Tratamiento",
+        blank=True,
+        related_name="profesionales",
+        verbose_name="tratamientos que realiza",
+    )
+    # Foto de presentación, re-codificada en JPEG sin metadatos. En la base y no en disco:
+    # el plan gratis de Render no tiene disco persistente.
+    foto = models.BinaryField(null=True, blank=True, editable=False)
+    foto_actualizada_en = models.DateTimeField(null=True, blank=True, editable=False)
 
     class Meta:
         verbose_name = "profesional"
@@ -156,7 +175,54 @@ class Profesional(models.Model):
     def __str__(self):
         return str(self.usuario)
 
+    def certificaciones_publicas(self):
+        """Lo que ve el paciente: solo lo que el administrador verificó."""
+        return self.certificaciones.filter(verificada=True)
+
     def clean(self):
         super().clean()
         if self.usuario_id and self.usuario.rol != Usuario.Rol.PROFESIONAL:
             raise ValidationError({"usuario": "El usuario debe tener rol profesional."})
+
+
+class Certificacion(models.Model):
+    """Curso, diplomado o certificación de un podólogo, con su documento de respaldo.
+
+    El podólogo la sube desde "Mi perfil"; el administrador revisa el documento y la marca
+    como verificada. Solo las verificadas se muestran a los pacientes, y sin el documento: el
+    archivo lo ven únicamente el administrador y el propio podólogo.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    profesional = models.ForeignKey(
+        Profesional, on_delete=models.CASCADE, related_name="certificaciones"
+    )
+    nombre = models.CharField(max_length=200, help_text="Ej.: Diplomado en pie diabético.")
+    institucion = models.CharField(max_length=150)
+    anio = models.PositiveSmallIntegerField("año")
+    # PDF tal cual, o imagen re-codificada en JPEG sin metadatos.
+    documento = models.BinaryField(null=True, blank=True, editable=False)
+    documento_tipo = models.CharField(max_length=30, blank=True, editable=False)
+    documento_nombre = models.CharField(max_length=150, blank=True, editable=False)
+    verificada = models.BooleanField(default=False)
+    verificada_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        editable=False,
+    )
+    verificada_en = models.DateTimeField(null=True, blank=True, editable=False)
+    creada_en = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "certificación"
+        verbose_name_plural = "certificaciones"
+        ordering = ["-anio", "nombre"]
+
+    def __str__(self):
+        return f"{self.nombre} ({self.institucion}, {self.anio})"
+
+    def es_de(self, usuario) -> bool:
+        return usuario.is_authenticated and self.profesional_id == usuario.pk

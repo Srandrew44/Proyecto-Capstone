@@ -46,6 +46,97 @@
       </form>
     </div>
   </div>
+  <div class="mt-5 flex justify-end">
+    <a href="{% url 'web:profesional-publico' profesional.pk %}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">Ver mi perfil público (lo que ven los pacientes)</a>
+  </div>
+
+  <div class="mt-5 grid gap-5 lg:grid-cols-2">
+    <div class="card" id="mi-foto">
+      <div class="card-header"><h3>Foto de presentación</h3></div>
+      <div class="flex flex-wrap items-center gap-5">
+        {% if profesional.foto_actualizada_en %}
+          <img src="{% url 'web:profesional-foto' profesional.pk %}?v={{ profesional.foto_actualizada_en|date:'U' }}" alt="Tu foto" class="h-24 w-24 rounded-full object-cover ring-4 ring-podologo-claro">
+        {% else %}
+          <span class="grid h-24 w-24 place-items-center rounded-full bg-podologo-claro text-2xl font-semibold text-podologo">{{ user.nombre|first }}{{ user.apellido|first }}</span>
+        {% endif %}
+        <div class="grid gap-2">
+          <form method="post" action="{% url 'web:podologo-foto' %}" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2">
+            {% csrf_token %}
+            <input type="file" name="foto" accept="image/jpeg,image/png,image/webp" class="text-sm" required>
+            <button type="submit" class="btn btn-primary btn-sm">Subir foto</button>
+          </form>
+          {% if profesional.foto_actualizada_en %}
+            <form method="post" action="{% url 'web:podologo-foto' %}">{% csrf_token %}<input type="hidden" name="accion" value="quitar"><button type="submit" class="btn btn-ghost btn-sm">Quitar foto</button></form>
+          {% endif %}
+          <p class="text-xs text-texto-tenue">JPG, PNG o WEBP, hasta 5 MB. Se muestra en la portada y en tu perfil público.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="mi-formacion">
+      <div class="card-header"><h3>Formación</h3></div>
+      <ul class="detail-list">
+        <li><span class="detail-label">Título</span><span class="detail-value">{{ profesional.titulo|default:"—" }}</span></li>
+        <li><span class="detail-label">Institución</span><span class="detail-value">{{ profesional.institucion_titulo|default:"—" }}</span></li>
+        <li><span class="detail-label">Año</span><span class="detail-value">{{ profesional.anio_titulo|default:"—" }}</span></li>
+        <li><span class="detail-label">Registro Superintendencia</span><span class="detail-value">{{ profesional.numero_colegiado|default:"—" }}</span></li>
+      </ul>
+      <p class="mt-3 text-xs text-texto-tenue">El administrador ingresa estos datos tras revisar tu título. Si falta o hay un error, avísale.</p>
+    </div>
+  </div>
+
+  <div class="card mt-5" id="mis-tratamientos">
+    <div class="card-header"><h3>Tratamientos que realizas</h3></div>
+    <form method="post" action="{% url 'web:podologo-mis-tratamientos' %}">
+      {% csrf_token %}
+      <div class="flex flex-wrap gap-x-6 gap-y-2">
+        {% for t in tratamientos_disponibles %}
+          <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="tratamientos" value="{{ t.pk }}" {% if t.pk in tratamientos_propios %}checked{% endif %}> {{ t.nombre }}</label>
+        {% empty %}<p class="text-sm text-texto-tenue">No hay tratamientos activos.</p>{% endfor %}
+      </div>
+      <button type="submit" class="btn btn-secondary btn-sm mt-4">Guardar tratamientos</button>
+    </form>
+  </div>
+
+  <div class="card mt-5" id="mis-certificaciones">
+    <div class="card-header"><h3>Certificaciones y cursos</h3></div>
+    <p class="mb-4 text-sm text-texto-secundario">Sube el respaldo de cada certificación. El administrador lo revisa y, al verificarla, se muestra en tu perfil público (sin el documento).</p>
+    {% if certificaciones %}
+      <ul class="mb-5 grid gap-3">
+        {% for c in certificaciones %}
+          <li class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-borde px-4 py-3">
+            <div><strong class="text-primario-oscuro">{{ c.nombre }}</strong><p class="text-sm text-texto-secundario">{{ c.institucion }} · {{ c.anio }}</p></div>
+            <div class="flex items-center gap-2">
+              {% if c.verificada %}<span class="badge badge-success">Verificada</span>{% else %}<span class="badge badge-warning">En revisión</span>{% endif %}
+              {% if c.documento_tipo %}<a href="{% url 'web:podologo-certificacion-documento' c.pk %}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Ver documento</a>{% endif %}
+              <form method="post" action="{% url 'web:podologo-certificacion-quitar' c.pk %}">{% csrf_token %}<button type="submit" class="btn btn-ghost btn-sm">Quitar</button></form>
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    <form method="post" action="{% url 'web:podologo-certificacion' %}" enctype="multipart/form-data" class="grid gap-4 sm:grid-cols-2">
+      {% csrf_token %}
+      <div class="form-group sm:col-span-2">
+        <label class="form-label" for="cert-nombre">Nombre</label>
+        <input id="cert-nombre" name="nombre" class="form-input" maxlength="200" required placeholder="Ej.: Diplomado en pie diabético">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="cert-institucion">Institución</label>
+        <input id="cert-institucion" name="institucion" class="form-input" maxlength="150" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="cert-anio">Año</label>
+        <input id="cert-anio" name="anio" type="number" min="1950" max="2100" class="form-input" required>
+      </div>
+      <div class="form-group sm:col-span-2">
+        <label class="form-label" for="cert-documento">Documento de respaldo (PDF o imagen, hasta 5 MB)</label>
+        <input id="cert-documento" name="documento" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" class="text-sm" required>
+      </div>
+      <div class="sm:col-span-2"><button type="submit" class="btn btn-primary">Enviar a revisión</button></div>
+    </form>
+  </div>
+
   <div class="mt-5">{% include "web/parciales/cambiar_clave.html" %}</div>
   {% endwith %}
 {% endblock %}

@@ -11,7 +11,7 @@ from apps.cuentas.api.serializers import CambioClaveSerializer
 from .comun import contexto_base, errores_de, redirigir, validar
 
 
-def procesar(request, *, plantilla: str, serializador, iniciales: dict):
+def procesar(request, *, plantilla: str, serializador, iniciales: dict, extra=None):
     """GET muestra la página; POST guarda el perfil (accion=perfil) o la clave (accion=clave).
 
     Si hay errores se vuelve a mostrar la página con lo que escribió el usuario (estado 400);
@@ -43,7 +43,11 @@ def procesar(request, *, plantilla: str, serializador, iniciales: dict):
                     return redirigir(request, request.path, texto)
             valores = {**iniciales, **{k: request.POST.get(k, "") for k in iniciales}}
     contexto = contexto_base(
-        "perfil", valores=valores, errores_perfil=errores_perfil, errores_clave=errores_clave
+        "perfil",
+        valores=valores,
+        errores_perfil=errores_perfil,
+        errores_clave=errores_clave,
+        **(extra or {}),
     )
     estado = 400 if (errores_perfil or errores_clave) else 200
     return render(request, plantilla, contexto, status=estado)
