@@ -1,6 +1,15 @@
 from django.urls import path
 
-from .vistas import acceso, asistente, general, informes, paciente, pagos, podologo
+from .vistas import (
+    acceso,
+    asistente,
+    general,
+    informes,
+    paciente,
+    pagos,
+    podologo,
+    profesionales,
+)
 
 app_name = "web"
 
@@ -73,4 +82,28 @@ urlpatterns = [
     ),
     path("podologo/tratamientos/", podologo.tratamientos, name="podologo-tratamientos"),
     path("podologo/perfil/", podologo.perfil, name="podologo-perfil"),
+    path("podologo/perfil/foto/", profesionales.foto, name="podologo-foto"),
+    path(
+        "podologo/perfil/tratamientos/",
+        profesionales.tratamientos,
+        name="podologo-mis-tratamientos",
+    ),
+    path(
+        "podologo/perfil/certificaciones/",
+        profesionales.agregar_certificacion,
+        name="podologo-certificacion",
+    ),
+    path(
+        "podologo/perfil/certificaciones/<uuid:pk>/quitar/",
+        profesionales.quitar_certificacion,
+        name="podologo-certificacion-quitar",
+    ),
+    path(
+        "podologo/perfil/certificaciones/<uuid:pk>/documento/",
+        profesionales.documento_certificacion,
+        name="podologo-certificacion-documento",
+    ),
+    # Perfil público del podólogo (lo ve el paciente al elegir con quién atenderse)
+    path("podologos/<uuid:pk>/", profesionales.perfil_publico, name="profesional-publico"),
+    path("podologos/<uuid:pk>/foto/", profesionales.foto_publica, name="profesional-foto"),
 ]

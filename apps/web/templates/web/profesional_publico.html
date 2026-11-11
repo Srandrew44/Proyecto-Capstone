@@ -1,0 +1,72 @@
+{% extends plantilla_base %}
+{% load mypodo %}
+{# Perfil público del podólogo: solo datos profesionales y lo que el administrador verificó.
+   Nunca RUT, teléfono, correo ni los documentos de respaldo. #}
+{% block titulo %}{{ profesional.usuario.nombre }} {{ profesional.usuario.apellido }}{% endblock %}
+{% block encabezado %}Perfil profesional{% endblock %}
+{% block bajada %}Conoce la formación de tu podólogo antes de reservar{% endblock %}
+{% block acciones %}
+  {% if user.is_authenticated and user.rol == 'paciente' %}
+    <a href="{% url 'web:paciente-reservar' %}?profesional={{ profesional.pk }}" class="btn btn-primary btn-sm">Reservar con {{ profesional.usuario.nombre }}</a>
+  {% elif not user.is_authenticated %}
+    <a href="{% url 'web:entrar' %}?modo=registro" class="btn btn-primary btn-sm">Crear cuenta y reservar</a>
+  {% endif %}
+{% endblock %}
+{% block contenido %}
+  <div class="grid gap-5 lg:grid-cols-3">
+    <div class="card text-center lg:col-span-1">
+      {% if profesional.foto_actualizada_en %}
+        <img src="{% url 'web:profesional-foto' profesional.pk %}?v={{ profesional.foto_actualizada_en|date:'U' }}" alt="Foto de {{ profesional.usuario.nombre }} {{ profesional.usuario.apellido }}" class="mx-auto h-36 w-36 rounded-full object-cover shadow-md ring-4 ring-primario-claro">
+      {% else %}
+        <span class="mx-auto grid h-36 w-36 place-items-center rounded-full bg-gradient-to-br from-primario to-primario-violeta font-titulo text-5xl font-bold text-white shadow-md">{{ profesional.usuario.nombre|first }}{{ profesional.usuario.apellido|first }}</span>
+      {% endif %}
+      <h2 class="titulo-display mt-4 text-2xl">{{ profesional.usuario.nombre }} {{ profesional.usuario.apellido }}</h2>
+      <p class="text-texto-secundario">{{ profesional.especialidad }}</p>
+      {% if profesional.descripcion %}<p class="mt-4 text-sm text-texto-secundario">{{ profesional.descripcion|linebreaksbr }}</p>{% endif %}
+    </div>
+
+    <div class="grid gap-5 lg:col-span-2">
+      <div class="card">
+        <div class="card-header"><h3>Formación</h3></div>
+        {% if profesional.titulo %}
+          <ul class="detail-list">
+            <li><span class="detail-label">Título</span><span class="detail-value">{{ profesional.titulo }}</span></li>
+            {% if profesional.institucion_titulo %}<li><span class="detail-label">Institución</span><span class="detail-value">{{ profesional.institucion_titulo }}</span></li>{% endif %}
+            {% if profesional.anio_titulo %}<li><span class="detail-label">Año</span><span class="detail-value">{{ profesional.anio_titulo }}</span></li>{% endif %}
+            {% if profesional.numero_colegiado %}<li><span class="detail-label">Registro en la Superintendencia de Salud</span><span class="detail-value">N° {{ profesional.numero_colegiado }}</span></li>{% endif %}
+          </ul>
+        {% else %}
+          <p class="text-sm text-texto-tenue">La consulta aún no ha registrado la formación de este profesional.</p>
+        {% endif %}
+        <p class="mt-4 text-xs text-texto-tenue">Puedes comprobar el registro de cualquier profesional de la salud en el <a href="{{ url_registro }}" target="_blank" rel="noopener">Registro Nacional de Prestadores Individuales</a> de la Superintendencia de Salud.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h3>Certificaciones y cursos</h3></div>
+        {% if certificaciones %}
+          <ul class="grid gap-3">
+            {% for c in certificaciones %}
+              <li class="flex items-start justify-between gap-3 rounded-md border border-borde px-4 py-3">
+                <div><strong class="text-primario-oscuro">{{ c.nombre }}</strong><p class="text-sm text-texto-secundario">{{ c.institucion }} · {{ c.anio }}</p></div>
+                <span class="badge badge-success shrink-0">✓ Verificada por la consulta</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="text-sm text-texto-tenue">Todavía no hay certificaciones verificadas.</p>
+        {% endif %}
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h3>Tratamientos que realiza</h3></div>
+        {% if tratamientos %}
+          <ul class="flex flex-wrap gap-2">
+            {% for t in tratamientos %}<li class="badge badge-info">{{ t.nombre }} · {{ t.precio|pesos }}</li>{% endfor %}
+          </ul>
+        {% else %}
+          <p class="text-sm text-texto-tenue">Consulta los tratamientos disponibles al reservar.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+{% endblock %}

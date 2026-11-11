@@ -56,6 +56,7 @@ from .ficha import (
 )
 from .informes import barras_semanales
 from .perfil import procesar as procesar_perfil
+from .profesionales import contexto_perfil_profesional
 
 solo_profesional = con_rol(Rol.PROFESIONAL)
 PENDIENTES = (Cita.Estado.AGENDADA, Cita.Estado.CONFIRMADA)
@@ -646,10 +647,12 @@ def tratamientos(request):
 @solo_profesional
 def perfil(request):
     usuario = request.user
-    iniciales = {"telefono": usuario.telefono, "descripcion": usuario.profesional.descripcion}
+    profesional = usuario.profesional
+    iniciales = {"telefono": usuario.telefono, "descripcion": profesional.descripcion}
     return procesar_perfil(
         request,
         plantilla="web/podologo/perfil.html",
         serializador=PerfilProfesionalSerializer,
         iniciales=iniciales,
+        extra=contexto_perfil_profesional(profesional),
     )

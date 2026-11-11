@@ -18,6 +18,7 @@ def profesionales_activos():
     return (
         Profesional.objects.filter(usuario__is_active=True)
         .select_related("usuario")
+        .defer("foto")  # la imagen se pide aparte (/podologos/<id>/foto/)
         .order_by("usuario__apellido", "usuario__nombre")
     )
 

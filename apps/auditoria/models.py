@@ -36,6 +36,9 @@ class RegistroAuditoria(models.Model):
         LOGOUT = "logout", "Cierre de sesión"
         EDITAR_PERFIL = "editar_perfil", "Edición del propio perfil"
         CAMBIAR_CLAVE = "cambiar_clave", "Cambio de la propia contraseña"
+        DAR_DE_BAJA = "dar_de_baja", "Baja de una cuenta"
+        REACTIVAR = "reactivar", "Reactivación de una cuenta"
+        VERIFICAR_CERTIFICACION = "verificar_certificacion", "Verificación de una certificación"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     usuario = models.ForeignKey(
