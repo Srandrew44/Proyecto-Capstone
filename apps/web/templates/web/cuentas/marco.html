@@ -1,0 +1,29 @@
+{% extends "web/esqueleto.html" %}
+{# Marco de las páginas de cuenta (entrar, registrarse, recuperar la contraseña). #}
+{% block cuerpo %}
+<div class="grid min-h-screen lg:grid-cols-2">
+  <aside class="relative hidden flex-col justify-center overflow-hidden bg-gradient-to-br from-primario-oscuro via-primario to-primario-violeta p-12 text-white lg:flex">
+    <div class="pointer-events-none absolute -right-20 -top-20 h-80 w-80 rounded-full bg-white/5" aria-hidden="true"></div>
+    <div class="pointer-events-none absolute -bottom-24 -left-10 h-72 w-72 rounded-full bg-acento-vivo/10" aria-hidden="true"></div>
+    <div class="relative">
+      <a href="{% url 'web:portada' %}" class="no-underline">{% include "web/parciales/logo.html" with claro=True %}</a>
+      <p class="mt-2 text-sm text-white/60">{{ consulta.nombre }}</p>
+      <p class="mt-10 max-w-md font-titulo text-[2rem] font-bold leading-tight text-white">Reserva tu hora y revisa tu historial <span class="text-acento-vivo">en línea</span></p>
+      <ul class="mt-8 space-y-3 text-[0.9375rem] text-white/85">
+        <li class="flex items-center gap-3">{% include "web/parciales/icono.html" with nombre="check" clase="h-5 w-5 text-acento-vivo" %}Reserva en línea con el podólogo que elijas</li>
+        <li class="flex items-center gap-3">{% include "web/parciales/icono.html" with nombre="check" clase="h-5 w-5 text-acento-vivo" %}Ficha clínica segura y privada</li>
+        <li class="flex items-center gap-3">{% include "web/parciales/icono.html" with nombre="check" clase="h-5 w-5 text-acento-vivo" %}Confirmación y recordatorio por correo</li>
+        <li class="flex items-center gap-3">{% include "web/parciales/icono.html" with nombre="check" clase="h-5 w-5 text-acento-vivo" %}Protección de datos conforme a la normativa chilena</li>
+      </ul>
+    </div>
+  </aside>
+
+  <main id="contenido" class="flex items-center justify-center bg-white p-6 sm:p-8">
+    <div class="w-full max-w-[460px]">
+      <p class="mb-4 text-sm"><a href="{% url 'web:portada' %}">← Volver al inicio</a></p>
+      {% block contenido_cuenta %}{% endblock %}
+      <p class="mt-6 text-center text-xs text-texto-tenue">Datos protegidos según la Ley N° 19.628 y la Ley N° 20.584.</p>
+    </div>
+  </main>
+</div>
+{% endblock cuerpo %}

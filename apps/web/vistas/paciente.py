@@ -32,6 +32,7 @@ from .comun import (
     con_aviso,
     con_rol,
     contexto_base,
+    destino_seguro,
     en_modal,
     errores_de,
     es_htmx,
@@ -284,21 +285,26 @@ def consentimiento(request):
     if request.method == "POST":
         if request.POST.get("leido") != "si":
             contexto = contexto_base(
-                "consentimiento", consentimiento=None, error="Marca la casilla para aceptar."
+                "consentimiento",
+                consentimiento=None,
+                error="Marca la casilla para aceptar.",
+                next=destino_seguro(request),
             )
             return render(request, "web/paciente/consentimiento.html", contexto, status=400)
         clinica_servicios.aceptar_consentimiento(
             paciente=request.user.paciente, tipo=TRATAMIENTO_DATOS, ip=ip_de(request)
         )
+        # Recién registrado desde "Reservar con…": vuelve a esa reserva.
         return redirigir(
             request,
-            reverse("web:paciente-consentimiento"),
+            destino_seguro(request) or reverse("web:paciente-consentimiento"),
             "Consentimiento aceptado. Ya puedes reservar.",
         )
     contexto = contexto_base(
         "consentimiento",
         consentimiento=_consentimiento_vigente(request.user),
         nuevo=bool(request.GET.get("nuevo")),
+        next=destino_seguro(request),
     )
     return render(request, "web/paciente/consentimiento.html", contexto)
 

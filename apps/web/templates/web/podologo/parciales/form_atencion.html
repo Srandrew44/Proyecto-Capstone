@@ -1,6 +1,6 @@
 {% load mypodo %}
 <form class="card mb-6" id="form-atencion" hx-post="{% url 'web:podologo-atencion' paciente.pk %}" hx-target="#ficha-contenido" novalidate>
-  <div class="card-header"><h3>Nueva atención</h3><span class="text-sm text-texto-tenue">N° {{ siguiente_numero }}</span></div>
+  <div class="card-header"><h2>Nueva atención</h2><span class="text-sm text-texto-tenue">N° {{ siguiente_numero }}</span></div>
   {% include "web/parciales/errores.html" %}
   <div class="form-group max-w-md">
     <label class="form-label" for="a-cita">Cita</label>
@@ -15,7 +15,7 @@
   </div>
   {% include "web/podologo/parciales/campos_atencion.html" with prefijo="a" %}
 
-  <fieldset class="mt-2 rounded-md border border-borde p-4">
+  <fieldset class="mt-2 min-w-0 rounded-md border border-borde p-4">
     <legend class="px-1 text-sm font-semibold">Dibujo de los pies</legend>
     {% dibujo_pies marcas_actuales editable=True %}
     {% include "web/parciales/error_campo.html" with lista=errores.marcas %}

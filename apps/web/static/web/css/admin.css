@@ -18,7 +18,7 @@
 
   --body-fg: #1d2046;              /* texto */
   --body-bg: #fff;
-  --body-quiet-color: #8a8da8;     /* texto tenue */
+  --body-quiet-color: #666a87;     /* texto tenue */
   --body-medium-color: #575b7a;    /* texto secundario */
   --body-loud-color: #1d2046;
 
@@ -136,4 +136,4 @@ body.login #content { padding: 24px 28px 28px; }
 body.login .submit-row input { width: 100%; padding: 10px; background: #c2410c; }
 body.login .submit-row input:hover { background: #9a3412; }
 
-.pie-mypodo { padding: 16px 32px; color: #8a8da8; font-size: 0.75rem; }
+.pie-mypodo { padding: 16px 32px; color: #666a87; font-size: 0.75rem; }

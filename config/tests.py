@@ -29,3 +29,12 @@ def test_endpoint_de_salud(client):
     respuesta = client.get("/salud/")
     assert respuesta.status_code == 200
     assert respuesta.json() == {"estado": "ok"}
+
+
+@pytest.mark.django_db
+def test_salud_bd_comprueba_la_base():
+    from django.test import Client
+
+    respuesta = Client().get("/salud/bd/")
+    assert respuesta.status_code == 200
+    assert respuesta.json() == {"estado": "ok"}

@@ -11,3 +11,11 @@ staticfiles
 frontend/node_modules
 pruebas_e2e
 frontend
+# Secretos y datos locales que no deben quedar dentro de la imagen
+.env.*
+!.env.example
+CUENTAS_DE_PRUEBA.md
+media
+*.sqlite3
+node_modules
+.claude

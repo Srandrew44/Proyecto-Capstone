@@ -1,11 +1,13 @@
 {% load mypodo %}
 {% url 'web:podologo-agenda' as url %}
 <div class="mb-5 flex flex-wrap items-center gap-2">
-  <a class="btn btn-secondary btn-sm" href="{{ url }}?fecha={{ anterior|date:'Y-m-d' }}" hx-get="{{ url }}?fecha={{ anterior|date:'Y-m-d' }}" hx-target="#agenda-dia" hx-push-url="true" aria-label="Día anterior" data-mover="-1">←</a>
-  <form hx-get="{{ url }}" hx-target="#agenda-dia" hx-push-url="true" hx-trigger="change" class="contents">
+  <a class="btn btn-secondary btn-sm btn-icono" href="{{ url }}?fecha={{ anterior|date:'Y-m-d' }}" hx-get="{{ url }}?fecha={{ anterior|date:'Y-m-d' }}" hx-target="#agenda-dia" hx-push-url="true" aria-label="Día anterior" data-mover="-1">{% include "web/parciales/icono.html" with nombre="flecha-izquierda" clase="h-4 w-4" %}</a>
+  {# Con JS cambia al elegir la fecha; sin JS, el botón Ver envía el formulario. #}
+  <form action="{{ url }}" method="get" hx-get="{{ url }}" hx-target="#agenda-dia" hx-push-url="true" hx-trigger="change, submit" class="flex items-center gap-2">
     <input type="date" id="fecha" name="fecha" value="{{ fecha|date:'Y-m-d' }}" class="form-input w-auto py-1.5" aria-label="Fecha">
+    <button type="submit" class="btn btn-secondary btn-sm">Ver</button>
   </form>
-  <a class="btn btn-secondary btn-sm" href="{{ url }}?fecha={{ siguiente|date:'Y-m-d' }}" hx-get="{{ url }}?fecha={{ siguiente|date:'Y-m-d' }}" hx-target="#agenda-dia" hx-push-url="true" aria-label="Día siguiente" data-mover="1">→</a>
+  <a class="btn btn-secondary btn-sm btn-icono" href="{{ url }}?fecha={{ siguiente|date:'Y-m-d' }}" hx-get="{{ url }}?fecha={{ siguiente|date:'Y-m-d' }}" hx-target="#agenda-dia" hx-push-url="true" aria-label="Día siguiente" data-mover="1">{% include "web/parciales/icono.html" with nombre="flecha" clase="h-4 w-4" %}</a>
   <a class="btn btn-ghost btn-sm" href="{{ url }}" hx-get="{{ url }}?fecha={{ hoy|date:'Y-m-d' }}" hx-target="#agenda-dia" hx-push-url="{{ url }}" data-hoy>Hoy</a>
 </div>
 
@@ -17,7 +19,7 @@
 </div>
 
 <div class="card">
-  <div class="card-header"><h3 id="titulo-dia" class="first-letter:uppercase">{{ fecha|date:"l j \d\e F" }}</h3><span class="badge badge-info">En consulta</span></div>
+  <div class="card-header"><h2 id="titulo-dia" class="first-letter:uppercase">{{ fecha|date:"l j \d\e F" }}</h2><span class="badge badge-info">En consulta</span></div>
   <div id="cronograma" class="space-y-3">
     {% for e in elementos %}
       {% if e.cita %}{% with c=e.cita %}
@@ -29,7 +31,7 @@
               <strong>{{ c.paciente.usuario.nombre }} {{ c.paciente.usuario.apellido }}</strong>
               {% if c.es_proxima %}<span class="badge badge-warning">Próxima</span>{% else %}{% badge_estado c.estado %}{% endif %}
               <p class="text-sm text-texto-tenue">{{ c.tratamiento.nombre }} · {{ c.precio|pesos }}</p>
-              {% if c.comentarios_paciente %}<p class="mt-1.5 text-sm">💬 {{ c.comentarios_paciente }}</p>{% endif %}
+              {% if c.comentarios_paciente %}<p class="mt-1.5 flex gap-1.5 text-sm">{% include "web/parciales/icono.html" with nombre="mensaje" clase="mt-0.5 h-4 w-4 shrink-0 text-texto-tenue" %}<span><span class="sr-only">Comentario del paciente: </span>{{ c.comentarios_paciente }}</span></p>{% endif %}
               {% if c.motivo_cancelacion %}<p class="text-sm text-texto-secundario">Motivo: {{ c.motivo_cancelacion }}</p>{% endif %}
             </div>
             <div class="flex flex-wrap gap-2">
@@ -48,7 +50,7 @@
       {% endwith %}{% else %}{% with b=e.bloqueo %}
         <div class="flex gap-4">
           <div class="w-14 shrink-0 pt-3 text-sm font-semibold text-texto-secundario">{{ b.inicio|date:"H:i" }}<div class="text-xs font-normal text-texto-tenue">{{ b.fin|date:"H:i" }}</div></div>
-          <div class="flex-1 rounded-md border border-dashed border-borde-fuerte bg-fondo px-4 py-3"><strong>⏸ Horario bloqueado</strong>
+          <div class="flex-1 rounded-md border border-dashed border-borde-fuerte bg-fondo px-4 py-3"><strong class="inline-flex items-center gap-1.5">{% include "web/parciales/icono.html" with nombre="pausa" clase="h-4 w-4 shrink-0" %}Horario bloqueado</strong>
             <p class="text-sm text-texto-tenue">{{ b.motivo|default:"Sin motivo indicado" }}</p></div>
         </div>
       {% endwith %}{% endif %}

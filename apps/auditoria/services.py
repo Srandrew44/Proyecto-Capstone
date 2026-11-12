@@ -11,7 +11,7 @@ def ip_de(request) -> str | None:
     """IP real del cliente. La usan la auditoría, el freno de login y el límite de registros.
 
     Sin proxies de confianza (PROXIES_DE_CONFIANZA=0, el caso local) es REMOTE_ADDR: así nadie
-    falsea su IP mandando X-Forwarded-For. Detrás de N proxies (Render: 1), REMOTE_ADDR es la
+    falsea su IP mandando X-Forwarded-For. Detrás de N proxies (Render: 3), REMOTE_ADDR es la
     del último proxy y la compartirían todos los usuarios, así que se toma la entrada N
     contando desde la DERECHA de X-Forwarded-For: cada proxy agrega ahí la IP que lo
     contactó, y esas entradas no las controla el cliente. La entrada más a la izquierda sí

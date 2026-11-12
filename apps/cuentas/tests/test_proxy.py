@@ -138,3 +138,12 @@ def test_el_registro_del_sitio_cuenta_la_ip_real_detras_del_proxy(detras_de_rend
         assert DEMASIADOS not in respuesta.content.decode()
     assert DEMASIADOS in _registrar_web(cliente, "1.1.1.1, 198.51.100.7").content.decode()
     assert DEMASIADOS not in _registrar_web(cliente, "198.51.100.8").content.decode()
+
+
+def test_el_login_por_api_tiene_un_limite_por_ip_aunque_las_claves_sean_correctas(api_client):
+    """Además del freno por fallos: nadie prueba cuentas en masa desde una misma conexión."""
+    maximo = int(ajustes.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]["login"].split("/")[0])
+    email = PacienteFactory().usuario.email
+    for _ in range(maximo):
+        assert _login(api_client, email, CLAVE, "198.51.100.30").status_code == 200
+    assert _login(api_client, email, CLAVE, "198.51.100.30").status_code == 429

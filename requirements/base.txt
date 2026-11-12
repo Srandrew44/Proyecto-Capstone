@@ -8,3 +8,6 @@ gunicorn==23.0.0
 whitenoise==6.9.0
 transbank-sdk==6.1.0
 anthropic==2.6.0
+django-otp==1.7.5
+qrcode==8.2
+django-anymail[brevo]==15.2

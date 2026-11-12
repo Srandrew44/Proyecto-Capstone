@@ -14,13 +14,15 @@ DEBUG = env.bool("DEBUG", default=False)
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=[])
 
 INSTALLED_APPS = [
-    "django.contrib.admin",
+    "config.apps.AdminMyPodo",  # django.contrib.admin con verificación en dos pasos
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "rest_framework",
+    "django_otp",
+    "django_otp.plugins.otp_totp",
     "apps.cuentas",
     "apps.agenda",
     "apps.clinica",
@@ -36,6 +38,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django_otp.middleware.OTPMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "config.seguridad.CabecerasDeSeguridad",
@@ -95,7 +98,12 @@ AUTH_PASSWORD_VALIDATORS = [
         "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
         "OPTIONS": {"user_attributes": ("email", "nombre", "apellido")},
     },
-    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
+    {
+        # 10 y no 12: equilibrio para pacientes mayores (decisión del 11/11/2026). Junto con el
+        # bloqueo de contraseñas comunes y el freno de intentos.
+        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+        "OPTIONS": {"min_length": 10},
+    },
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
@@ -130,17 +138,45 @@ DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="MyPodo <no-reply@mypodo.
 # Si el servidor de correo no responde, el envío falla y se reintenta (no se queda colgado).
 EMAIL_TIMEOUT = env.int("EMAIL_TIMEOUT", default=20)
 
-# Proxies de confianza entre internet y Gunicorn (Render: 1). Con 0, la IP del cliente es
+# Proxies de confianza entre internet y Gunicorn (Render: 3, medido;
+# ver docs/DESPLIEGUE_RENDER.md, paso 4). Con 0, la IP del cliente es
 # REMOTE_ADDR; con N, la entrada N desde la derecha de X-Forwarded-For (ver
 # apps.auditoria.services.ip_de). Un número mayor que el real deja falsear la IP: ante la duda,
 # uno menor (en el peor caso todos comparten la IP del proxy, pero nadie inventa la suya).
 PROXIES_DE_CONFIANZA = env.int("PROXIES_DE_CONFIANZA", default=0)
 
+# Caché en la base de datos: la comparten todos los procesos y sobrevive a los reinicios y a
+# la suspensión del plan gratis. La usan los límites de registros, de recuperación y del
+# asistente. La tabla la crea una migración (cuentas 0008), así que basta `migrate`.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "cache_mypodo",
+    }
+}
+
+# Token de las tareas periódicas por HTTP (config/tareas.py). Vacío: la dirección no existe.
+TAREAS_TOKEN = env("TAREAS_TOKEN", default="")
+
+# Verificación en dos pasos para entrar al panel /admin/ (config/admin.py).
+ADMIN_EXIGE_2FA = env.bool("ADMIN_EXIGE_2FA", default=True)
+OTP_TOTP_ISSUER = "MyPodo"
+
+# Enlaces que llegan por correo. El de recuperar la contraseña sirve una vez y vence en 1 hora
+# (además deja de servir apenas la contraseña cambia); el de confirmar el registro, en 24 horas.
+PASSWORD_RESET_TIMEOUT = env.int("RECUPERAR_CLAVE_SEGUNDOS", default=3600)
+REGISTRO_VIGENCIA_HORAS = env.int("REGISTRO_VIGENCIA_HORAS", default=24)
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     # Solo las vistas que lo piden (throttle_scope) quedan limitadas.
-    "DEFAULT_THROTTLE_RATES": {"registro": env("LIMITE_REGISTROS", default="10/hour")},
+    "DEFAULT_THROTTLE_RATES": {
+        "registro": env("LIMITE_REGISTROS", default="10/hour"),
+        # Por IP, además del freno por cuenta (bloqueo.py): frena probar muchas cuentas.
+        "login": env("LIMITE_LOGIN", default="30/minute"),
+        "recuperar": env("LIMITE_RECUPERAR", default="10/hour"),
+    },
     # Sin esto DRF identifica por la cabecera X-Forwarded-For completa, que el cliente cambia
     # a voluntad. El límite de registros usa además ip_de (apps.cuentas.throttling).
     "NUM_PROXIES": PROXIES_DE_CONFIANZA,
@@ -183,6 +219,9 @@ CHATBOT_TIMEOUT_S = env.float("CHATBOT_TIMEOUT_S", default=20.0)
 # Mensajes por hora: pacientes (con fotos) y visitantes (solo preguntas frecuentes).
 CHATBOT_LIMITE_PACIENTE_HORA = env.int("CHATBOT_LIMITE_PACIENTE_HORA", default=40)
 CHATBOT_LIMITE_VISITANTE_HORA = env.int("CHATBOT_LIMITE_VISITANTE_HORA", default=15)
+# Visitantes por IP (una sesión nueva por mensaje no se salta el límite). Más alto que el de
+# sesión porque varias personas pueden compartir IP (una red de casa, un celular).
+CHATBOT_LIMITE_IP_HORA = env.int("CHATBOT_LIMITE_IP_HORA", default=40)
 # Las fotos son datos de salud: se borran a los N días (la conversación en texto queda).
 CHATBOT_RETENCION_FOTOS_DIAS = env.int("CHATBOT_RETENCION_FOTOS_DIAS", default=7)
 CHATBOT_FOTO_MAX_MB = env.int("CHATBOT_FOTO_MAX_MB", default=8)
@@ -192,6 +231,10 @@ CONSULTA_NOMBRE = env("CONSULTA_NOMBRE", default="Consulta podológica")
 CONSULTA_DIRECCION = env("CONSULTA_DIRECCION", default="")
 CONSULTA_COMUNA = env("CONSULTA_COMUNA", default="")
 CONSULTA_INDICACIONES = env("CONSULTA_INDICACIONES", default="")
+CONSULTA_TELEFONO = env("CONSULTA_TELEFONO", default="")
+CONSULTA_CORREO = env("CONSULTA_CORREO", default="")
+# Texto libre, p. ej. "Lunes a viernes de 9:00 a 18:00".
+CONSULTA_HORARIO = env("CONSULTA_HORARIO", default="")
 
 LOGGING = {
     "version": 1,

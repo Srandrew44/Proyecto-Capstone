@@ -19,6 +19,8 @@ print(json.dumps({
     "debug": s.DEBUG,
     "proxies": s.PROXIES_DE_CONFIANZA,
     "num_proxies": s.REST_FRAMEWORK["NUM_PROXIES"],
+    "correo": s.EMAIL_BACKEND,
+    "sslmode": s.DATABASES["default"].get("OPTIONS", {}).get("sslmode"),
 }))
 """
 
@@ -90,3 +92,21 @@ def test_database_url_sin_esquema_da_un_error_claro():
     resultado = _cargar(DATABASE_URL=url[url.index("://") :])
     assert resultado.returncode != 0
     assert "DATABASE_URL debe empezar con postgresql://" in resultado.stderr
+
+
+def test_con_clave_de_brevo_el_correo_sale_por_su_api():
+    resultado = _cargar(BREVO_API_KEY="xkeysib-prueba")
+    assert resultado.returncode == 0, resultado.stderr
+    assert json.loads(resultado.stdout)["correo"] == "anymail.backends.brevo.EmailBackend"
+
+
+def test_sin_clave_de_brevo_se_usa_smtp():
+    resultado = _cargar(BREVO_API_KEY="")
+    assert resultado.returncode == 0, resultado.stderr
+    assert json.loads(resultado.stdout)["correo"] == "django.core.mail.backends.smtp.EmailBackend"
+
+
+def test_la_conexion_a_la_base_exige_ssl():
+    resultado = _cargar()
+    assert resultado.returncode == 0, resultado.stderr
+    assert json.loads(resultado.stdout)["sslmode"] == "require"

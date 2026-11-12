@@ -2,13 +2,13 @@
 <div id="ficha" data-paciente="{{ paciente.pk }}">
   <div class="mb-6 grid gap-5 xl:grid-cols-[1.4fr_1fr]">
     <div class="card">
-      <div class="card-header"><h3>Antecedentes mórbidos</h3>
+      <div class="card-header"><h2>Antecedentes mórbidos</h2>
         <button type="button" class="btn btn-secondary btn-sm" id="editar-antecedentes"
           hx-get="{% url 'web:podologo-antecedentes' paciente.pk %}" hx-target="#modal-contenido">Editar</button></div>
       <div id="antecedentes">{% include "web/ficha/antecedentes.html" %}</div>
     </div>
     <div class="card">
-      <div class="card-header"><h3>Antecedentes personales</h3></div>
+      <div class="card-header"><h2>Antecedentes personales</h2></div>
       {% include "web/ficha/datos_personales.html" %}
       <p class="mt-3 text-xs text-texto-tenue">Los escribe el paciente al registrarse.</p>
     </div>
@@ -17,7 +17,7 @@
   {% include "web/podologo/parciales/form_atencion.html" %}
 
   <div class="card">
-    <div class="card-header"><h3>Historial de atenciones</h3><span class="text-sm text-texto-tenue">{{ total_atenciones }} registros</span></div>
+    <div class="card-header"><h2>Historial de atenciones</h2><span class="text-sm text-texto-tenue">{{ total_atenciones }} registros</span></div>
     <div id="historial">{% include "web/ficha/historial.html" with es_podologo=True %}</div>
   </div>
 </div>

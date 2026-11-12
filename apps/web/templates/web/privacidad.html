@@ -1,0 +1,69 @@
+{% extends "web/esqueleto.html" %}
+{% block titulo %}Política de privacidad{% endblock %}
+{% block descripcion %}Cómo MyPodo y {{ consulta.nombre }} tratan tus datos personales y de salud.{% endblock %}
+{% block cuerpo %}
+<div class="min-h-screen bg-fondo">
+  <header class="border-b border-borde bg-white">
+    <div class="mx-auto flex max-w-3xl items-center justify-between px-5 py-4">
+      <a href="{% url 'web:portada' %}" class="no-underline" aria-label="MyPodo, inicio">{% include "web/parciales/logo.html" %}</a>
+      <a href="{% url 'web:portada' %}" class="text-sm">← Volver al inicio</a>
+    </div>
+  </header>
+  <main id="contenido" class="mx-auto max-w-3xl px-5 py-10">
+    <h1 class="titulo-display mb-2">Política de privacidad</h1>
+    <p class="mb-6 text-texto-secundario">{{ consulta.nombre }} · Sistema MyPodo</p>
+
+    <div class="alert alert-warning mb-8" role="note">
+      <div><strong>Borrador pendiente de validación.</strong> Este texto describe lo que hace el sistema; la consulta y su asesoría legal deben revisarlo y aprobarlo antes de darlo por definitivo.</div>
+    </div>
+
+    <div class="card space-y-6 text-[0.9375rem] leading-relaxed">
+      <section>
+        <h2 class="mb-2 text-lg font-semibold">Quién trata tus datos</h2>
+        <p>Tus datos los trata {{ consulta.nombre }}{% if consulta.direccion %}, {{ consulta.direccion }}{% if consulta.comuna %}, {{ consulta.comuna }}{% endif %}{% endif %}, mediante el sistema MyPodo.{% if consulta.correo %} Para cualquier consulta sobre tus datos escribe a <a href="mailto:{{ consulta.correo }}">{{ consulta.correo }}</a>.{% endif %}</p>
+      </section>
+
+      <section>
+        <h2 class="mb-2 text-lg font-semibold">Qué datos guardamos</h2>
+        <ul class="list-disc space-y-1 pl-5">
+          <li><strong>Identificación y contacto:</strong> nombre, RUT, fecha de nacimiento, correo, teléfono, dirección, comuna, actividad y un teléfono de contacto.</li>
+          <li><strong>Datos de salud:</strong> la ficha clínica podológica (antecedentes, atenciones, dibujos de los pies, indicaciones y derivaciones) que registra tu podólogo.</li>
+          <li><strong>Citas y pagos:</strong> tus reservas, cancelaciones y el resultado de cada pago. Los datos de tu tarjeta los recibe Transbank (Webpay); MyPodo no los ve ni los guarda.</li>
+          <li><strong>Asistente virtual:</strong> lo que le escribes y, si lo autorizas, las fotos de tus pies.</li>
+          <li><strong>Seguridad:</strong> un registro de los inicios de sesión y de cada acceso a datos de salud, con fecha e IP.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2 class="mb-2 text-lg font-semibold">Para qué los usamos</h2>
+        <p>Para agendar y recordarte tus citas, cobrarlas y reembolsarlas, llevar tu ficha clínica como exige la Ley N° 20.584, orientarte con el asistente virtual y proteger tu cuenta. No vendemos ni cedemos tus datos para publicidad.</p>
+      </section>
+
+      <section>
+        <h2 class="mb-2 text-lg font-semibold">Quién puede verlos</h2>
+        <p>Tu ficha la ven los podólogos que te atienden y la administración de la consulta. Cada acceso a un dato de salud queda registrado y ese registro no se puede borrar ni modificar.</p>
+      </section>
+
+      <section>
+        <h2 class="mb-2 text-lg font-semibold">Servicios externos</h2>
+        <ul class="list-disc space-y-1 pl-5">
+          <li><strong>Transbank (Webpay Plus):</strong> procesa los pagos.</li>
+          <li><strong>Anthropic (Claude):</strong> responde en el asistente virtual. Nunca recibe tu nombre, RUT ni datos de contacto; sí el texto que escribes y las fotos que autorizas.</li>
+          <li><strong>Proveedor de correo:</strong> envía las confirmaciones, recordatorios y enlaces de tu cuenta.</li>
+          <li><strong>Render y Neon:</strong> alojan el sitio y la base de datos en servidores ubicados en Estados Unidos.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2 class="mb-2 text-lg font-semibold">Cuánto tiempo los guardamos</h2>
+        <p>Las fotos del asistente se borran a los 7 días. Un registro que no confirmas por correo se borra cuando vence el enlace. La ficha clínica se conserva por el plazo que exige la normativa sanitaria; al darte de baja la cuenta se desactiva, pero la ficha no se borra mientras corra ese plazo.</p>
+      </section>
+
+      <section>
+        <h2 class="mb-2 text-lg font-semibold">Tus derechos</h2>
+        <p>Puedes pedir acceso a tus datos, corregirlos, oponerte a su uso o pedir que se eliminen cuando la ley lo permita (Ley N° 19.628 y sus modificaciones). Puedes revocar en cualquier momento la autorización del asistente virtual desde tu cuenta. Para ejercer estos derechos, comunícate con la consulta.</p>
+      </section>
+    </div>
+  </main>
+</div>
+{% endblock %}

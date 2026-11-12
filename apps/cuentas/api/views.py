@@ -6,7 +6,6 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.auditoria.services import ip_de
 from apps.cuentas import services
 from apps.cuentas.throttling import LimitePorIp
 
@@ -47,16 +46,26 @@ class RegistroPacienteView(APIView):
         serializer = RegistroPacienteSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         try:
-            paciente = services.registrar_paciente(**serializer.validated_data, ip=ip_de(request))
+            services.solicitar_registro(
+                **serializer.validated_data, sitio=services.sitio_de(request)
+            )
         except DjangoValidationError as exc:
             raise a_error_drf(exc) from exc
-        return Response(UsuarioSerializer(paciente.usuario).data, status=status.HTTP_201_CREATED)
+        # La cuenta se crea al abrir el enlace del correo. La respuesta es siempre la misma:
+        # no revela si el correo o el RUT ya estaban registrados.
+        return Response(
+            {"detail": "Te enviamos un correo para confirmar la cuenta."},
+            status=status.HTTP_202_ACCEPTED,
+        )
 
 
 @method_decorator(csrf_protect, name="dispatch")
 class LoginView(APIView):
     authentication_classes = []
     permission_classes = [AllowAny]
+    # Por IP, además del freno por cuenta: frena probar muchas cuentas desde un mismo lugar.
+    throttle_classes = [LimitePorIp]
+    throttle_scope = "login"
 
     def post(self, request):
         serializer = LoginSerializer(data=request.data)

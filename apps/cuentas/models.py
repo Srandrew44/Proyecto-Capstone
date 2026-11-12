@@ -226,3 +226,31 @@ class Certificacion(models.Model):
 
     def es_de(self, usuario) -> bool:
         return usuario.is_authenticated and self.profesional_id == usuario.pk
+
+
+class RegistroPendiente(models.Model):
+    """Registro de paciente que espera la confirmación del correo.
+
+    La cuenta (Usuario + Paciente) se crea recién cuando la persona abre el enlace que le
+    llega por correo. Así nadie ocupa el correo o el RUT de otra persona, y el formulario
+    responde siempre lo mismo sin revelar si alguien ya es paciente. Se guarda el hash de la
+    contraseña (nunca la contraseña) y el del token (el token solo viaja en el correo). Vence
+    en REGISTRO_VIGENCIA_HORAS y se borra al confirmarse o al vencer.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    email = models.EmailField("correo")
+    datos = models.JSONField(help_text="Datos del formulario, sin la contraseña.")
+    password_hash = models.CharField(max_length=128)
+    token_hash = models.CharField(max_length=64, unique=True)
+    siguiente = models.CharField(max_length=500, blank=True)
+    creado_en = models.DateTimeField(default=timezone.now)
+    vence_en = models.DateTimeField()
+
+    class Meta:
+        verbose_name = "registro pendiente"
+        verbose_name_plural = "registros pendientes"
+        indexes = [models.Index(fields=["vence_en"])]
+
+    def __str__(self):
+        return f"{self.email} (vence {self.vence_en:%d/%m %H:%M})"

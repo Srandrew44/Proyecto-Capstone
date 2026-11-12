@@ -1,0 +1,10 @@
+{% extends "web/cuentas/marco.html" %}
+{% block titulo %}Confirma tu cuenta{% endblock %}
+{% block contenido_cuenta %}
+      <h1 class="titulo-display mb-3">Confirma tu cuenta</h1>
+      <p class="mb-6 text-texto-secundario">{% if nombre %}{{ nombre }}, ya{% else %}Ya{% endif %} casi está: activa la cuenta de paciente para <strong>{{ email }}</strong>.</p>
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary btn-block py-3.5 text-base">Activar mi cuenta</button>
+      </form>
+{% endblock %}

@@ -42,6 +42,9 @@ def datos_consulta() -> dict:
         "direccion": settings.CONSULTA_DIRECCION,
         "comuna": settings.CONSULTA_COMUNA,
         "indicaciones": settings.CONSULTA_INDICACIONES,
+        "telefono": settings.CONSULTA_TELEFONO,
+        "correo": settings.CONSULTA_CORREO,
+        "horario": settings.CONSULTA_HORARIO,
     }
 
 

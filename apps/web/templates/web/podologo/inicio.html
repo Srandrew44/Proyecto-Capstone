@@ -12,11 +12,11 @@
     <div class="stat-card"><div class="stat-label">Ocupación del mes</div><div class="stat-value text-[1.375rem]" data-kpi="ocupacion">{{ informe.ocupacion.porcentaje|porcentaje }}</div><div class="stat-nota">Horas reservadas / disponibles</div></div>
   </div>
 
-  <h3 class="mb-4">Accesos rápidos</h3>
+  <h2 class="mb-4 text-lg">Accesos rápidos</h2>
   <div class="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
     {% url 'web:podologo-agenda' as u1 %}{% url 'web:podologo-pacientes' as u2 %}{% url 'web:podologo-horario' as u3 %}{% url 'web:informes' as u4 %}{% url 'web:podologo-tratamientos' as u5 %}
     {% include "web/parciales/acceso.html" with url=u1 icono="ficha" texto="Agenda del día" %}
-    {% include "web/parciales/acceso.html" with url=u2 icono="lista" texto="Fichas clínicas" %}
+    {% include "web/parciales/acceso.html" with url=u2 icono="lista" texto="Pacientes y fichas" %}
     {% include "web/parciales/acceso.html" with url=u3 icono="calendario" texto="Horario y bloqueos" %}
     {% include "web/parciales/acceso.html" with url=u4 icono="grafico" texto="Informes" %}
     {% include "web/parciales/acceso.html" with url=u5 icono="pie" texto="Tratamientos" %}
@@ -24,7 +24,7 @@
 
   <div class="grid gap-5 lg:grid-cols-2">
     <div class="card">
-      <div class="card-header"><h3>Citas de hoy</h3><a href="{% url 'web:podologo-agenda' %}" class="btn btn-ghost btn-sm">Ver agenda</a></div>
+      <div class="card-header"><h2>Citas de hoy</h2><a href="{% url 'web:podologo-agenda' %}" class="btn btn-ghost btn-sm">Ver agenda</a></div>
       <div id="citas-hoy" class="divide-y divide-borde">
         {% for c in citas_hoy %}
           <div class="flex items-center gap-4 py-3">
@@ -42,7 +42,7 @@
       </div>
     </div>
     <div class="card">
-      <div class="card-header"><h3>Resumen del mes</h3><a href="{% url 'web:informes' %}" class="btn btn-ghost btn-sm">Ver informe</a></div>
+      <div class="card-header"><h2>Resumen del mes</h2><a href="{% url 'web:informes' %}" class="btn btn-ghost btn-sm">Ver informe</a></div>
       <div id="resumen-mes">
         <ul class="detail-list mb-5">
           <li><span class="detail-label">Citas realizadas</span><span class="detail-value">{{ informe.citas.por_estado.realizada }}</span></li>

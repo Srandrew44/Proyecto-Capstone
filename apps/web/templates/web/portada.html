@@ -1,9 +1,10 @@
 {% extends "web/esqueleto.html" %}
 {% load mypodo %}
 {% block titulo %}{{ consulta.nombre }}{% endblock %}
+{% block descripcion %}{{ consulta.nombre }}: reserva tu hora de podología en línea las 24 horas, conoce a nuestros podólogos y sus tratamientos, y revisa tu ficha clínica cuando quieras.{% endblock %}
 {% block cuerpo %}
   {# Franja superior con los datos de contacto #}
-  <div class="bg-primario-oscuro text-[0.8125rem] text-white/80">
+  <div class="zona-oscura bg-primario-oscuro text-[0.8125rem] text-white/80">
     <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-2">
       <div class="flex flex-wrap items-center gap-x-5 gap-y-1">
         {% if consulta.direccion %}<span class="inline-flex items-center gap-1.5">{% include "web/parciales/icono.html" with nombre="ubicacion" clase="h-4 w-4 text-acento-vivo" %}{{ consulta.direccion }}{% if consulta.comuna %}, {{ consulta.comuna }}{% endif %}</span>{% endif %}
@@ -14,29 +15,36 @@
   </div>
 
   {# Navegación #}
-  <nav class="sticky top-0 z-30 border-b border-borde bg-white/95 backdrop-blur">
-    <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5">
-      <a href="{% url 'web:portada' %}" class="no-underline" aria-label="MyPodo, inicio">{% include "web/parciales/logo.html" %}</a>
-      <div class="hidden items-center gap-1 font-titulo text-sm font-medium md:flex">
-        <a href="#servicios" class="rounded-full px-3.5 py-1.5 text-texto no-underline hover:bg-primario-claro hover:text-primario">Servicios</a>
-        <a href="#como-funciona" class="rounded-full px-3.5 py-1.5 text-texto no-underline hover:bg-primario-claro hover:text-primario">Cómo funciona</a>
-        <a href="#equipo" class="rounded-full px-3.5 py-1.5 text-texto no-underline hover:bg-primario-claro hover:text-primario">Equipo</a>
-        <a href="#contacto" class="rounded-full px-3.5 py-1.5 text-texto no-underline hover:bg-primario-claro hover:text-primario">Contacto</a>
-        <a href="{% url 'web:asistente' %}" class="rounded-full px-3.5 py-1.5 text-texto no-underline hover:bg-primario-claro hover:text-primario">Asistente virtual</a>
+  <nav class="sticky top-0 z-30 border-b border-borde bg-white/95 backdrop-blur" aria-label="Principal">
+    <div class="relative mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5">
+      <a href="{% url 'web:portada' %}" class="shrink-0 no-underline" aria-label="MyPodo, inicio">{% include "web/parciales/logo.html" %}</a>
+      {# En el celular estos enlaces van en un panel que abre el botón "Menú" (sitio.js). #}
+      <div id="menu-portada" class="menu-portada font-titulo text-sm font-medium">
+        <a href="#servicios" class="rounded-full px-3.5 py-2.5 text-texto no-underline hover:bg-primario-claro hover:text-primario md:py-1.5">Servicios</a>
+        <a href="#como-funciona" class="rounded-full px-3.5 py-2.5 text-texto no-underline hover:bg-primario-claro hover:text-primario md:py-1.5">Cómo funciona</a>
+        {% if profesionales %}<a href="#equipo" class="rounded-full px-3.5 py-2.5 text-texto no-underline hover:bg-primario-claro hover:text-primario md:py-1.5">Equipo</a>{% endif %}
+        <a href="#contacto" class="rounded-full px-3.5 py-2.5 text-texto no-underline hover:bg-primario-claro hover:text-primario md:py-1.5">Contacto</a>
+        <a href="{% url 'web:asistente' %}" class="rounded-full px-3.5 py-2.5 text-texto no-underline hover:bg-primario-claro hover:text-primario md:py-1.5">Asistente virtual</a>
+        {% if not user.is_authenticated %}<a href="{% url 'web:entrar' %}" class="rounded-full px-3.5 py-2.5 text-texto no-underline hover:bg-primario-claro hover:text-primario sm:hidden">Iniciar sesión</a>{% endif %}
       </div>
-      <div class="flex gap-2">
+      <div class="flex shrink-0 items-center gap-2">
         {% if user.is_authenticated %}
-          <a href="{% url 'web:mi-panel' %}" class="btn btn-primary btn-sm">Ir a mi panel</a>
+          <a href="{% url 'web:mi-panel' %}" class="btn btn-primary btn-sm whitespace-nowrap">Ir a mi panel</a>
         {% else %}
-          <a href="{% url 'web:entrar' %}" class="btn btn-ghost btn-sm">Iniciar sesión</a>
-          <a href="{% url 'web:entrar' %}?modo=registro" class="btn btn-primary btn-sm">Crear cuenta</a>
+          <a href="{% url 'web:entrar' %}" class="btn btn-ghost btn-sm hidden whitespace-nowrap sm:inline-flex">Iniciar sesión</a>
+          <a href="{% url 'web:entrar' %}?modo=registro" class="btn btn-primary btn-sm whitespace-nowrap">Crear cuenta</a>
         {% endif %}
+        <button type="button" class="btn btn-ghost h-11 w-11 shrink-0 p-0 md:hidden" data-desplegar aria-controls="menu-portada" aria-expanded="false">
+          {% include "web/parciales/icono.html" with nombre="menu" clase="h-6 w-6" %}<span class="sr-only">Menú</span>
+        </button>
       </div>
     </div>
   </nav>
 
+  <main id="contenido" tabindex="-1">
+
   {# Portada principal #}
-  <section class="relative overflow-hidden bg-gradient-to-br from-primario-oscuro via-primario to-primario-violeta text-white">
+  <section class="zona-oscura relative overflow-hidden bg-gradient-to-br from-primario-oscuro via-primario to-primario-violeta text-white">
     <div class="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-white/5" aria-hidden="true"></div>
     <div class="pointer-events-none absolute -bottom-32 left-1/3 h-80 w-80 rounded-full bg-acento-vivo/10" aria-hidden="true"></div>
     <div class="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pb-28 pt-14 lg:grid-cols-[1.1fr_0.9fr] lg:pb-36 lg:pt-20">
@@ -78,7 +86,8 @@
   </section>
 
   {# Tarjetas que montan sobre la portada #}
-  <section class="relative z-10 mx-auto -mt-20 max-w-6xl px-4">
+  <section class="relative z-10 mx-auto -mt-20 max-w-6xl px-4" aria-labelledby="titulo-caracteristicas">
+    <h2 class="sr-only" id="titulo-caracteristicas">Lo que te ofrece MyPodo</h2>
     <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
       {% for icono, titulo, texto in caracteristicas %}
         <div class="group rounded-lg border-b-4 border-transparent bg-white p-6 shadow-lg transition hover:-translate-y-1 hover:border-acento-vivo">
@@ -205,7 +214,7 @@
 
   {# Llamado a reservar #}
   <section class="mx-auto max-w-6xl px-4 py-16">
-    <div class="flex flex-col items-start justify-between gap-6 overflow-hidden rounded-xl bg-gradient-to-r from-primario to-primario-violeta p-8 text-white shadow-lg sm:p-10 md:flex-row md:items-center">
+    <div class="zona-oscura flex flex-col items-start justify-between gap-6 overflow-hidden rounded-xl bg-gradient-to-r from-primario to-primario-violeta p-8 text-white shadow-lg sm:p-10 md:flex-row md:items-center">
       <div class="flex items-center gap-5">
         <span class="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-acento text-white">{% include "web/parciales/icono.html" with nombre="calendario" clase="h-8 w-8" %}</span>
         <div>
@@ -217,26 +226,34 @@
     </div>
   </section>
 
+  </main>
+
   {# Pie de página #}
-  <footer id="contacto" class="bg-primario-oscuro text-white/75">
+  <footer id="contacto" class="zona-oscura bg-primario-oscuro text-white/75">
     <div class="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:grid-cols-2 lg:grid-cols-4">
       <div class="lg:col-span-2">
         {% include "web/parciales/logo.html" with claro=True %}
         <p class="mt-4 max-w-sm text-sm">Agenda en línea y ficha podológica digital para {{ consulta.nombre }}.</p>
       </div>
       <div>
-        <h3 class="mb-4 text-base font-semibold text-white">Enlaces</h3>
+        <h2 class="mb-4 text-base font-semibold text-white">Enlaces</h2>
         <ul class="space-y-2 text-sm">
           <li><a href="#servicios" class="text-white/75 no-underline hover:text-acento-vivo">Servicios</a></li>
-          <li><a href="#equipo" class="text-white/75 no-underline hover:text-acento-vivo">Equipo</a></li>
+          <li><a href="#como-funciona" class="text-white/75 no-underline hover:text-acento-vivo">Cómo funciona</a></li>
+          {% if profesionales %}<li><a href="#equipo" class="text-white/75 no-underline hover:text-acento-vivo">Equipo</a></li>{% endif %}
           <li><a href="{% url 'web:entrar' %}" class="text-white/75 no-underline hover:text-acento-vivo">Iniciar sesión</a></li>
           <li><a href="{% url 'web:entrar' %}?modo=registro" class="text-white/75 no-underline hover:text-acento-vivo">Crear cuenta</a></li>
+          {# La página de privacidad la agrega otra rama: el enlace aparece en cuanto exista la URL. #}
+          {% url 'web:privacidad' as url_privacidad %}{% if url_privacidad %}<li><a href="{{ url_privacidad }}" class="text-white/75 no-underline hover:text-acento-vivo">Política de privacidad</a></li>{% endif %}
         </ul>
       </div>
       <div>
-        <h3 class="mb-4 text-base font-semibold text-white">Contacto</h3>
+        <h2 class="mb-4 text-base font-semibold text-white">Contacto</h2>
         <ul class="space-y-3 text-sm">
           <li class="flex gap-2">{% include "web/parciales/icono.html" with nombre="ubicacion" clase="h-5 w-5 shrink-0 text-acento-vivo" %}<span>{{ consulta.nombre }}{% if consulta.direccion %}<br>{{ consulta.direccion }}{% if consulta.comuna %}, {{ consulta.comuna }}{% endif %}{% endif %}</span></li>
+          {% if consulta.telefono %}<li class="flex gap-2">{% include "web/parciales/icono.html" with nombre="telefono" clase="h-5 w-5 shrink-0 text-acento-vivo" %}<a href="tel:{{ consulta.telefono|cut:' ' }}" class="text-white/75 no-underline hover:text-acento-vivo">{{ consulta.telefono }}</a></li>{% endif %}
+          {% if consulta.correo %}<li class="flex gap-2">{% include "web/parciales/icono.html" with nombre="correo" clase="h-5 w-5 shrink-0 text-acento-vivo" %}<a href="mailto:{{ consulta.correo }}" class="break-all text-white/75 no-underline hover:text-acento-vivo">{{ consulta.correo }}</a></li>{% endif %}
+          {% if consulta.horario %}<li class="flex gap-2">{% include "web/parciales/icono.html" with nombre="reloj" clase="h-5 w-5 shrink-0 text-acento-vivo" %}<span>{{ consulta.horario }}</span></li>{% endif %}
           {% if consulta.indicaciones %}<li class="text-white/60">{{ consulta.indicaciones }}</li>{% endif %}
         </ul>
       </div>

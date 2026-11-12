@@ -14,7 +14,7 @@ services:
     branch: main
     buildCommand: pip install -r requirements/base.txt && python manage.py collectstatic --noinput
     # El plan gratis no tiene comando previo al despliegue: se migra al arrancar.
-    # Un solo proceso: el límite de registros vive en su memoria y el plan tiene 512 MB.
+    # Un solo proceso por los 512 MB del plan. Los límites viven en la caché de la base.
     startCommand: python manage.py migrate --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 60
     healthCheckPath: /salud/
     envVars:
@@ -42,3 +42,12 @@ services:
       # y TRANSBANK_API_KEY (los entrega Transbank al podólogo).
       - key: TRANSBANK_AMBIENTE
         value: integracion
+      # Correo por la API de Brevo (Render gratis bloquea el SMTP). El remitente debe estar
+      # verificado en Brevo, p. ej. "MyPodo <citas@dominio.cl>". Ver docs/DESPLIEGUE_RENDER.md.
+      - key: BREVO_API_KEY
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
+      # Token de las tareas periódicas: copiarlo al secreto TAREAS_TOKEN de GitHub.
+      - key: TAREAS_TOKEN
+        generateValue: true

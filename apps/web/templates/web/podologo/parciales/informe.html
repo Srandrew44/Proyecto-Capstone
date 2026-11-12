@@ -2,13 +2,13 @@
 {% with c=informe.citas %}
 <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
   <p class="text-sm text-texto-tenue">{{ alcance }} · Período: {{ informe.desde|date:"j \d\e F \d\e Y" }} al {{ informe.hasta|date:"j \d\e F \d\e Y" }}</p>
-  <a id="descargar-pdf" class="btn btn-accent btn-sm" href="{{ url_pdf }}">⬇ Descargar PDF</a>
+  <a id="descargar-pdf" class="btn btn-primary btn-sm" href="{{ url_pdf }}">{% include "web/parciales/icono.html" with nombre="descargar" clase="h-4 w-4" %}Descargar PDF</a>
 </div>
 {% include "web/parciales/errores.html" %}
 {% for campo, mensajes in errores.items %}{% if campo != 'general' %}<div class="alert alert-warning">{{ mensajes|join:" " }} Se muestra el mes en curso.</div>{% endif %}{% endfor %}
 
-<div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-  <div class="stat-card"><div class="stat-label">Citas del período</div><div class="stat-value text-2xl">{{ c.total }}</div><div class="stat-nota">{{ c.por_estado.realizada }} realizadas</div></div>
+<div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 *:min-w-0">
+  <div class="stat-card"><div class="stat-label">Citas del período</div><div class="stat-value text-2xl">{{ c.total }}</div><div class="stat-nota">{{ c.por_estado.realizada }} realizada{{ c.por_estado.realizada|pluralize }}</div></div>
   <div class="stat-card"><div class="stat-label">Ingresos</div><div class="stat-value text-2xl">{{ informe.ingresos.realizados|pesos }}</div><div class="stat-nota">Citas realizadas</div></div>
   <div class="stat-card"><div class="stat-label">Ocupación de la agenda</div><div class="stat-value text-2xl">{{ informe.ocupacion.porcentaje|porcentaje }}</div><div class="stat-nota">{{ informe.ocupacion.minutos_reservados|horas }} de {{ informe.ocupacion.minutos_disponibles|horas }} horas</div></div>
   <div class="stat-card"><div class="stat-label">Inasistencia</div><div class="stat-value text-2xl">{{ c.tasa_inasistencia|porcentaje }}</div><div class="stat-nota">Sobre citas realizadas + no asistió</div></div>
@@ -17,7 +17,7 @@
 </div>
 
 <div class="card mb-6">
-  <div class="card-header"><h3>Citas realizadas por semana</h3></div>
+  <div class="card-header"><h2>Citas realizadas por semana</h2></div>
   {% include "web/parciales/grafico_semanal.html" %}
   {% if informe.por_semana %}
     <details class="mt-4"><summary class="cursor-pointer text-sm text-primario">Ver como tabla</summary>
@@ -29,13 +29,13 @@
   {% endif %}
 </div>
 
-<div class="mb-6 grid gap-5 lg:grid-cols-2">
-  <div class="card"><div class="card-header"><h3>Citas por estado</h3></div>
-    <table class="tabla"><thead><tr><th>Estado</th><th class="num">Citas</th><th></th></tr></thead>
+<div class="mb-6 grid grid-cols-1 gap-5 lg:grid-cols-2 *:min-w-0">
+  <div class="card"><div class="card-header"><h2>Citas por estado</h2></div>
+    <div class="overflow-x-auto"><table class="tabla"><thead><tr><th>Estado</th><th class="num">Citas</th><th></th></tr></thead>
       <tbody>{% for nombre, n, total in estados %}<tr><td>{{ nombre }}</td><td class="num">{{ n }}</td>
-        <td class="w-2/5"><svg viewBox="0 0 100 8" preserveAspectRatio="none" class="h-2 w-full" aria-hidden="true"><rect width="100" height="8" rx="4" class="fill-fondo"/>{% if total %}<rect width="{% widthratio n total 100 %}" height="8" rx="4" class="fill-primario"/>{% endif %}</svg></td></tr>{% endfor %}</tbody></table>
+        <td class="w-2/5"><svg viewBox="0 0 100 8" preserveAspectRatio="none" class="h-2 w-full" aria-hidden="true"><rect width="100" height="8" rx="4" class="fill-fondo"/>{% if total %}<rect width="{% widthratio n total 100 %}" height="8" rx="4" class="fill-primario"/>{% endif %}</svg></td></tr>{% endfor %}</tbody></table></div>
   </div>
-  <div class="card"><div class="card-header"><h3>Pacientes y atenciones</h3></div>
+  <div class="card"><div class="card-header"><h2>Pacientes y atenciones</h2></div>
     <ul class="detail-list">
       <li><span class="detail-label">Pacientes atendidos</span><span class="detail-value">{{ informe.pacientes.atendidos }}</span></li>
       <li><span class="detail-label">Nuevos</span><span class="detail-value">{{ informe.pacientes.nuevos }}</span></li>
@@ -50,21 +50,21 @@
   </div>
 </div>
 
-<div class="mb-6 grid gap-5 lg:grid-cols-2">
-  <div class="card"><div class="card-header"><h3>Tratamientos</h3></div>
+<div class="mb-6 grid grid-cols-1 gap-5 lg:grid-cols-2 *:min-w-0">
+  <div class="card"><div class="card-header"><h2>Tratamientos</h2></div>
     {% if informe.tratamientos %}
       <div class="overflow-x-auto"><table class="tabla"><thead><tr><th>Tratamiento</th><th class="num">Citas</th><th class="num">Realizadas</th><th class="num">Ingresos</th></tr></thead>
         <tbody>{% for t in informe.tratamientos %}<tr><td>{{ t.tratamiento }}</td><td class="num">{{ t.citas }}</td><td class="num">{{ t.realizadas }}</td><td class="num">{{ t.ingresos|pesos }}</td></tr>{% endfor %}</tbody></table></div>
     {% else %}<div class="estado-vacio">Sin citas en el período.</div>{% endif %}
   </div>
-  <div class="card"><div class="card-header"><h3>Perfil clínico</h3><span class="text-sm text-texto-tenue">{{ informe.perfil_clinico.con_ficha }} pacientes con ficha</span></div>
-    <table class="tabla"><thead><tr><th>Antecedente</th><th class="num">Sí</th><th class="num">No</th><th class="num">Sin registro</th></tr></thead>
-      <tbody>{% for nombre, fila in antecedentes %}<tr><td>{{ nombre }}</td><td class="num">{{ fila.si }}</td><td class="num">{{ fila.no }}</td><td class="num">{{ fila.sin_registro }}</td></tr>{% endfor %}</tbody></table>
+  <div class="card"><div class="card-header"><h2>Perfil clínico</h2><span class="text-sm text-texto-tenue">{{ informe.perfil_clinico.con_ficha }} pacientes con ficha</span></div>
+    <div class="overflow-x-auto"><table class="tabla"><thead><tr><th>Antecedente</th><th class="num">Sí</th><th class="num">No</th><th class="num">Sin registro</th></tr></thead>
+      <tbody>{% for nombre, fila in antecedentes %}<tr><td>{{ nombre }}</td><td class="num">{{ fila.si }}</td><td class="num">{{ fila.no }}</td><td class="num">{{ fila.sin_registro }}</td></tr>{% endfor %}</tbody></table></div>
   </div>
 </div>
 
 {% if informe.por_profesional %}
-  <div class="card mb-6"><div class="card-header"><h3>Por podólogo</h3></div>
+  <div class="card mb-6"><div class="card-header"><h2>Por podólogo</h2></div>
     <div class="overflow-x-auto"><table class="tabla"><thead><tr><th>Podólogo</th><th class="num">Citas</th><th class="num">Inasistencia</th><th class="num">Ingresos</th><th class="num">Ocupación</th></tr></thead>
       <tbody>{% for p in informe.por_profesional %}<tr><td>{{ p.nombre }}</td><td class="num">{{ p.citas.total }}</td><td class="num">{{ p.citas.tasa_inasistencia|porcentaje }}</td><td class="num">{{ p.ingresos.realizados|pesos }}</td><td class="num">{{ p.ocupacion.porcentaje|porcentaje }}</td></tr>{% endfor %}</tbody></table></div>
   </div>

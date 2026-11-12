@@ -1,0 +1,12 @@
+# Propone PRs cuando salen versiones nuevas de las dependencias (incluidas las de seguridad).
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /requirements
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

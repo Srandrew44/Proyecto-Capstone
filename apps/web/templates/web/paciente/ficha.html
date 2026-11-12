@@ -5,15 +5,15 @@
 {% block contenido %}
   <div id="ficha">
   {% if ficha %}
-    <div class="alert alert-info"><span aria-hidden="true">🔒</span><div>
+    <div class="alert alert-info">{% include "web/parciales/icono.html" with nombre="candado" clase="h-5 w-5 shrink-0" %}<div>
       Tu ficha la ven solo los podólogos que te atienden. Cada vez que alguien la abre queda registrado.
     </div></div>
-    <div class="card mb-6"><div class="card-header"><h3>Antecedentes personales</h3></div>{% include "web/ficha/datos_personales.html" %}</div>
-    <div class="card mb-6"><div class="card-header"><h3>Antecedentes mórbidos</h3>
+    <div class="card mb-6"><div class="card-header"><h2>Antecedentes personales</h2></div>{% include "web/ficha/datos_personales.html" %}</div>
+    <div class="card mb-6"><div class="card-header"><h2>Antecedentes mórbidos</h2>
       <span class="text-sm text-texto-tenue">Actualizada el {{ ficha.actualizada_en|date:"j/m/Y" }}</span></div>
       {% include "web/ficha/antecedentes.html" %}
     </div>
-    <div class="card"><div class="card-header"><h3>Atenciones</h3></div>
+    <div class="card"><div class="card-header"><h2>Atenciones</h2></div>
       {% include "web/ficha/historial.html" with es_podologo=False %}
     </div>
   {% else %}

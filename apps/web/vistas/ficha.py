@@ -18,6 +18,8 @@ SI_NO = [
     ("camina_con_ayuda", "Camina con ayuda"),
     ("calzado_adecuado", "Usa calzado adecuado"),
 ]
+# Antecedentes donde "Sí" es buena señal: se pintan al revés que los factores de riesgo.
+SI_NO_FAVORABLES = {"calzado_adecuado"}
 PULSOS = [
     ("pulso_radial", "Pulso radial"),
     ("pulso_pedio_derecho", "Pulso pedio derecho"),
@@ -69,7 +71,10 @@ def antecedentes(ficha: FichaClinica) -> dict:
     """Filas listas para mostrar los antecedentes mórbidos."""
     pulsos = dict(FichaClinica.Pulso.choices)
     return {
-        "si_no": [(etiqueta, getattr(ficha, campo)) for campo, etiqueta in SI_NO],
+        "si_no": [
+            (etiqueta, getattr(ficha, campo), campo in SI_NO_FAVORABLES)
+            for campo, etiqueta in SI_NO
+        ],
         "pulsos": [
             (etiqueta, pulsos.get(getattr(ficha, campo), "Sin registro"))
             for campo, etiqueta in PULSOS

@@ -1,0 +1,10 @@
+{% autoescape off %}Hola, {{ nombre }}:
+
+Pediste restablecer tu contraseña de MyPodo ({{ consulta }}). Crea una nueva desde este enlace:
+
+{{ enlace }}
+
+El enlace sirve una sola vez y vence en {{ minutos }} minutos. Si no lo pediste, ignora este correo: tu contraseña no cambia.
+
+MyPodo
+{% endautoescape %}

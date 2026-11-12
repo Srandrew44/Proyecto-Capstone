@@ -1,18 +1,32 @@
 """Escrituras y casos de uso de cuentas. La lógica de negocio vive aquí, no en las vistas."""
 
+import hashlib
+import secrets
+from datetime import date, timedelta
+
+from django.conf import settings
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
+from django.contrib.auth.hashers import make_password
 from django.contrib.auth.password_validation import validate_password
+from django.contrib.auth.tokens import default_token_generator
+from django.core.cache import cache
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
+from django.urls import reverse
 from django.utils import timezone
+from django.utils.encoding import force_bytes
+from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 
 from apps.auditoria.models import RegistroAuditoria
 from apps.auditoria.services import ip_de, registrar
 
+from . import correos
 from .bloqueo import esta_bloqueado, registrar_fallo
 from .documentos import limpiar_documento, limpiar_foto
-from .models import Certificacion, Paciente, Profesional, Usuario
+from .models import Certificacion, Paciente, Profesional, RegistroPendiente, Usuario
 from .rut import normalizar_rut
+
+BACKEND = "apps.cuentas.backends.ModelBackendConFreno"
 
 
 class AutenticacionFallida(Exception):
@@ -21,6 +35,232 @@ class AutenticacionFallida(Exception):
 
 class DemasiadosIntentos(Exception):
     """El correo o la IP superaron los intentos fallidos permitidos (ver bloqueo.py)."""
+
+
+class RegistroInvalido(Exception):
+    """El enlace para confirmar el registro no sirve: venció, ya se usó o los datos chocan."""
+
+
+def _huella(texto: str) -> str:
+    return hashlib.sha256(texto.encode()).hexdigest()
+
+
+# --- registro con confirmación del correo ---
+#
+# El formulario público nunca dice si un correo o un RUT ya están registrados: siempre
+# responde "revisa tu correo", y lo que corresponda se le explica por correo a quien lo
+# controla. La cuenta se crea al abrir el enlace (RegistroPendiente).
+
+
+def solicitar_registro(
+    *,
+    email,
+    password,
+    nombre,
+    apellido,
+    rut,
+    fecha_nacimiento,
+    direccion,
+    comuna,
+    telefono,
+    actividad,
+    telefono_contacto,
+    sitio: str,
+    siguiente: str = "",
+) -> None:
+    """Valida el formulario y manda el correo que corresponda. `sitio`: https://dominio."""
+    email = email.strip().lower()
+    errores: dict[str, list[str]] = {}
+    rut_normalizado = None
+    try:
+        rut_normalizado = normalizar_rut(rut)
+    except ValidationError as exc:
+        errores["rut"] = exc.messages
+    try:
+        validate_password(password, user=Usuario(email=email, nombre=nombre, apellido=apellido))
+    except ValidationError as exc:
+        errores["password"] = exc.messages
+    if errores:
+        raise ValidationError(errores)
+
+    ahora = timezone.now()
+    RegistroPendiente.objects.filter(vence_en__lte=ahora).delete()
+    enlace_recuperar = sitio + reverse("web:recuperar")
+    if Usuario.objects.filter(email__iexact=email).exists():
+        correos.enviar(
+            email,
+            "Ya tienes una cuenta en MyPodo",
+            "ya_tienes_cuenta",
+            {"enlace_entrar": sitio + reverse("web:entrar"), "enlace_recuperar": enlace_recuperar},
+        )
+        return
+    if Paciente.objects.filter(rut=rut_normalizado).exists():
+        correos.enviar(
+            email,
+            "No pudimos crear tu cuenta en MyPodo",
+            "registro_no_posible",
+            {"enlace_recuperar": enlace_recuperar},
+        )
+        return
+
+    token = secrets.token_urlsafe(32)
+    with transaction.atomic():
+        # Un registro nuevo con el mismo correo reemplaza al anterior (y su enlace).
+        RegistroPendiente.objects.filter(email=email).delete()
+        RegistroPendiente.objects.create(
+            email=email,
+            datos={
+                "nombre": nombre,
+                "apellido": apellido,
+                "rut": rut_normalizado,
+                "fecha_nacimiento": fecha_nacimiento.isoformat(),
+                "direccion": direccion,
+                "comuna": comuna,
+                "telefono": telefono,
+                "actividad": actividad,
+                "telefono_contacto": telefono_contacto,
+            },
+            password_hash=make_password(password),
+            token_hash=_huella(token),
+            siguiente=siguiente,
+            vence_en=ahora + timedelta(hours=settings.REGISTRO_VIGENCIA_HORAS),
+        )
+    correos.enviar(
+        email,
+        "Confirma tu correo para crear tu cuenta en MyPodo",
+        "confirmar_registro",
+        {
+            "nombre": nombre,
+            "enlace": sitio + reverse("web:registro-confirmar", args=[token]),
+            "horas": settings.REGISTRO_VIGENCIA_HORAS,
+        },
+    )
+
+
+def registro_pendiente(token: str) -> RegistroPendiente | None:
+    return RegistroPendiente.objects.filter(
+        token_hash=_huella(token), vence_en__gt=timezone.now()
+    ).first()
+
+
+def confirmar_registro(request, *, token: str) -> tuple[Usuario, str]:
+    """Crea la cuenta del registro pendiente, abre la sesión y devuelve a dónde seguir."""
+    pendiente = registro_pendiente(token)
+    if pendiente is None:
+        raise RegistroInvalido("El enlace no es válido o ya venció. Vuelve a registrarte.")
+    datos = pendiente.datos
+    try:
+        with transaction.atomic():
+            paciente = registrar_paciente(
+                email=pendiente.email,
+                # Provisoria y descartada al tiro: se guarda el hash que eligió la persona.
+                password=secrets.token_urlsafe(24),
+                nombre=datos["nombre"],
+                apellido=datos["apellido"],
+                rut=datos["rut"],
+                fecha_nacimiento=date.fromisoformat(datos["fecha_nacimiento"]),
+                direccion=datos["direccion"],
+                comuna=datos["comuna"],
+                telefono=datos["telefono"],
+                actividad=datos["actividad"],
+                telefono_contacto=datos["telefono_contacto"],
+                ip=ip_de(request),
+            )
+            usuario = paciente.usuario
+            usuario.password = pendiente.password_hash
+            usuario.save(update_fields=["password"])
+    except ValidationError as exc:
+        # Entre el registro y la confirmación alguien más usó el correo o el RUT.
+        pendiente.delete()
+        raise RegistroInvalido(
+            "Ya existe una cuenta con estos datos. Inicia sesión o recupera tu contraseña."
+        ) from exc
+    siguiente = pendiente.siguiente
+    pendiente.delete()
+    abrir_sesion(request, usuario)
+    return usuario, siguiente
+
+
+def abrir_sesion(request, usuario) -> None:
+    """Abre la sesión de un usuario ya verificado por otro medio (enlace del correo)."""
+    login(request, usuario, backend=BACKEND)
+    registrar(
+        accion=RegistroAuditoria.Accion.LOGIN,
+        usuario=usuario,
+        recurso_tipo="usuario",
+        recurso_id=usuario.pk,
+        ip=ip_de(request),
+    )
+
+
+def borrar_registros_vencidos(*, ahora=None) -> int:
+    borrados, _ = RegistroPendiente.objects.filter(vence_en__lte=ahora or timezone.now()).delete()
+    return borrados
+
+
+# --- recuperar la contraseña por correo ---
+
+
+def solicitar_recuperacion(*, email: str, sitio: str) -> None:
+    """Manda el enlace si hay una cuenta activa con ese correo. Responde igual si no la hay."""
+    email = (email or "").strip().lower()
+    usuario = Usuario.objects.filter(email__iexact=email, is_active=True).first()
+    if usuario is None:
+        return
+    # Un correo cada 5 minutos por cuenta: frena usar el formulario para llenarle la bandeja.
+    if not cache.add(f"recuperar:{_huella(email)}", 1, timeout=300):
+        return
+    uid = urlsafe_base64_encode(force_bytes(usuario.pk))
+    token = default_token_generator.make_token(usuario)
+    correos.enviar(
+        usuario.email,
+        "Restablece tu contraseña de MyPodo",
+        "recuperar_clave",
+        {
+            "nombre": usuario.nombre,
+            "enlace": sitio + reverse("web:recuperar-confirmar", args=[uid, token]),
+            "minutos": settings.PASSWORD_RESET_TIMEOUT // 60,
+        },
+    )
+
+
+def usuario_para_recuperar(uidb64: str, token: str) -> Usuario | None:
+    """El usuario del enlace, si el enlace sigue sirviendo (vence y es de un solo uso)."""
+    try:
+        pk = urlsafe_base64_decode(uidb64).decode()
+        usuario = Usuario.objects.get(pk=pk, is_active=True)
+    except (ValueError, TypeError, OverflowError, ValidationError, Usuario.DoesNotExist):
+        return None
+    return usuario if default_token_generator.check_token(usuario, token) else None
+
+
+def restablecer_clave(*, usuario, nueva: str, sitio: str, ip=None) -> None:
+    """Pone la contraseña nueva. Al cambiar el hash, se cierran todas las sesiones abiertas
+    y el enlace deja de servir."""
+    try:
+        validate_password(nueva, usuario)
+    except ValidationError as exc:
+        raise ValidationError({"nueva": exc.messages}) from exc
+    with transaction.atomic():
+        usuario.set_password(nueva)
+        usuario.save(update_fields=["password"])
+        registrar(
+            accion=RegistroAuditoria.Accion.RESTABLECER_CLAVE,
+            usuario=usuario,
+            recurso_tipo="usuario",
+            recurso_id=usuario.pk,
+            ip=ip,
+        )
+    avisar_clave_cambiada(usuario, sitio=sitio)
+
+
+def avisar_clave_cambiada(usuario, *, sitio: str) -> None:
+    correos.enviar(
+        usuario.email,
+        "Tu contraseña de MyPodo cambió",
+        "clave_cambiada",
+        {"nombre": usuario.nombre, "enlace_recuperar": sitio + reverse("web:recuperar")},
+    )
 
 
 def registrar_paciente(
@@ -237,6 +477,12 @@ def cambiar_clave(request, *, actual: str, nueva: str) -> None:
             ip=ip_de(request),
         )
     update_session_auth_hash(request, usuario)
+    avisar_clave_cambiada(usuario, sitio=sitio_de(request))
+
+
+def sitio_de(request) -> str:
+    """https://dominio del sitio, para armar los enlaces que van por correo."""
+    return request.build_absolute_uri("/").rstrip("/")
 
 
 # --- perfil profesional: foto, tratamientos y certificaciones ---

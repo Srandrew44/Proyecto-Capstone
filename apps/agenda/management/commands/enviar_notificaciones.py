@@ -1,10 +1,13 @@
 import logging
 import time
 
+from django.contrib.sessions.models import Session
 from django.core.management.base import BaseCommand
+from django.utils import timezone
 
 from apps.agenda.notificaciones import enviar_pendientes
 from apps.chatbot.services import borrar_fotos_vencidas
+from apps.cuentas.services import borrar_registros_vencidos
 from apps.pagos.services import reintentar_reembolsos, vencer_pendientes, verificar_pagos
 
 logger = logging.getLogger(__name__)
@@ -14,7 +17,8 @@ class Command(BaseCommand):
     help = (
         "Envía los correos pendientes cuya hora llegó, libera las horas cuyo pago venció, "
         "verifica con Transbank los pagos sin respuesta clara, reintenta los reembolsos "
-        "fallidos y borra las fotos vencidas del asistente. Con --continuo se repite sin parar."
+        "fallidos, borra las fotos vencidas del asistente, los registros sin confirmar y las "
+        "sesiones vencidas. Con --continuo se repite sin parar."
     )
 
     def add_arguments(self, parser):
@@ -31,6 +35,7 @@ class Command(BaseCommand):
             # va aparte: si una falla, las demás (y el envío de correos) siguen.
             self._tarea("pagos", self._pagos, continuo)
             self._tarea("fotos", self._fotos, continuo)
+            self._tarea("limpieza", self._limpieza, continuo)
             self._tarea("correos", self._correos, continuo)
             if not continuo:
                 return
@@ -62,6 +67,14 @@ class Command(BaseCommand):
         fotos = borrar_fotos_vencidas()
         if fotos:
             self.stdout.write(f"Fotos del asistente borradas por plazo: {fotos}")
+
+    def _limpieza(self, continuo):
+        registros = borrar_registros_vencidos()
+        sesiones, _ = Session.objects.filter(expire_date__lt=timezone.now()).delete()
+        if registros or sesiones:
+            self.stdout.write(
+                f"Registros sin confirmar borrados: {registros}, sesiones vencidas: {sesiones}"
+            )
 
     def _correos(self, continuo):
         resumen = enviar_pendientes()

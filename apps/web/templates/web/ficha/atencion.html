@@ -1,10 +1,10 @@
 {% load mypodo %}{# Una atención del historial. Recibe `a` (vistas/ficha.py) y `es_podologo`. #}
-<article class="atencion border-b border-borde py-5 last:border-0 {% if not a.vigente %}opacity-60{% endif %}" id="atencion-{{ a.pk }}">
+<article class="atencion border-b border-borde py-5 last:border-0 {% if not a.vigente %}-mx-3 rounded-md bg-fondo px-3{% endif %}" id="atencion-{{ a.pk }}">
   <div class="mb-3 flex flex-wrap items-start justify-between gap-3">
     <div>
-      <h4 class="font-semibold">Atención podológica N° {{ a.numero }}
+      <h3 class="text-base font-semibold">Atención podológica N° {{ a.numero }}
         {% if not a.vigente %}<span class="badge badge-neutral">Reemplazada</span>{% endif %}
-        {% if a.corrige_id %}<span class="badge badge-info">Corrección</span>{% endif %}</h4>
+        {% if a.corrige_id %}<span class="badge badge-info">Corrección</span>{% endif %}</h3>
       <p class="text-sm text-texto-tenue">{{ a.fecha|date:"l j \d\e F \d\e Y" }}, {{ a.fecha|date:"H:i" }}{% if a.termino %} – {{ a.termino|date:"H:i" }}{% endif %} · {{ a.profesional.usuario.nombre }} {{ a.profesional.usuario.apellido }}</p>
     </div>
     {% if es_podologo and a.vigente and a.profesional_id == user.pk %}
@@ -27,10 +27,10 @@
       <div class="mt-2">{% dibujo_pies a.lista_marcas %}</div>
     </details>
   {% endif %}
-  {% if a.proxima_revision %}<p class="mt-3 text-sm">📅 Próxima revisión sugerida: <strong>{{ a.proxima_revision|date:"j \d\e F \d\e Y" }}</strong></p>{% endif %}
+  {% if a.proxima_revision %}<p class="mt-3 flex items-center gap-1.5 text-sm">{% include "web/parciales/icono.html" with nombre="calendario" clase="h-4 w-4 shrink-0 text-acento" %}<span>Próxima revisión sugerida: <strong>{{ a.proxima_revision|date:"j \d\e F \d\e Y" }}</strong></span></p>{% endif %}
   {% for d in a.derivaciones.all %}
     <div class="derivacion-item mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md bg-fondo px-4 py-2.5 text-sm">
-      <span>📄 Derivación a <strong>{{ d.especialidad_nombre }}</strong> · {{ d.emitida_en|date:"j/m/Y" }}</span>
+      <span class="inline-flex items-center gap-1.5">{% include "web/parciales/icono.html" with nombre="ficha" clase="h-4 w-4 shrink-0 text-primario" %}<span>Derivación a <strong>{{ d.especialidad_nombre }}</strong> · {{ d.emitida_en|date:"j/m/Y" }}</span></span>
       <a class="btn btn-secondary btn-sm" href="/api/derivaciones/{{ d.pk }}/pdf/">Descargar PDF</a>
     </div>
   {% endfor %}

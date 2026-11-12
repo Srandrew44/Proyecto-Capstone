@@ -3,6 +3,7 @@
 {# Perfil público del podólogo: solo datos profesionales y lo que el administrador verificó.
    Nunca RUT, teléfono, correo ni los documentos de respaldo. #}
 {% block titulo %}{{ profesional.usuario.nombre }} {{ profesional.usuario.apellido }}{% endblock %}
+{% block descripcion %}{{ profesional.usuario.nombre }} {{ profesional.usuario.apellido }}{% if profesional.especialidad %}, {{ profesional.especialidad }}{% endif %}: formación, certificaciones verificadas y tratamientos que realiza en {{ consulta.nombre }}. Reserva tu hora en línea con MyPodo.{% endblock %}
 {% block encabezado %}Perfil profesional{% endblock %}
 {% block bajada %}Conoce la formación de tu podólogo antes de reservar{% endblock %}
 {% block acciones %}
@@ -27,7 +28,7 @@
 
     <div class="grid gap-5 lg:col-span-2">
       <div class="card">
-        <div class="card-header"><h3>Formación</h3></div>
+        <div class="card-header"><h2>Formación</h2></div>
         {% if profesional.titulo %}
           <ul class="detail-list">
             <li><span class="detail-label">Título</span><span class="detail-value">{{ profesional.titulo }}</span></li>
@@ -42,13 +43,13 @@
       </div>
 
       <div class="card">
-        <div class="card-header"><h3>Certificaciones y cursos</h3></div>
+        <div class="card-header"><h2>Certificaciones y cursos</h2></div>
         {% if certificaciones %}
           <ul class="grid gap-3">
             {% for c in certificaciones %}
               <li class="flex items-start justify-between gap-3 rounded-md border border-borde px-4 py-3">
                 <div><strong class="text-primario-oscuro">{{ c.nombre }}</strong><p class="text-sm text-texto-secundario">{{ c.institucion }} · {{ c.anio }}</p></div>
-                <span class="badge badge-success shrink-0">✓ Verificada por la consulta</span>
+                <span class="badge badge-success shrink-0 gap-1">{% include "web/parciales/icono.html" with nombre="check" clase="h-3.5 w-3.5" %}Verificada por la consulta</span>
               </li>
             {% endfor %}
           </ul>
@@ -58,7 +59,7 @@
       </div>
 
       <div class="card">
-        <div class="card-header"><h3>Tratamientos que realiza</h3></div>
+        <div class="card-header"><h2>Tratamientos que realiza</h2></div>
         {% if tratamientos %}
           <ul class="flex flex-wrap gap-2">
             {% for t in tratamientos %}<li class="badge badge-info">{{ t.nombre }} · {{ t.precio|pesos }}</li>{% endfor %}

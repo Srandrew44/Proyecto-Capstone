@@ -1,0 +1,9 @@
+{% autoescape off %}Hola, {{ nombre }}:
+
+La contraseña de tu cuenta de MyPodo ({{ consulta }}) acaba de cambiar y se cerraron las sesiones abiertas en otros equipos.
+
+Si no fuiste tú, recupera tu cuenta de inmediato: {{ enlace_recuperar }}
+y avisa a la consulta.
+
+MyPodo
+{% endautoescape %}

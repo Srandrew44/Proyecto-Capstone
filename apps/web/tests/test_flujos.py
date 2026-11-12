@@ -1,9 +1,11 @@
 """Flujos del sitio (Django + htmx): las mismas reglas que la API, ahora desde las páginas."""
 
 import json
+import re
 from datetime import timedelta
 
 import pytest
+from django.core import mail
 from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
@@ -72,10 +74,10 @@ def test_entrar_vuelve_a_la_pagina_pedida_pero_nunca_a_otro_sitio():
     assert externa.url == reverse("web:paciente-inicio")
 
 
-def test_el_registro_crea_la_cuenta_y_lleva_al_consentimiento():
-    datos = {
+def _datos_registro(email):
+    return {
         "accion": "registro",
-        "email": "nueva@example.com",
+        "email": email,
         "password": "Zorro-Azul-4471-xk",
         "nombre": "Nueva",
         "apellido": "Paciente",
@@ -87,11 +89,68 @@ def test_el_registro_crea_la_cuenta_y_lleva_al_consentimiento():
         "actividad": "Profesora",
         "telefono_contacto": "+56987654321",
     }
+
+
+def _confirmar_por_correo(cliente):
+    """Abre el enlace del último correo y aprieta "Activar mi cuenta"."""
+    enlace = re.search(r"https?://testserver(/registro/confirmar/[^/\s]+/)", mail.outbox[-1].body)
+    return cliente.post(enlace.group(1))
+
+
+def test_el_registro_pide_confirmar_el_correo_y_luego_lleva_al_consentimiento():
     cliente = Client()
-    respuesta = cliente.post(reverse("web:entrar"), datos)
-    assert respuesta.status_code == 302
-    assert respuesta.url.startswith("/paciente/consentimiento/")
+    respuesta = cliente.post(reverse("web:entrar"), _datos_registro("nueva@example.com"))
+    assert respuesta.status_code == 200
+    assert "Revisa tu correo" in respuesta.content.decode()
+    assert cliente.get(reverse("web:paciente-inicio")).status_code == 302  # aún sin cuenta
+    confirmada = _confirmar_por_correo(cliente)
+    assert confirmada.url == "/paciente/consentimiento/?nuevo=1"
     assert cliente.get(reverse("web:paciente-inicio")).status_code == 200
+
+
+def test_el_registro_responde_igual_si_el_correo_ya_tiene_cuenta():
+    PacienteFactory(usuario__email="nueva@example.com")
+    respuesta = Client().post(reverse("web:entrar"), _datos_registro("nueva@example.com"))
+    assert respuesta.status_code == 200
+    assert "Revisa tu correo" in respuesta.content.decode()
+    assert "Ya existe" not in respuesta.content.decode()
+
+
+def test_la_pestana_de_registro_conserva_la_pagina_pedida():
+    """Desde "Reservar con…" un visitante sin cuenta pasa a "Crear cuenta" sin perder el destino."""
+    destino = "/paciente/reservar/?profesional=123"
+    contenido = Client().get(reverse("web:entrar"), {"next": destino}).content.decode()
+    assert "?modo=registro&amp;next=/paciente/reservar/%3Fprofesional%3D123" in contenido
+    registro = Client().get(reverse("web:entrar"), {"modo": "registro", "next": destino})
+    assert f'name="next" value="{destino}"' in registro.content.decode()
+
+
+def test_el_registro_y_el_consentimiento_vuelven_a_la_reserva_pedida():
+    destino = "/paciente/reservar/?profesional=123"
+    cliente = Client()
+    cliente.post(reverse("web:entrar"), {**_datos_registro("a@example.com"), "next": destino})
+    respuesta = _confirmar_por_correo(cliente)
+    assert respuesta.url == (
+        "/paciente/consentimiento/?nuevo=1&next=%2Fpaciente%2Freservar%2F%3Fprofesional%3D123"
+    )
+    pagina = cliente.get(respuesta.url).content.decode()
+    assert f'name="next" value="{destino}"' in pagina
+    aceptado = cliente.post(
+        reverse("web:paciente-consentimiento"), {"leido": "si", "next": destino}
+    )
+    assert aceptado.url == destino
+
+
+def test_el_registro_y_el_consentimiento_nunca_llevan_a_otro_sitio():
+    externo = "https://otro.example.com/"
+    cliente = Client()
+    cliente.post(reverse("web:entrar"), {**_datos_registro("b@example.com"), "next": externo})
+    respuesta = _confirmar_por_correo(cliente)
+    assert respuesta.url == "/paciente/consentimiento/?nuevo=1"
+    aceptado = cliente.post(
+        reverse("web:paciente-consentimiento"), {"leido": "si", "next": externo}
+    )
+    assert aceptado.url == reverse("web:paciente-consentimiento")
 
 
 def test_el_registro_muestra_los_errores_junto_a_cada_campo():
