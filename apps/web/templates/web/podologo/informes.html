@@ -4,7 +4,8 @@
 {% block bajada %}{% if es_admin %}Toda la consulta o un podólogo{% else %}Tus cifras del período{% endif %}{% endblock %}
 {% block contenido %}
   {% url 'web:informes' as url %}
-  <form class="card mb-6" id="filtros" hx-get="{{ url }}" hx-target="#informe" hx-trigger="change" hx-push-url="true" novalidate>
+  {# Con JS se actualiza al cambiar un filtro; sin JS, el botón Aplicar envía el formulario. #}
+  <form class="card mb-6" id="filtros" action="{{ url }}" method="get" hx-get="{{ url }}" hx-target="#informe" hx-trigger="change, submit" hx-push-url="true" novalidate>
     <div class="flex flex-wrap items-end gap-4">
       <div><label class="form-label" for="desde">Desde</label><input type="date" id="desde" name="desde" class="form-input" value="{{ desde|date:'Y-m-d' }}"></div>
       <div><label class="form-label" for="hasta">Hasta</label><input type="date" id="hasta" name="hasta" class="form-input" value="{{ hasta|date:'Y-m-d' }}"></div>
@@ -15,6 +16,7 @@
             {% for p in lista_profesionales %}<option value="{{ p.pk }}" {% if profesional_elegido == p.pk|stringformat:'s' %}selected{% endif %}>{{ p.usuario.nombre }} {{ p.usuario.apellido }}</option>{% endfor %}
           </select></div>
       {% endif %}
+      <div><button type="submit" class="btn btn-secondary">Aplicar</button></div>
       <div class="flex flex-wrap gap-2">
         {% for nombre, inicio, fin in rangos %}
           <a href="{{ url }}?desde={{ inicio|date:'Y-m-d' }}&hasta={{ fin|date:'Y-m-d' }}" data-rango="{% cycle 'mes' 'anterior' '30' %}"

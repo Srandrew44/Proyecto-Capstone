@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="{% block descripcion %}MyPodo: reserva tu hora de podología en línea, revisa tu ficha clínica y recibe recordatorios por correo antes de cada cita.{% endblock %}">
   {# Sin caché de historial: htmx guardaría copias de las páginas (con datos clínicos) en el navegador. #}
   <meta name="htmx-config" content='{"allowEval": false, "includeIndicatorStyles": false, "historyCacheSize": 0, "refreshOnHistoryMiss": true}'>
   <title>{% block titulo %}MyPodo{% endblock %} — MyPodo</title>
@@ -10,7 +11,10 @@
   <link rel="stylesheet" href="{% estatico 'web/css/app.css' %}">
 </head>
 <body class="min-h-screen rol-{{ user.rol|default:'visita' }}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <a href="#contenido" class="saltar-contenido">Saltar al contenido</a>
   {% block cuerpo %}{% endblock %}
+  {# Región de avisos: existe desde que carga la página para que los lectores de pantalla la anuncien. #}
+  <div data-avisos role="status" aria-live="polite" class="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex flex-col items-end gap-2 sm:left-auto sm:max-w-sm"></div>
   {% for mensaje in messages %}<div hidden data-mensaje="{{ mensaje }}" data-tipo="{{ mensaje.tags|default:'info' }}"></div>{% endfor %}
   <script src="{% estatico 'web/vendor/htmx.min.js' %}"></script>
   <script src="{% estatico 'web/js/sitio.js' %}"></script>

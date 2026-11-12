@@ -1,0 +1,9 @@
+{% autoescape off %}Hola:
+
+No pudimos crear tu cuenta en MyPodo ({{ consulta }}) con los datos que ingresaste: ya hay un paciente registrado con ese RUT.
+
+Si ya eres paciente, entra con tu correo de siempre o recupera tu contraseña: {{ enlace_recuperar }}
+Si crees que es un error, comunícate con la consulta.
+
+MyPodo
+{% endautoescape %}

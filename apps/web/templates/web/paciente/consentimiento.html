@@ -5,13 +5,13 @@
 {% block contenido %}
   <div class="max-w-3xl">
     {% if nuevo %}
-      <div class="alert alert-success"><span aria-hidden="true">🎉</span><div>
+      <div class="alert alert-success">{% include "web/parciales/icono.html" with nombre="check" clase="h-5 w-5 shrink-0" %}<div>
         <strong>Tu cuenta está creada.</strong> Lee y acepta el consentimiento para poder reservar tu primera hora.
       </div></div>
     {% endif %}
     <div id="estado">
       {% if consentimiento %}
-        <div class="alert alert-success"><span aria-hidden="true">✅</span><div class="flex-1">
+        <div class="alert alert-success">{% include "web/parciales/icono.html" with nombre="check" clase="h-5 w-5 shrink-0" %}<div class="flex-1">
           Aceptaste el consentimiento (versión {{ consentimiento.version_texto }}) el {{ consentimiento.aceptado_en|date:"j/m/Y" }}.
           <div class="mt-3 flex flex-wrap gap-2">
             <a href="{% url 'web:paciente-reservar' %}" class="btn btn-primary btn-sm">Reservar hora</a>
@@ -22,7 +22,7 @@
     </div>
 
     <div class="card">
-      <div class="alert alert-warning"><span aria-hidden="true">⚖️</span><div>
+      <div class="alert alert-warning">{% include "web/parciales/icono.html" with nombre="balanza" clase="h-5 w-5 shrink-0" %}<div>
         <strong>Requisito para atenderte.</strong> Sin este consentimiento no podemos registrar tu ficha ni reservar horas.
         Puedes revocarlo cuando quieras desde esta misma página.
       </div></div>
@@ -50,7 +50,7 @@
 
       {% if not consentimiento %}
         <form id="form-consentimiento" method="post" action="{% url 'web:paciente-consentimiento' %}" class="mt-6 border-t border-borde pt-5" novalidate>
-          {% csrf_token %}
+          {% csrf_token %}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
           <label class="mb-4 flex items-start gap-3 text-sm">
             <input type="checkbox" name="leido" value="si" class="form-check mt-0.5" required>
             <span>He leído el documento y autorizo el tratamiento de mis datos personales y de salud para las finalidades descritas.</span>

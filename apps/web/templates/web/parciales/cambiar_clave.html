@@ -1,5 +1,5 @@
 <div class="card" id="cambiar-clave">
-  <div class="card-header"><h3>Cambiar contraseña</h3></div>
+  <div class="card-header"><h2>Cambiar contraseña</h2></div>
   <form method="post" class="grid gap-4 sm:grid-cols-3">
     {% csrf_token %}
     <input type="hidden" name="accion" value="clave">
@@ -20,7 +20,7 @@
     </div>
     {% include "web/parciales/error_campo.html" with lista=errores_clave.general %}
     <div class="sm:col-span-3">
-      <p class="mb-3 text-xs text-texto-tenue">Al menos 8 caracteres, que no sea común ni parecida a tu nombre o correo. Las sesiones abiertas en otros equipos se cerrarán.</p>
+      <p class="mb-3 text-xs text-texto-tenue">Al menos 10 caracteres, que no sea común ni se parezca a tu nombre o correo. Las sesiones abiertas en otros equipos se cerrarán.</p>
       <button type="submit" class="btn btn-secondary">Cambiar contraseña</button>
     </div>
   </form>

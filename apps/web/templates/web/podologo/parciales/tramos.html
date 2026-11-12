@@ -3,7 +3,7 @@
 <div id="tramos" class="space-y-4">
   {% for nombre, lista in por_dia %}
     <div class="dia-semana">
-      <h4 class="mb-2 text-sm font-semibold">{{ nombre }}</h4>
+      <h3 class="mb-2 text-sm font-semibold">{{ nombre }}</h3>
       {% for t in lista %}
         <div class="tramo mb-1.5 flex items-center justify-between rounded-md border border-borde px-3 py-2 text-sm {% if not t.activa %}inactivo bg-fondo text-texto-tenue line-through{% endif %}">
           <span>{{ t.hora_inicio|time:"H:i" }} – {{ t.hora_fin|time:"H:i" }}</span>

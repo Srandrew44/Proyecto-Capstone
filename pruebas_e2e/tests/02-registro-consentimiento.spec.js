@@ -1,6 +1,6 @@
 // Módulos REG y CON: registro de pacientes y consentimiento informado.
 const { test, expect } = require('@playwright/test');
-const { U, dv, datosRegistro, nuevoPaciente } = require('../soporte/ayuda');
+const { U, dv, datosRegistro, nuevoPaciente, enlaceDelCorreo } = require('../soporte/ayuda');
 
 async function llenarRegistro(page, datos) {
   await page.goto('/entrar/?modo=registro');
@@ -33,14 +33,19 @@ test.describe('REG · Registro de pacientes', () => {
     await expect(errorDe(page, '#reg-rut')).toBeVisible();
   });
 
-  test('REG-03 Un correo ya registrado se rechaza', async ({ page }) => {
+  test('REG-03 Un correo ya registrado no se delata: responde igual y avisa por correo', async ({ page }) => {
     await llenarRegistro(page, datosRegistro({ email: U.maria }));
-    await expect(errorDe(page, '#reg-email')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Revisa tu correo' })).toBeVisible();
+    await expect(page.locator('.form-error')).toHaveCount(0);
+    expect(await enlaceDelCorreo(U.maria, '/recuperar/')).toBe('/recuperar/');
   });
 
-  test('REG-04 Un registro válido crea la cuenta y lleva al consentimiento', async ({ page }) => {
+  test('REG-04 Un registro válido pide confirmar el correo y luego lleva al consentimiento', async ({ page }) => {
     const datos = datosRegistro();
     await llenarRegistro(page, datos);
+    await expect(page.getByRole('heading', { name: 'Revisa tu correo' })).toBeVisible();
+    await page.goto(await enlaceDelCorreo(datos.email, '/registro/confirmar/'));
+    await page.getByRole('button', { name: 'Activar mi cuenta' }).click();
     await expect(page).toHaveURL(/\/paciente\/consentimiento\/\?nuevo=1$/);
     await expect(page.getByText('Tu cuenta está creada.')).toBeVisible();
     await expect(page.locator('.sidebar-footer')).toContainText(datos.email);

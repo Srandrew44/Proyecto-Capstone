@@ -5,7 +5,37 @@ on:
   push:
     branches: [main]
 
+# Solo lectura del código: la CI no escribe en el repositorio.
+permissions:
+  contents: read
+
 jobs:
+  # Aparte de las pruebas: si estas fallan, el escaneo de secretos igual corre.
+  secretos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Escaneo de secretos
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Avisa de vulnerabilidades conocidas en las dependencias. No bloquea el PR (una falla de
+  # un paquete no siempre tiene arreglo inmediato), pero queda a la vista en cada ejecución.
+  dependencias:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pip-audit
+      - name: Auditoría de dependencias
+        run: pip-audit -r requirements/base.txt
+
   calidad:
     runs-on: ubuntu-latest
     services:
@@ -44,7 +74,13 @@ jobs:
         run: python manage.py makemigrations --check --dry-run
       - name: Pruebas
         run: python -m pytest
-      - name: Escaneo de secretos
-        uses: gitleaks/gitleaks-action@v2
+      # Con los ajustes de producción: chequeo de despliegue y archivos estáticos (una plantilla
+      # que pida un estático inexistente rompe el sitio publicado y no las pruebas).
+      - name: Ajustes de producción
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DJANGO_SETTINGS_MODULE: config.settings.prod
+          ALLOWED_HOSTS: mypodo.example
+        run: |
+          export SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(50))')"
+          python manage.py check --deploy --fail-level WARNING
+          python manage.py collectstatic --noinput -v 0

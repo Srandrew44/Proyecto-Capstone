@@ -1,4 +1,4 @@
-<div class="alert alert-danger" role="alert" data-error><span aria-hidden="true">⚠️</span><div>
+<div class="alert alert-danger" role="alert" data-error>{% include "web/parciales/icono.html" with nombre="alerta" clase="h-5 w-5 shrink-0" %}<div>
   {{ mensajes|join:" " }}
   {% if sin_consentimiento %}<a href="{% url 'web:paciente-consentimiento' %}">Ir al consentimiento</a>.{% endif %}
 </div></div>

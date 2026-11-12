@@ -1,0 +1,6 @@
+{% extends "errores/base.html" %}
+{% block titulo %}Página no encontrada{% endblock %}
+{% block codigo %}404{% endblock %}
+{% block encabezado %}No encontramos esta página{% endblock %}
+{% block mensaje %}Puede que el enlace esté mal escrito, que la página ya no exista o que no tengas acceso a ella.{% endblock %}
+{% block mas_acciones %}<a href="{% url 'web:mi-panel' %}" class="btn btn-secondary">Ir a mi panel</a>{% endblock %}

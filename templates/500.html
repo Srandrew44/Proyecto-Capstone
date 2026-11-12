@@ -1,0 +1,6 @@
+{% extends "errores/base.html" %}
+{# Se dibuja sin contexto (django.views.defaults.server_error): nada de variables ni de usuario. #}
+{% block titulo %}Error del servidor{% endblock %}
+{% block codigo %}500{% endblock %}
+{% block encabezado %}Algo salió mal de nuestro lado{% endblock %}
+{% block mensaje %}No es un problema tuyo. Ya quedó registrado; intenta de nuevo en unos minutos. Si estabas reservando, revisa «Mis citas» antes de volver a reservar.{% endblock %}

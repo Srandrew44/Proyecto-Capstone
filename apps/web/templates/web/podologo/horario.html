@@ -5,7 +5,7 @@
 {% block contenido %}
   <div class="grid gap-5 xl:grid-cols-2">
     <div class="card">
-      <div class="card-header"><h3>Horario semanal</h3><span class="text-sm text-texto-tenue">Pausa entre citas: {{ user.profesional.pausa_entre_citas_min }} min</span></div>
+      <div class="card-header"><h2>Horario semanal</h2><span class="text-sm text-texto-tenue">Pausa entre citas: {{ user.profesional.pausa_entre_citas_min }} min</span></div>
       <form id="form-tramo" class="mb-5 flex flex-wrap items-end gap-3" hx-post="{% url 'web:podologo-tramo' %}" hx-target="#tramos-bloque" novalidate>
         <input type="hidden" name="activa" value="true">
         <div><label class="form-label" for="t-dia">Día</label>
@@ -19,7 +19,7 @@
       <div id="tramos-bloque">{% include "web/podologo/parciales/tramos.html" %}</div>
     </div>
     <div class="card">
-      <div class="card-header"><h3>Bloqueos</h3><span class="text-sm text-texto-tenue">Vacaciones, trámites, imprevistos</span></div>
+      <div class="card-header"><h2>Bloqueos</h2><span class="text-sm text-texto-tenue">Vacaciones, trámites, imprevistos</span></div>
       <div id="bloqueos-bloque">{% include "web/podologo/parciales/bloqueos.html" %}</div>
     </div>
   </div>

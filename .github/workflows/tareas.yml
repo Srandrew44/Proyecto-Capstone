@@ -1,0 +1,38 @@
+# Tareas periódicas del sitio publicado (el plan gratis de Render no tiene tareas programadas):
+# correos y recordatorios, pagos por verificar, reembolsos fallidos, borrar fotos vencidas del
+# asistente y limpiar registros sin confirmar. Llama a POST /tareas/ejecutar/ (config/tareas.py).
+#
+# Secretos del repositorio (Settings → Secrets and variables → Actions):
+#   TAREAS_URL   = https://mypodo-web.onrender.com/tareas/ejecutar/
+#   TAREAS_TOKEN = el mismo valor de TAREAS_TOKEN en Render
+# Cada hora (al minuto 7, para no caer en la hora en punto, cuando GitHub está más cargado).
+# Cada llamada despierta el sitio y la base de Neon unos 5 minutos: cada hora son unas 60 de las
+# 100 horas de cómputo gratis al mes; cada 30 minutos se pasaría. GitHub puede atrasar unos
+# minutos las ejecuciones programadas y las pausa si el repositorio pasa 60 días sin actividad.
+name: Tareas periódicas
+
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  tareas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Correr las tareas en el sitio
+        env:
+          TAREAS_URL: ${{ secrets.TAREAS_URL }}
+          TAREAS_TOKEN: ${{ secrets.TAREAS_TOKEN }}
+        run: |
+          if [ -z "$TAREAS_URL" ] || [ -z "$TAREAS_TOKEN" ]; then
+            echo "Faltan los secretos TAREAS_URL y TAREAS_TOKEN: no se corre nada."
+            exit 0
+          fi
+          # El sitio puede estar dormido (tarda cerca de un minuto en despertar): se reintenta.
+          curl --fail-with-body --silent --show-error \
+            --retry 3 --retry-delay 30 --retry-all-errors --max-time 150 \
+            -X POST -H "Authorization: Bearer $TAREAS_TOKEN" "$TAREAS_URL"

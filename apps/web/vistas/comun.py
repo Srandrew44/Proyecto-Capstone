@@ -18,6 +18,7 @@ from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.dateparse import parse_date, parse_datetime
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from apps.agenda.selectors import datos_consulta
 from apps.cuentas.models import Usuario
@@ -182,6 +183,20 @@ def con_aviso(respuesta, texto, tipo="success", cerrar_modal=False):
     return respuesta
 
 
+def ruta_segura(request, url: str) -> str:
+    """`url` solo si es una ruta de este mismo sitio (nunca una redirección abierta)."""
+    if url and url_has_allowed_host_and_scheme(
+        url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        return url
+    return ""
+
+
+def destino_seguro(request) -> str:
+    """El `next` pedido en el formulario o en la dirección, si es una ruta de este sitio."""
+    return ruta_segura(request, request.POST.get("next") or request.GET.get("next") or "")
+
+
 def redirigir(request, destino, texto=None, tipo="success"):
     """Redirección que funciona con y sin htmx; el aviso se muestra en la página nueva."""
     if texto:
@@ -211,3 +226,11 @@ class _VistaRegistro:
 
 def registro_permitido(request) -> bool:
     return LimitePorIp().allow_request(request, _VistaRegistro())
+
+
+class _VistaRecuperar:
+    throttle_scope = "recuperar"
+
+
+def recuperacion_permitida(request) -> bool:
+    return LimitePorIp().allow_request(request, _VistaRecuperar())

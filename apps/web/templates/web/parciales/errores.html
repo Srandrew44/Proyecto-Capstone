@@ -1,4 +1,4 @@
 {# Errores generales de un formulario (los de cada campo van junto al campo). Recibe `errores`. #}
 {% if errores.general %}
-  <div class="alert alert-danger" role="alert" data-error><span aria-hidden="true">⚠️</span><div>{% for e in errores.general %}{{ e }}{% if not forloop.last %} {% endif %}{% endfor %}</div></div>
+  <div class="alert alert-danger" role="alert" data-error>{% include "web/parciales/icono.html" with nombre="alerta" clase="h-5 w-5 shrink-0" %}<div>{% for e in errores.general %}{{ e }}{% if not forloop.last %} {% endif %}{% endfor %}</div></div>
 {% endif %}

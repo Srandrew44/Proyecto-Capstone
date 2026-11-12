@@ -12,7 +12,7 @@
     {% include "web/parciales/error_campo.html" with lista=errores.motivo_correccion %}
   </div>
   {% include "web/podologo/parciales/campos_atencion.html" with prefijo="c" %}
-  <fieldset class="mt-2 rounded-md border border-borde p-4">
+  <fieldset class="mt-2 min-w-0 rounded-md border border-borde p-4">
     <legend class="px-1 text-sm font-semibold">Dibujo de los pies</legend>
     {% dibujo_pies marcas_actuales editable=True %}
     {% include "web/parciales/error_campo.html" with lista=errores.marcas %}

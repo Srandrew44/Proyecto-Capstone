@@ -1,7 +1,12 @@
 services:
   db:
     image: postgres:16-bookworm
-    env_file: .env
+    # Solo lo que necesita PostgreSQL (no las claves de Anthropic, del correo ni de Transbank).
+    # Compose toma los valores del .env del proyecto.
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:

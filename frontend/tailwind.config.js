@@ -5,6 +5,7 @@
 module.exports = {
   content: [
     '../apps/**/templates/**/*.html',
+    '../templates/**/*.html',
     '../apps/web/static/web/js/**/*.js',
     '../apps/**/templatetags/*.py',
     '../apps/web/*.py',
@@ -16,8 +17,8 @@ module.exports = {
         acento: { DEFAULT: '#c2410c', oscuro: '#9a3412', vivo: '#f26522', claro: '#fff1e8' },
         fondo: '#f5f6fb',
         borde: { DEFAULT: '#e3e5f0', fuerte: '#c7cbe0' },
-        texto: { DEFAULT: '#1d2046', secundario: '#575b7a', tenue: '#8a8da8' },
-        exito: { DEFAULT: '#2d8a5e', fondo: '#e8f5ee' },
+        texto: { DEFAULT: '#1d2046', secundario: '#575b7a', tenue: '#666a87' },
+        exito: { DEFAULT: '#237a50', fondo: '#e8f5ee' },
         aviso: { DEFAULT: '#b45309', fondo: '#fef6e8' },
         peligro: { DEFAULT: '#c0392b', fondo: '#fdecea' },
         info: { DEFAULT: '#2563a8', fondo: '#e8f0fa' },

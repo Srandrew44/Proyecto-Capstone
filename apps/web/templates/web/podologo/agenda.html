@@ -7,7 +7,7 @@
     <div id="agenda-dia">{% include "web/podologo/parciales/agenda_dia.html" %}</div>
     <div class="space-y-5">
       <div class="card">
-        <div class="card-header"><h3>Cómo se registra</h3></div>
+        <div class="card-header"><h2>Cómo se registra</h2></div>
         <ul class="list-disc space-y-2 pl-5 text-sm text-texto-secundario">
           <li><strong>Atender</strong> abre la ficha con la cita elegida: al guardar la atención, la cita queda <em>realizada</em>.</li>
           <li><strong>No asistió</strong> se habilita cuando ya pasó la hora de inicio.</li>
@@ -15,11 +15,11 @@
         </ul>
       </div>
       <div class="card">
-        <div class="card-header"><h3>Acciones rápidas</h3></div>
+        <div class="card-header"><h2>Acciones rápidas</h2></div>
         <div class="flex flex-col gap-2">
-          <a href="{% url 'web:podologo-horario' %}" class="btn btn-secondary btn-block">🗓️ Bloquear un horario</a>
-          <a href="{% url 'web:podologo-pacientes' %}" class="btn btn-secondary btn-block">📝 Buscar una ficha</a>
-          <a href="{% url 'web:informes' %}" class="btn btn-secondary btn-block">📊 Ver informe del mes</a>
+          <a href="{% url 'web:podologo-horario' %}" class="btn btn-secondary btn-block">{% include "web/parciales/icono.html" with nombre="calendario" clase="h-5 w-5 shrink-0" %}Bloquear un horario</a>
+          <a href="{% url 'web:podologo-pacientes' %}" class="btn btn-secondary btn-block">{% include "web/parciales/icono.html" with nombre="ficha" clase="h-5 w-5 shrink-0" %}Buscar una ficha</a>
+          <a href="{% url 'web:informes' %}" class="btn btn-secondary btn-block">{% include "web/parciales/icono.html" with nombre="grafico" clase="h-5 w-5 shrink-0" %}Ver informe del mes</a>
         </div>
       </div>
     </div>

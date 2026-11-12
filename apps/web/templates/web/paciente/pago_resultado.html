@@ -6,25 +6,25 @@
   <div class="card mx-auto max-w-lg" id="resultado-pago">
     {% if pago.estado == "autorizado" %}
       <div class="py-4 text-center">
-        <div class="text-5xl" aria-hidden="true">✅</div>
+        <span class="mx-auto grid h-16 w-16 place-items-center rounded-full bg-exito-fondo text-exito">{% include "web/parciales/icono.html" with nombre="check" clase="h-9 w-9" %}</span>
         <h2 class="titulo-display my-2">¡Pago aprobado y cita confirmada!</h2>
         <p class="text-texto-secundario">Te enviamos la confirmación por correo{% if recordatorio %} y te recordaremos la cita el {{ recordatorio.programada_para|date:"l j \d\e F" }} a las {{ recordatorio.programada_para|date:"H:i" }} hrs{% endif %}.</p>
       </div>
     {% elif pago.estado == "por_verificar" %}
       <div class="py-4 text-center">
-        <div class="text-5xl" aria-hidden="true">⏳</div>
+        <span class="mx-auto grid h-16 w-16 place-items-center rounded-full bg-info-fondo text-info">{% include "web/parciales/icono.html" with nombre="reloj" clase="h-9 w-9" %}</span>
         <h2 class="titulo-display my-2">Estamos confirmando tu pago</h2>
         <p class="text-texto-secundario">Transbank no nos respondió a tiempo. Tu hora sigue reservada mientras lo verificamos; si el pago se aprobó, te llegará la confirmación por correo y, si no, no se hará ningún cargo. Revisa el estado en «Mis citas» en unos minutos.</p>
       </div>
     {% elif pago.estado == "reembolsado" or pago.estado == "reembolso_pendiente" or pago.estado == "reembolsando" %}
       <div class="py-4 text-center">
-        <div class="text-5xl" aria-hidden="true">↩️</div>
+        <span class="mx-auto grid h-16 w-16 place-items-center rounded-full bg-primario-claro text-primario">{% include "web/parciales/icono.html" with nombre="devolver" clase="h-9 w-9" %}</span>
         <h2 class="titulo-display my-2">El pago se devolvió</h2>
         <p class="text-texto-secundario">{% if pago.motivo_reembolso == "hora_liberada" %}El pago se aprobó cuando tu reserva ya no estaba vigente (la hora se había liberado), así que no se confirmó la cita.{% else %}La cita se canceló.{% endif %} Te devolvemos {{ pago.monto|pesos }} al mismo medio de pago.</p>
       </div>
     {% else %}
       <div class="py-4 text-center">
-        <div class="text-5xl" aria-hidden="true">⚠️</div>
+        <span class="mx-auto grid h-16 w-16 place-items-center rounded-full bg-aviso-fondo text-aviso">{% include "web/parciales/icono.html" with nombre="alerta" clase="h-9 w-9" %}</span>
         <h2 class="titulo-display my-2">{% if pago.estado == "rechazado" %}El pago fue rechazado{% elif pago.estado == "pendiente" %}El pago aún no se completa{% else %}El pago no se completó{% endif %}</h2>
         <p class="text-texto-secundario">{% if pago.estado == "pendiente" %}Tu hora sigue reservada hasta las {{ pago.vence_en|date:"H:i" }} hrs.{% else %}No se hizo ningún cargo y la hora quedó libre. Puedes intentarlo otra vez.{% endif %}</p>
       </div>

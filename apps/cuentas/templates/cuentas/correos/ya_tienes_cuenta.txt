@@ -1,0 +1,11 @@
+{% autoescape off %}Hola:
+
+Alguien intentó crear una cuenta en MyPodo ({{ consulta }}) con este correo, pero ya tienes una.
+
+Para entrar: {{ enlace_entrar }}
+Si no recuerdas tu contraseña: {{ enlace_recuperar }}
+
+Si no fuiste tú, ignora este correo: tu cuenta sigue igual.
+
+MyPodo
+{% endautoescape %}

@@ -2,13 +2,14 @@
 <div class="mb-4 flex flex-wrap gap-2" id="filtros">
   {% for valor, texto in filtros %}
     <a href="{{ url }}{% if valor %}?estado={{ valor }}{% endif %}" hx-get="{{ url }}{% if valor %}?estado={{ valor }}{% endif %}" hx-target="#notificaciones" hx-push-url="true" data-filtro="{{ valor }}"
+      {% if valor == filtro %}aria-current="true"{% endif %}
       class="rounded-full border px-3.5 py-1.5 text-sm font-medium no-underline {% if valor == filtro %}border-primario bg-primario text-white{% else %}border-borde-fuerte text-texto hover:border-primario{% endif %}">{{ texto }}</a>
   {% endfor %}
 </div>
 <div id="lista" class="divide-y divide-borde">
   {% for n in notificaciones %}
     <div class="notif-item flex gap-3 py-4 {% if n.estado == 'pendiente' %}bg-info-fondo/40{% endif %}">
-      <div class="text-xl" aria-hidden="true">{% if n.tipo == 'cancelacion' %}❌{% elif n.tipo == 'reagendamiento' %}🔄{% elif n.tipo == 'recordatorio' %}⏰{% else %}📧{% endif %}</div>
+      <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full {% if n.tipo == 'cancelacion' %}bg-peligro-fondo text-peligro{% else %}bg-primario-claro text-primario{% endif %}">{% if n.tipo == 'cancelacion' %}{% include "web/parciales/icono.html" with nombre="cancelar" clase="h-5 w-5" %}{% elif n.tipo == 'reagendamiento' %}{% include "web/parciales/icono.html" with nombre="repetir" clase="h-5 w-5" %}{% elif n.tipo == 'recordatorio' %}{% include "web/parciales/icono.html" with nombre="reloj" clase="h-5 w-5" %}{% else %}{% include "web/parciales/icono.html" with nombre="correo" clase="h-5 w-5" %}{% endif %}</span>
       <div class="min-w-0 flex-1">
         <div class="flex flex-wrap justify-between gap-2">
           <strong>{{ n.asunto }}</strong>

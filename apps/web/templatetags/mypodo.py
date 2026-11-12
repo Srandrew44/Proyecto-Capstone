@@ -72,12 +72,16 @@ def badge_estado(estado):
 
 
 @register.simple_tag
-def si_no(valor):
-    """Antecedente de sí o no: nulo es "sin registro", que no es lo mismo que "no"."""
+def si_no(valor, favorable=False):
+    """Antecedente de sí o no: nulo es "sin registro", que no es lo mismo que "no".
+
+    Casi todos son factores de riesgo ("Sí" en naranja). Con `favorable`, la pregunta es
+    buena señal (por ejemplo "Usa calzado adecuado") y los colores se invierten.
+    """
     if valor is True:
-        texto, clase = "Sí", "badge-warning"
+        texto, clase = "Sí", "badge-success" if favorable else "badge-warning"
     elif valor is False:
-        texto, clase = "No", "badge-success"
+        texto, clase = "No", "badge-warning" if favorable else "badge-success"
     else:
         texto, clase = "Sin registro", "badge-neutral"
     return format_html('<span class="badge {}">{}</span>', clase, texto)
@@ -100,3 +104,13 @@ def estatico(ruta) -> str:
 @register.inclusion_tag("web/ficha/pies.html")
 def dibujo_pies(marcas=(), editable=False, nombre_campo="marcas"):
     return {**dibujo(marcas), "editable": editable, "nombre_campo": nombre_campo}
+
+
+@register.filter
+def rut(valor) -> str:
+    """RUT con puntos: "12345678-5" -> "12.345.678-5". Solo para mostrar; se guarda sin puntos."""
+    texto = str(valor or "")
+    cuerpo, guion, dv = texto.rpartition("-")
+    if not guion or not cuerpo.isdigit():
+        return texto
+    return f"{int(cuerpo):,}".replace(",", ".") + "-" + dv

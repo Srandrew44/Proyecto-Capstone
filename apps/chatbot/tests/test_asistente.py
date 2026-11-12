@@ -300,6 +300,39 @@ def test_el_limite_por_hora_frena_los_mensajes(settings, paciente_con_asistente)
         _enviar(usuario, conversacion, "hola")
 
 
+def test_un_visitante_que_cambia_de_sesion_igual_topa_el_limite_por_ip(settings):
+    """Sin guardar la cookie cada mensaje llega con una sesión nueva, pero desde la misma IP."""
+    from django.contrib.auth.models import AnonymousUser
+
+    settings.CHATBOT_LIMITE_IP_HORA = 3
+    visitante = AnonymousUser()
+    for n in range(3):
+        conversacion = services.conversacion_para(visitante)
+        services.enviar_mensaje(
+            usuario=visitante,
+            conversacion=conversacion,
+            texto="hola",
+            clave_visitante=f"sesion-{n}",
+            ip="203.0.113.7",
+        )
+    with pytest.raises(services.LimiteAlcanzado):
+        services.enviar_mensaje(
+            usuario=visitante,
+            conversacion=services.conversacion_para(visitante),
+            texto="hola",
+            clave_visitante="sesion-nueva",
+            ip="203.0.113.7",
+        )
+    # Otra IP no se ve afectada.
+    services.enviar_mensaje(
+        usuario=visitante,
+        conversacion=services.conversacion_para(visitante),
+        texto="hola",
+        clave_visitante="otra",
+        ip="198.51.100.9",
+    )
+
+
 def test_mensaje_vacio_o_muy_largo_se_rechaza(paciente_con_asistente):
     usuario = paciente_con_asistente.usuario
     conversacion = services.conversacion_para(usuario)

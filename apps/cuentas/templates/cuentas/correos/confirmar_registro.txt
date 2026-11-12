@@ -1,0 +1,10 @@
+{% autoescape off %}Hola, {{ nombre }}:
+
+Para crear tu cuenta de paciente en MyPodo ({{ consulta }}), confirma tu correo abriendo este enlace:
+
+{{ enlace }}
+
+El enlace vence en {{ horas }} horas. Si no fuiste tú, ignora este correo: no se creará ninguna cuenta.
+
+MyPodo
+{% endautoescape %}

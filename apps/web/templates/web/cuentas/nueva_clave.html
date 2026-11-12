@@ -1,0 +1,23 @@
+{% extends "web/cuentas/marco.html" %}
+{% block titulo %}Nueva contraseña{% endblock %}
+{% block contenido_cuenta %}
+      <h1 class="titulo-display mb-1">Crea tu contraseña nueva</h1>
+      <p class="mb-6 text-texto-secundario">Para la cuenta <strong>{{ email }}</strong>. Al guardarla se cerrarán las sesiones abiertas en otros equipos.</p>
+      <form id="form-nueva-clave" method="post" novalidate>
+        {% csrf_token %}
+        {% include "web/parciales/errores.html" %}
+        <input type="text" name="username" value="{{ email }}" autocomplete="username" class="hidden" readonly aria-hidden="true" tabindex="-1">
+        <div class="form-group">
+          <label class="form-label" for="nueva-clave">Contraseña nueva</label>
+          <input type="password" id="nueva-clave" name="nueva" class="form-input" autocomplete="new-password" aria-describedby="nueva-clave-ayuda" required{% if errores.nueva %} aria-invalid="true"{% endif %}>
+          {% include "web/parciales/error_campo.html" with lista=errores.nueva %}
+          <p class="form-ayuda" id="nueva-clave-ayuda">Al menos 10 caracteres, que no sea común ni se parezca a tu nombre o correo.</p>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="repetir-clave">Repite la contraseña</label>
+          <input type="password" id="repetir-clave" name="repetir" class="form-input" autocomplete="new-password" required{% if errores.repetir %} aria-invalid="true"{% endif %}>
+          {% include "web/parciales/error_campo.html" with lista=errores.repetir %}
+        </div>
+        <button type="submit" class="btn btn-primary btn-block py-3.5 text-base">Guardar contraseña</button>
+      </form>
+{% endblock %}

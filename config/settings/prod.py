@@ -10,7 +10,13 @@ from .base import *  # noqa: F403
 from .base import ALLOWED_HOSTS, DATABASES, MIDDLEWARE, SECRET_KEY, env
 
 DEBUG = False
-EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+# Correo: Render gratis bloquea el SMTP, así que se envía por la API HTTPS de Brevo cuando hay
+# clave. El remitente (DEFAULT_FROM_EMAIL) debe estar verificado en Brevo. Sin clave, SMTP.
+if BREVO_API_KEY := env("BREVO_API_KEY", default=""):
+    EMAIL_BACKEND = "anymail.backends.brevo.EmailBackend"
+    ANYMAIL = {"BREVO_API_KEY": BREVO_API_KEY}
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
 
 # No arranca con la clave de ejemplo ni con una corta: con ella se pueden falsificar sesiones.
 if SECRET_KEY.startswith("cambia-esta-clave") or len(SECRET_KEY) < 40:
@@ -22,10 +28,14 @@ if SECRET_KEY.startswith("cambia-esta-clave") or len(SECRET_KEY) < 40:
 SECURE_HTTPS = env.bool("SECURE_HTTPS", default=True)
 SECURE_SSL_REDIRECT = SECURE_HTTPS
 # El chequeo de salud de la plataforma no pasa por la redirección a HTTPS.
-SECURE_REDIRECT_EXEMPT = [r"^salud/$"]
+SECURE_REDIRECT_EXEMPT = [r"^salud/$", r"^salud/bd/$"]
 SESSION_COOKIE_SECURE = SECURE_HTTPS
 CSRF_COOKIE_SECURE = SECURE_HTTPS
 SECURE_HSTS_SECONDS = 31536000 if SECURE_HTTPS else 0
+# Sin includeSubDomains ni preload: el sitio vive en un subdominio de onrender.com (no se
+# controla el dominio ni sus subdominios, y la lista de preload exige un dominio propio). Con un
+# dominio propio se pueden activar y quitar estas dos excepciones.
+SILENCED_SYSTEM_CHECKS = ["security.W005", "security.W021"]
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
 
@@ -53,6 +63,11 @@ STORAGES = {
 # Neon apaga la base cuando no se usa: se reutiliza la conexión, pero se revisa antes de usarla.
 DATABASES["default"]["CONN_MAX_AGE"] = env.int("CONN_MAX_AGE", default=60)
 DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
+# La conexión a la base va cifrada aunque la DATABASE_URL pegada no traiga ?sslmode=require.
+# Solo una demo local sin certificado lo baja (BD_SSLMODE=disable).
+DATABASES["default"].setdefault("OPTIONS", {}).setdefault(
+    "sslmode", env("BD_SSLMODE", default="require")
+)
 
 # Webpay en producción cobra dinero real: sin el comercio y la llave propios no arranca.
 if env("TRANSBANK_AMBIENTE", default="integracion") == "produccion" and not (

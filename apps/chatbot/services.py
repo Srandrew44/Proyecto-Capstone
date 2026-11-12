@@ -115,17 +115,23 @@ def conversacion_para(usuario, conversacion_id=None) -> ConversacionChatbot:
     return ConversacionChatbot.objects.create(paciente=paciente)
 
 
-def _exigir_limite(usuario, clave_visitante: str) -> None:
+def _exigir_limite(usuario, clave_visitante: str, ip=None) -> None:
     if usuario.is_authenticated:
-        clave, limite = f"chatbot:u:{usuario.pk}", settings.CHATBOT_LIMITE_PACIENTE_HORA
+        topes = [(f"chatbot:u:{usuario.pk}", settings.CHATBOT_LIMITE_PACIENTE_HORA)]
     else:
-        clave, limite = f"chatbot:v:{clave_visitante}", settings.CHATBOT_LIMITE_VISITANTE_HORA
-    cache.add(clave, 0, timeout=3600)
-    if cache.incr(clave) > limite:
-        raise LimiteAlcanzado(
-            "Alcanzaste el máximo de mensajes por hora. Inténtalo más tarde o comunícate con "
-            "la consulta."
-        )
+        # Por sesión y por IP: quien no guarda la cookie recibe una sesión nueva en cada
+        # mensaje, pero no una IP nueva. Sin IP conocida, todos comparten un mismo tope.
+        topes = [
+            (f"chatbot:v:{clave_visitante}", settings.CHATBOT_LIMITE_VISITANTE_HORA),
+            (f"chatbot:ip:{ip or 'sin-ip'}", settings.CHATBOT_LIMITE_IP_HORA),
+        ]
+    for clave, limite in topes:
+        cache.add(clave, 0, timeout=3600)
+        if cache.incr(clave) > limite:
+            raise LimiteAlcanzado(
+                "Alcanzaste el máximo de mensajes por hora. Inténtalo más tarde o comunícate "
+                "con la consulta."
+            )
 
 
 def enviar_mensaje(
@@ -147,7 +153,7 @@ def enviar_mensaje(
             raise ValidationError("Para enviar fotos debes entrar con tu cuenta de paciente.")
         exigir_consentimiento(paciente, Consentimiento.Tipo.USO_CHATBOT)
         foto = limpiar_foto(foto)
-    _exigir_limite(usuario, clave_visitante)
+    _exigir_limite(usuario, clave_visitante, ip)
 
     consulta = anonimizar(texto)
     contexto = clasificadores.Contexto(

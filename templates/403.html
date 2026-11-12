@@ -1,0 +1,6 @@
+{% extends "errores/base.html" %}
+{% block titulo %}Acceso no permitido{% endblock %}
+{% block codigo %}403{% endblock %}
+{% block encabezado %}No puedes ver esta página{% endblock %}
+{% block mensaje %}Tu cuenta no tiene permiso para entrar aquí, o tu sesión expiró. Vuelve a entrar e inténtalo otra vez.{% endblock %}
+{% block mas_acciones %}<a href="{% url 'web:entrar' %}" class="btn btn-secondary">Iniciar sesión</a>{% endblock %}

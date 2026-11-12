@@ -63,8 +63,31 @@ function datosRegistro(extra = {}) {
   };
 }
 
-/* Crea un paciente nuevo por la API (más rápido que llenar el formulario en cada caso) y deja
- * la sesión abierta en el navegador: page.request comparte las cookies de la página.
+// Mailpit: la bandeja de los correos de desarrollo (docker-compose.yml, puerto 8025).
+const MAILPIT = 'http://localhost:8025/api/v1';
+
+/* Espera el último correo enviado a `email` y devuelve el primer enlace de su texto que
+ * contenga `ruta` (sin el dominio, para abrirlo en el servidor de pruebas). */
+async function enlaceDelCorreo(email, ruta, segundos = 20) {
+  const limite = Date.now() + segundos * 1000;
+  while (Date.now() < limite) {
+    const busqueda = await fetch(`${MAILPIT}/search?query=${encodeURIComponent(`to:"${email}"`)}`);
+    const { messages = [] } = await busqueda.json();
+    if (messages.length) {
+      const mensaje = await (await fetch(`${MAILPIT}/message/${messages[0].ID}`)).json();
+      const enlace = (mensaje.Text.match(/https?:\/\/\S+/g) || [])
+        .map((texto) => new URL(texto))
+        .find((url) => url.pathname.startsWith(ruta));
+      if (enlace) return enlace.pathname;
+    }
+    await new Promise((ok) => setTimeout(ok, 500));
+  }
+  throw new Error(`No llegó a Mailpit un correo para ${email} con ${ruta}`);
+}
+
+/* Crea un paciente nuevo por la API (más rápido que llenar el formulario en cada caso):
+ * registra, abre el enlace de confirmación que llega a Mailpit y activa la cuenta. Deja la
+ * sesión abierta en el navegador: page.request comparte las cookies de la página.
  * Con `consentimiento`, además lo acepta. */
 async function nuevoPaciente(page, { consentimiento = true, ...extra } = {}) {
   const datos = datosRegistro(extra);
@@ -77,7 +100,10 @@ async function nuevoPaciente(page, { consentimiento = true, ...extra } = {}) {
     expect(respuesta.ok(), `${url}: ${await respuesta.text()}`).toBeTruthy();
   };
   await post('/api/auth/registro/', datos);
-  await post('/api/auth/login/', { email: datos.email, password: datos.password });
+  const enlace = await enlaceDelCorreo(datos.email, '/registro/confirmar/');
+  // "Activar mi cuenta": crea la cuenta y abre la sesión.
+  const activar = await page.request.post(enlace, { headers: { 'X-CSRFToken': await token() }, maxRedirects: 0 });
+  expect(activar.status(), `${enlace}: ${await activar.text()}`).toBe(302);
   if (consentimiento) await post('/api/consentimientos/', { tipo: 'tratamiento_datos' });
   return datos;
 }
@@ -87,7 +113,7 @@ async function nuevoPaciente(page, { consentimiento = true, ...extra } = {}) {
 async function elegirHorario(page, { profesional = 'Camila Rojas', tratamiento = 'Podología básica', indiceHora = 0 } = {}) {
   await page.goto('/paciente/reservar/');
   await page.locator('[data-profesional]', { hasText: profesional }).click();
-  await expect(page.locator('[data-profesional][aria-pressed="true"]')).toContainText(profesional);
+  await expect(page.locator('[data-profesional][aria-current="true"]')).toContainText(profesional);
   await page.locator('[data-tratamiento]', { hasText: tratamiento }).click();
   const horas = page.locator('#selector-horario .time-slot');
   await expect(horas.first()).toBeVisible();
@@ -116,5 +142,5 @@ const toast = (page, texto) => expect(page.locator('[data-avisos] > div', { hasT
 
 module.exports = {
   CLAVE, U, entrar, entrarYEsperar, dv, unico, datosRegistro, nuevoPaciente, elegirHorario,
-  reservar, diaChile, toast,
+  reservar, diaChile, toast, enlaceDelCorreo,
 };

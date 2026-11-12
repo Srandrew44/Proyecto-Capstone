@@ -1,8 +1,13 @@
 {% extends "web/esqueleto.html" %}
 {% block cuerpo %}
-  <aside id="menu-lateral" class="fixed inset-y-0 left-0 z-40 flex w-[260px] -translate-x-full flex-col bg-gradient-to-b from-primario-oscuro via-primario-oscuro to-primario text-white shadow-lg transition-transform lg:translate-x-0">
-    <div class="border-b border-white/10 px-5 py-5">
+  {# Fondo oscurecido del menú en el celular: lo muestra sitio.js y al tocarlo se cierra el menú. #}
+  <div id="menu-fondo" class="fixed inset-0 z-[35] bg-texto/50 lg:hidden" data-menu-cerrar hidden></div>
+  <aside id="menu-lateral" aria-label="Menú" class="menu-lateral zona-oscura fixed inset-y-0 left-0 z-40 flex w-[260px] max-w-[85vw] flex-col bg-gradient-to-b from-primario-oscuro via-primario-oscuro to-primario text-white shadow-lg">
+    <div class="relative border-b border-white/10 px-5 py-5">
       <a href="{% url 'web:mi-panel' %}" class="no-underline">{% include "web/parciales/logo.html" with claro=True %}</a>
+      <button type="button" class="absolute right-2 top-3 grid h-11 w-11 place-items-center rounded-md text-white/80 hover:bg-white/10 hover:text-white lg:hidden" data-menu-cerrar>
+        {% include "web/parciales/icono.html" with nombre="cerrar" clase="h-6 w-6" %}<span class="sr-only">Cerrar menú</span>
+      </button>
       <small class="mt-1.5 block text-xs text-white/60">{% if user.rol == 'paciente' %}Módulo Paciente{% elif user.rol == 'profesional' %}Módulo Podólogo{% else %}Administración{% endif %}</small>
     </div>
     {% if user.rol == 'paciente' %}
@@ -50,10 +55,12 @@
     <div class="sidebar-footer border-t border-white/10 px-5 py-4 text-[0.8125rem] text-white/60">{{ user.nombre }} {{ user.apellido }}<br>{{ user.email }}</div>
   </aside>
 
-  <div class="lg:pl-[260px]">
+  <div class="lg:pl-[260px]" id="pagina">
     <header class="sticky top-0 z-30 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-borde bg-white px-4 py-3 lg:px-8">
       <div class="flex items-center gap-3">
-        <button type="button" class="btn btn-ghost btn-sm lg:hidden" data-menu aria-controls="menu-lateral" aria-expanded="false" aria-label="Abrir menú">☰</button>
+        <button type="button" class="btn btn-ghost h-11 w-11 shrink-0 p-0 lg:hidden" data-menu aria-controls="menu-lateral" aria-expanded="false">
+          {% include "web/parciales/icono.html" with nombre="menu" clase="h-6 w-6" %}<span class="sr-only">Menú</span>
+        </button>
         <div>
           <h1 class="text-xl font-bold text-primario-oscuro">{% block encabezado %}{% endblock %}</h1>
           <p class="text-[0.8125rem] text-texto-secundario">{% block bajada %}{% endblock %}</p>
@@ -61,7 +68,7 @@
       </div>
       <div class="flex flex-wrap items-center gap-2">{% block acciones %}{% endblock %}</div>
     </header>
-    <main class="p-4 lg:p-8">
+    <main id="contenido" tabindex="-1" class="p-4 lg:p-8">
       {% block contenido %}{% endblock %}
     </main>
   </div>

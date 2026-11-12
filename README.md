@@ -19,7 +19,9 @@ un rato sin uso puede tardar cerca de un minuto en despertar).
 | **Podólogo** | Agenda del día, atender citas e inasistencias; fichas clínicas con antecedentes, atenciones con corrección enlazada y dibujo de los pies; derivaciones en PDF; horario semanal y bloqueos; informe de gestión con PDF; editar su perfil. |
 | **Administrador** | Panel `/admin/` con el diseño de MyPodo (podólogos, tratamientos, pagos, auditoría); informes de toda la consulta. |
 
-Seguridad y privacidad: contraseñas con Argon2, sesiones de 8 h, freno de intentos de login,
+Seguridad y privacidad: contraseñas con Argon2 (mínimo 10 caracteres), registro que se confirma
+por correo sin revelar quién ya es paciente, recuperación de contraseña con enlace de un solo uso,
+verificación en dos pasos para el panel `/admin/`, sesiones de 8 h, freno de intentos de login,
 auditoría de solo escritura de cada acceso a datos de salud, política de seguridad de contenido
 (CSP) sin scripts en línea, y ningún dato de identificación enviado al modelo de lenguaje.
 
