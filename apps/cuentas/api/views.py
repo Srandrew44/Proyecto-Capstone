@@ -84,6 +84,15 @@ class LoginView(APIView):
                 {"detail": "Demasiados intentos fallidos. Espera 15 minutos y vuelve a intentar."},
                 status=status.HTTP_429_TOO_MANY_REQUESTS,
             )
+        except services.FaltaSegundoPaso:
+            # Solo se sabe con la contraseña correcta: no revela nada a quien no la tiene.
+            return Response(
+                {
+                    "detail": "Falta el código de verificación en dos pasos.",
+                    "requiere_codigo": True,
+                },
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
         return Response(UsuarioSerializer(usuario).data)
 
 

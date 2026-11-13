@@ -54,8 +54,10 @@ def test_la_primera_vez_muestra_el_qr_y_al_confirmar_entra(admin_usuario):
     respuesta = cliente.post(
         VERIFICAR, {"codigo": _codigo(dispositivo), "next": "/admin/cuentas/usuario/"}
     )
-    assert respuesta.status_code == 302
-    assert respuesta.url == "/admin/cuentas/usuario/"
+    # Al registrar la app se muestran los códigos de respaldo y un enlace para seguir.
+    assert respuesta.status_code == 200
+    assert "Tus códigos de respaldo" in respuesta.content.decode()
+    assert 'href="/admin/cuentas/usuario/"' in respuesta.content.decode()
     dispositivo.refresh_from_db()
     assert dispositivo.confirmed
     assert cliente.get("/admin/").status_code == 200
@@ -82,13 +84,23 @@ def test_en_una_sesion_nueva_pide_el_codigo_sin_mostrar_el_qr(admin_usuario):
 
 
 def test_no_redirige_a_otro_sitio_despues_del_codigo(admin_usuario):
+    dispositivo = TOTPDevice.objects.create(user=admin_usuario, name="app", confirmed=True)
     cliente = _entrar(admin_usuario)
-    cliente.get(VERIFICAR)
-    dispositivo = TOTPDevice.objects.get(user=admin_usuario)
     respuesta = cliente.post(
         VERIFICAR, {"codigo": _codigo(dispositivo), "next": "https://otro.example.com/"}
     )
     assert respuesta.url == reverse("admin:index")
+
+
+def test_el_panel_acepta_un_codigo_de_respaldo(admin_usuario):
+    from apps.cuentas import dos_pasos
+
+    disp = dos_pasos.preparar(admin_usuario)
+    codigos = dos_pasos.confirmar(admin_usuario, codigo=_codigo(disp), sitio="https://x.example")
+    cliente = _entrar(admin_usuario)
+    respuesta = cliente.post(VERIFICAR, {"codigo": codigos[0]})
+    assert respuesta.status_code == 302
+    assert cliente.get("/admin/").status_code == 200
 
 
 def test_un_paciente_no_llega_a_la_verificacion():

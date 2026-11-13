@@ -1,0 +1,27 @@
+{% extends "web/base.html" %}
+{% block titulo %}Activar la verificación en dos pasos{% endblock %}
+{% block encabezado %}Verificación en dos pasos{% endblock %}
+{% block bajada %}Una capa extra de protección para tu cuenta{% endblock %}
+{% block contenido %}
+  <div class="card max-w-2xl">
+    <div class="card-header"><h2>Actívala en tres pasos</h2></div>
+    <ol class="mb-5 list-decimal space-y-2 pl-5 text-[0.9375rem]">
+      <li>Instala en tu teléfono una app de autenticación, por ejemplo <strong>Google Authenticator</strong> o <strong>Microsoft Authenticator</strong> (son gratis).</li>
+      <li>En la app, agrega una cuenta nueva y escanea este código QR:</li>
+    </ol>
+    <div class="mb-3 w-56 rounded-md bg-white p-2 ring-1 ring-borde" role="img" aria-label="Código QR para registrar MyPodo en tu app de autenticación">{{ qr }}</div>
+    <p class="mb-5 text-sm text-texto-secundario">¿No puedes escanearlo? Escribe esta clave en la app: <code class="break-all font-mono">{{ clave }}</code></p>
+    <form method="post" class="max-w-sm" novalidate>
+      {% csrf_token %}
+      <div class="form-group">
+        <label class="form-label" for="codigo">3. Escribe el código de 6 dígitos que muestra la app</label>
+        <input type="text" id="codigo" name="codigo" class="form-input text-lg tracking-widest" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required{% if errores.codigo %} aria-invalid="true"{% endif %}>
+        {% include "web/parciales/error_campo.html" with lista=errores.codigo %}
+      </div>
+      <div class="flex flex-wrap gap-3">
+        <button type="submit" class="btn btn-primary">Activar</button>
+        <a href="{{ volver }}" class="btn btn-ghost">Cancelar</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}

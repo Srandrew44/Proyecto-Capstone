@@ -1,0 +1,9 @@
+{% autoescape off %}Hola, {{ nombre }}:
+
+Se desactivó la verificación en dos pasos en tu cuenta de MyPodo ({{ consulta }}). Desde ahora basta la contraseña para iniciar sesión.
+
+Si no fuiste tú, recupera tu cuenta de inmediato: {{ enlace_recuperar }}
+y avisa a la consulta.
+
+MyPodo
+{% endautoescape %}

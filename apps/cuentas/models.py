@@ -254,3 +254,29 @@ class RegistroPendiente(models.Model):
 
     def __str__(self):
         return f"{self.email} (vence {self.vence_en:%d/%m %H:%M})"
+
+
+class CodigoRespaldo(models.Model):
+    """Código de un solo uso para entrar si se pierde el teléfono con la app de autenticación.
+
+    Se entregan 10 al activar la verificación en dos pasos y se muestran una sola vez. Se guarda
+    su huella (SHA-256), nunca el código: son aleatorios y largos, así que basta.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="codigos_respaldo"
+    )
+    huella = models.CharField(max_length=64)
+    usado_en = models.DateTimeField(null=True, blank=True)
+    creado_en = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        verbose_name = "código de respaldo"
+        verbose_name_plural = "códigos de respaldo"
+        constraints = [
+            models.UniqueConstraint(fields=["usuario", "huella"], name="codigo_respaldo_unico"),
+        ]
+
+    def __str__(self):
+        return f"Código de {self.usuario} ({'usado' if self.usado_en else 'disponible'})"

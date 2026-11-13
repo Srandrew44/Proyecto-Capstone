@@ -37,6 +37,8 @@ class RegistroPacienteSerializer(serializers.Serializer):
 class LoginSerializer(serializers.Serializer):
     email = serializers.CharField(max_length=254)
     password = serializers.CharField(write_only=True, trim_whitespace=False, max_length=128)
+    # Solo para cuentas con verificación en dos pasos: el código de la app o uno de respaldo.
+    codigo = serializers.CharField(required=False, allow_blank=True, max_length=20)
 
 
 class PerfilPacienteSerializer(serializers.Serializer):

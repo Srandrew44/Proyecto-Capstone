@@ -1,0 +1,11 @@
+{% autoescape off %}Hola, {{ nombre }}:
+
+Se activó la verificación en dos pasos en tu cuenta de MyPodo ({{ consulta }}). Desde ahora, al iniciar sesión se te pedirá también el código de tu app de autenticación.
+
+Guarda los códigos de respaldo que viste en pantalla: sirven si pierdes el teléfono.
+
+Si no fuiste tú, recupera tu cuenta de inmediato: {{ enlace_recuperar }}
+y avisa a la consulta.
+
+MyPodo
+{% endautoescape %}

@@ -5,6 +5,9 @@
 {% block bajada %}{{ consulta.nombre }}{% endblock %}
 {% block acciones %}<a href="{% url 'web:podologo-agenda' %}" class="btn btn-primary btn-sm">Abrir agenda del día</a>{% endblock %}
 {% block contenido %}
+  {% dos_pasos_estado user as dp %}{% if not dp.activa %}
+  <div class="alert alert-info mb-6" id="aviso-dos-pasos">{% include "web/parciales/icono.html" with nombre="candado" clase="h-5 w-5 shrink-0" %}<div class="flex-1"><strong>Protege las fichas de tus pacientes.</strong> Activa la verificación en dos pasos: aunque alguien conozca tu contraseña, no podrá entrar sin el código de tu teléfono.</div><a href="{% url 'web:dos-pasos-activar' %}" class="btn btn-primary btn-sm shrink-0">Activar</a></div>
+  {% endif %}
   <div class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4" id="kpis">
     <div class="stat-card"><div class="stat-label">Citas hoy</div><div class="stat-value" data-kpi="hoy">{{ citas_hoy|length }}</div></div>
     <div class="stat-card"><div class="stat-label">Realizadas hoy</div><div class="stat-value text-exito" data-kpi="realizadas">{{ realizadas_hoy }}</div></div>

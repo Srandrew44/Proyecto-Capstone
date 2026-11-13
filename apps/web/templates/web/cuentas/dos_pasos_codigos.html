@@ -1,0 +1,13 @@
+{% extends "web/base.html" %}
+{% block titulo %}Tus códigos de respaldo{% endblock %}
+{% block encabezado %}Tus códigos de respaldo{% endblock %}
+{% block bajada %}{% if nuevos %}Los códigos anteriores ya no sirven{% else %}La verificación en dos pasos quedó activa{% endif %}{% endblock %}
+{% block contenido %}
+  <div class="card max-w-2xl">
+    <div class="alert alert-warning mb-5" role="note">{% include "web/parciales/icono.html" with nombre="alerta" clase="h-5 w-5 shrink-0" %}<div><strong>Guárdalos ahora: no se volverán a mostrar.</strong> Cada código sirve <strong>una sola vez</strong> para entrar si pierdes el teléfono. Anótalos en papel o en tu gestor de contraseñas.</div></div>
+    <ul class="mb-6 grid grid-cols-2 gap-x-6 gap-y-2 font-mono text-lg" aria-label="Códigos de respaldo">
+      {% for c in codigos %}<li>{{ c }}</li>{% endfor %}
+    </ul>
+    <a href="{{ volver }}" class="btn btn-primary">Ya los guardé</a>
+  </div>
+{% endblock %}

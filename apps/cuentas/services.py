@@ -16,11 +16,12 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
+from django_otp import login as otp_login
 
 from apps.auditoria.models import RegistroAuditoria
 from apps.auditoria.services import ip_de, registrar
 
-from . import correos
+from . import correos, dos_pasos
 from .bloqueo import esta_bloqueado, registrar_fallo
 from .documentos import limpiar_documento, limpiar_foto
 from .models import Certificacion, Paciente, Profesional, RegistroPendiente, Usuario
@@ -39,6 +40,15 @@ class DemasiadosIntentos(Exception):
 
 class RegistroInvalido(Exception):
     """El enlace para confirmar el registro no sirve: venció, ya se usó o los datos chocan."""
+
+
+class FaltaSegundoPaso(Exception):
+    """La contraseña es correcta, pero la cuenta tiene verificación en dos pasos: falta el
+    código. Se lanza antes de abrir la sesión."""
+
+    def __init__(self, usuario):
+        super().__init__("Falta el código de verificación en dos pasos.")
+        self.usuario = usuario
 
 
 def _huella(texto: str) -> str:
@@ -364,8 +374,12 @@ def crear_profesional(
         )
 
 
-def iniciar_sesion(request, *, email, password) -> Usuario:
-    """Autentica, abre la sesión y deja constancia en la auditoría."""
+def iniciar_sesion(request, *, email, password, codigo=None) -> Usuario:
+    """Autentica, abre la sesión y deja constancia en la auditoría.
+
+    Si la cuenta tiene verificación en dos pasos, sin `codigo` lanza FaltaSegundoPaso (la web
+    lo pide en otra pantalla: completar_segundo_paso); con `codigo`, lo verifica aquí (API).
+    """
     email = email.strip().lower()
     ip = ip_de(request)
     if esta_bloqueado(email=email, ip=ip):
@@ -376,6 +390,10 @@ def iniciar_sesion(request, *, email, password) -> Usuario:
         # El fallo ya quedó en la auditoría, sin usuario (Anexo F, sección 4.5): lo registra
         # la señal user_login_failed (backends.py), que también cubre el panel /admin/.
         raise AutenticacionFallida
+    if dos_pasos.activa(usuario):
+        if not codigo:
+            raise FaltaSegundoPaso(usuario)
+        return completar_segundo_paso(request, usuario=usuario, codigo=codigo)
     login(request, usuario)
     registrar(
         accion=RegistroAuditoria.Accion.LOGIN,
@@ -384,6 +402,25 @@ def iniciar_sesion(request, *, email, password) -> Usuario:
         recurso_id=usuario.pk,
         ip=ip,
     )
+    return usuario
+
+
+def completar_segundo_paso(request, *, usuario, codigo: str) -> Usuario:
+    """Verifica el código (de la app o de respaldo) y recién ahí abre la sesión.
+
+    Un código incorrecto cuenta como inicio de sesión fallido: el freno de 5 por cuenta (y
+    30 por IP) también frena a quien prueba códigos.
+    """
+    ip = ip_de(request)
+    if esta_bloqueado(email=usuario.email, ip=ip):
+        registrar_fallo(email=usuario.email, ip=ip, bloqueado=True)
+        raise DemasiadosIntentos
+    disp = dos_pasos.verificar(usuario, codigo, ip=ip)
+    if disp is None:
+        registrar_fallo(email=usuario.email, ip=ip)
+        raise AutenticacionFallida
+    abrir_sesion(request, usuario)
+    otp_login(request, disp)  # la sesión queda verificada también para el panel /admin/
     return usuario
 
 
