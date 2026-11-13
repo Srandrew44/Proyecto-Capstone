@@ -13,6 +13,11 @@ jobs:
   # Aparte de las pruebas: si estas fallan, el escaneo de secretos igual corre.
   secretos:
     runs-on: ubuntu-latest
+    # En un PR, gitleaks pide a la API la lista de commits del PR: sin este permiso falla con
+    # 403 "Resource not accessible by integration".
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -34,7 +39,12 @@ jobs:
           python-version: "3.12"
       - run: pip install pip-audit
       - name: Auditoría de dependencias
-        run: pip-audit -r requirements/base.txt
+        # PYSEC-2026-1605 (marshmallow 3.26.1, denegación de servicio en Schema.load(many=True)):
+        # aceptado el 12/11/2026. Lo trae transbank-sdk 6.1.0, que fija marshmallow<=3.26.1 y es
+        # la última versión; solo lee respuestas de los servidores de Transbank, nunca datos de
+        # visitantes, y nuestro código no lo usa. Quitar esta excepción cuando Transbank libere
+        # el tope (revisar con cada versión nueva de transbank-sdk).
+        run: pip-audit -r requirements/base.txt --ignore-vuln PYSEC-2026-1605
 
   calidad:
     runs-on: ubuntu-latest

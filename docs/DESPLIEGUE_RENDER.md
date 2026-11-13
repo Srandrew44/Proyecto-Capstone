@@ -74,7 +74,15 @@ Opcionales, para la portada y la política de privacidad: `CONSULTA_DIRECCION`, 
 2. En **Senders, Domains & Dedicated IPs**, verifica el remitente:
    - lo ideal es un dominio propio, autenticado con los registros DNS que indica Brevo, para no caer en spam;
    - para probar basta un correo verificado.
-3. En **SMTP & API → API Keys**, crea una clave y pégala en `BREVO_API_KEY` en Render.
+3. En **SMTP & API → API Keys → Generar nueva clave API**, crea la clave:
+   - **Nombre:** `mypodo-render`.
+   - **Acceso:** **Restringido**, con **Emails transaccionales: Todos** y todo lo demás en
+     **Ninguno**. Si la clave se filtrara, solo serviría para enviar correos.
+   - Brevo la muestra una sola vez: pégala directo en `BREVO_API_KEY` en Render (nunca en un chat
+     ni en un archivo) y guarda con **Save, rebuild, and deploy**.
+   - **Vence al año, o antes si pasa 90 días sin usarse** (por ejemplo, unas vacaciones sin
+     reservas). Si dejan de llegar los correos, revisa en Brevo si venció y crea otra igual.
+     La creada el 12/11/2026 vence el 12/11/2027.
 4. Prueba: en el sitio, "¿Olvidaste tu contraseña?" con tu correo de administrador.
 
 **Tareas cada hora (una vez).** En GitHub, **Settings → Secrets and variables → Actions → New repository secret**, crea dos secretos:

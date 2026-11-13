@@ -6,7 +6,20 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # Las versiones menores y los parches llegan juntos en un solo PR por semana; las mayores,
+    # cada una en el suyo, para revisarlas con calma.
+    groups:
+      menores-y-parches:
+        update-types: [minor, patch]
+    ignore:
+      # Django se mantiene en la 5.2, la versión con soporte extendido (LTS) hasta abril de
+      # 2028. Pasar a la 6 es un cambio planificado, no una actualización automática.
+      - dependency-name: django
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+    groups:
+      acciones:
+        patterns: ["*"]
