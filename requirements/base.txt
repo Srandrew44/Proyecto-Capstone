@@ -3,7 +3,7 @@ djangorestframework==3.18.3
 django-environ==0.14.0
 psycopg[binary]==3.3.8
 argon2-cffi==25.1.0
-reportlab==4.2.5
+reportlab==5.1.0
 gunicorn==23.0.0
 whitenoise==6.12.0
 transbank-sdk==6.1.0
