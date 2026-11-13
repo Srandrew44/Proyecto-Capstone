@@ -130,6 +130,7 @@ def perfil_publico(request, pk):
         profesional=profesional,
         tratamientos=profesional.tratamientos.filter(activo=True),
         certificaciones=profesional.certificaciones_publicas(),
+        puede_reservar=agenda.tiene_horario(profesional),
         url_registro=URL_REGISTRO_PRESTADORES,
         plantilla_base=(
             "web/base.html" if request.user.is_authenticated else "web/asistente_publico.html"

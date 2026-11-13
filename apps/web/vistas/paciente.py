@@ -92,7 +92,8 @@ def reservar(request):
     con htmx; la URL guarda las elecciones, así que recargar no las pierde."""
     if request.method == "POST":
         return _confirmar_reserva(request)
-    profesionales = list(agenda.profesionales_activos())
+    # Solo los que tienen horario: con los demás no habría horas que elegir.
+    profesionales = list(agenda.profesionales_para_reservar())
     tratamientos = list(agenda.tratamientos_activos())
     elegido_p = _buscar(profesionales, request.GET.get("profesional"))
     if elegido_p is None and len(profesionales) == 1:
