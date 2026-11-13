@@ -6,13 +6,13 @@ const path = require('path');
 const destino = path.join(__dirname, '..', 'apps', 'web', 'static', 'web');
 const copias = [
   ['htmx.org/dist/htmx.min.js', 'vendor/htmx.min.js'],
-  ...[400, 500, 600, 700].map((peso) => [
-    `@fontsource/dm-sans/files/dm-sans-latin-${peso}-normal.woff2`,
-    `fuentes/dm-sans-${peso}.woff2`,
+  ...[600, 700].map((peso) => [
+    `@fontsource/figtree/files/figtree-latin-${peso}-normal.woff2`,
+    `fuentes/figtree-${peso}.woff2`,
   ]),
-  ...[500, 600, 700, 800].map((peso) => [
-    `@fontsource/poppins/files/poppins-latin-${peso}-normal.woff2`,
-    `fuentes/poppins-${peso}.woff2`,
+  ...[400, 500, 600].map((peso) => [
+    `@fontsource/noto-sans/files/noto-sans-latin-${peso}-normal.woff2`,
+    `fuentes/noto-sans-${peso}.woff2`,
   ]),
 ];
 

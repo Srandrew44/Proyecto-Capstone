@@ -7,8 +7,8 @@
     "watch": "tailwindcss -c tailwind.config.js -i estilos.css -o ../apps/web/static/web/css/app.css --watch"
   },
   "devDependencies": {
-    "@fontsource/dm-sans": "5.1.0",
-    "@fontsource/poppins": "5.1.0",
+    "@fontsource/figtree": "5.3.0",
+    "@fontsource/noto-sans": "5.3.0",
     "@tailwindcss/forms": "0.5.9",
     "htmx.org": "2.0.4",
     "tailwindcss": "3.4.17"

@@ -20,7 +20,7 @@
       <div class="flex flex-wrap gap-2">
         {% for nombre, inicio, fin in rangos %}
           <a href="{{ url }}?desde={{ inicio|date:'Y-m-d' }}&hasta={{ fin|date:'Y-m-d' }}" data-rango="{% cycle 'mes' 'anterior' '30' %}"
-            class="rounded-full border border-borde-fuerte px-3.5 py-1.5 text-sm font-medium text-texto no-underline hover:border-primario">{{ nombre }}</a>
+            class="inline-flex min-h-[40px] items-center rounded-full border border-borde-fuerte bg-white px-3.5 py-1.5 text-sm font-medium text-texto no-underline transition hover:border-primario hover:bg-primario-claro hover:text-primario-oscuro">{{ nombre }}</a>
         {% endfor %}
       </div>
     </div>

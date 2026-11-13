@@ -1,7 +1,6 @@
-/** Sistema de diseño de MyPodo (30/10/2026): azul índigo de base, naranja para las acciones
- * principales y títulos en Poppins, al estilo de los sitios de clínicas. `acento` (naranja
- * oscuro) es el de los botones y textos: cumple contraste AA con blanco; `acento-vivo` es solo
- * para detalles decorativos (íconos, subrayados, franjas). */
+/** Sistema de diseño de MyPodo (13/11/2026): tema teal clínico limpio, con títulos
+ * en Figtree y cuerpo en Noto Sans. `acento` se usa para acciones principales
+ * y cumple contraste AA con blanco; `acento-vivo` es solo decorativo. */
 module.exports = {
   content: [
     '../apps/**/templates/**/*.html',
@@ -13,27 +12,27 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        primario: { DEFAULT: '#3b3f9e', oscuro: '#2a2d78', claro: '#eceefb', violeta: '#5a3fa6' },
-        acento: { DEFAULT: '#c2410c', oscuro: '#9a3412', vivo: '#f26522', claro: '#fff1e8' },
-        fondo: '#f5f6fb',
-        borde: { DEFAULT: '#e3e5f0', fuerte: '#c7cbe0' },
-        texto: { DEFAULT: '#1d2046', secundario: '#575b7a', tenue: '#666a87' },
-        exito: { DEFAULT: '#237a50', fondo: '#e8f5ee' },
-        aviso: { DEFAULT: '#b45309', fondo: '#fef6e8' },
-        peligro: { DEFAULT: '#c0392b', fondo: '#fdecea' },
-        info: { DEFAULT: '#2563a8', fondo: '#e8f0fa' },
-        podologo: { DEFAULT: '#5a3fa6', claro: '#f0ecfa' },
+        primario: { DEFAULT: '#0F766E', oscuro: '#134E4A', claro: '#E6F2F0', violeta: '#115E59' },
+        acento: { DEFAULT: '#C2410C', oscuro: '#9A3412', vivo: '#EA580C', claro: '#FFF1E8' },
+        fondo: '#F6FAF9',
+        borde: { DEFAULT: '#DCE7E5', fuerte: '#B8CBC8' },
+        texto: { DEFAULT: '#1F2937', secundario: '#4A5A62', tenue: '#5B6B73' },
+        exito: { DEFAULT: '#15803D', fondo: '#ECFDF3' },
+        aviso: { DEFAULT: '#B45309', fondo: '#FFFBEB' },
+        peligro: { DEFAULT: '#B91C1C', fondo: '#FEF2F2' },
+        info: { DEFAULT: '#1D4ED8', fondo: '#EFF6FF' },
+        podologo: { DEFAULT: '#0E7490', claro: '#E0F2F7' },
       },
       fontFamily: {
-        sans: ['"DM Sans"', 'system-ui', 'sans-serif'],
-        titulo: ['Poppins', '"DM Sans"', 'system-ui', 'sans-serif'],
-        display: ['Poppins', '"DM Sans"', 'system-ui', 'sans-serif'],
+        sans: ['"Noto Sans"', 'system-ui', '-apple-system', '"Segoe UI"', 'sans-serif'],
+        titulo: ['Figtree', '"Noto Sans"', 'system-ui', 'sans-serif'],
+        display: ['Figtree', '"Noto Sans"', 'system-ui', 'sans-serif'],
       },
-      borderRadius: { sm: '6px', md: '8px', lg: '14px', xl: '22px' },
+      borderRadius: { sm: '6px', md: '8px', lg: '12px', xl: '16px' },
       boxShadow: {
-        sm: '0 2px 6px rgba(29, 32, 70, 0.05)',
-        md: '0 8px 24px rgba(29, 32, 70, 0.08)',
-        lg: '0 18px 44px rgba(29, 32, 70, 0.14)',
+        sm: '0 1px 2px rgba(16,40,38,.06)',
+        md: '0 1px 2px rgba(16,40,38,.06), 0 4px 12px rgba(16,40,38,.05)',
+        lg: '0 12px 32px rgba(16,40,38,.12)',
       },
     },
   },

@@ -1,22 +1,25 @@
 /* MyPodo — Tailwind. Las clases de componentes (btn, card, badge…) mantienen sus nombres para
-   que las plantillas se lean igual; el resto son utilidades. Estilo clínico: índigo de base,
-   naranja para las acciones principales y títulos en Poppins.
+   que las plantillas se lean igual; el resto son utilidades. Estilo clínico: teal de base,
+   naranja para las acciones principales y títulos en Figtree y cuerpo en Noto Sans.
    Se compila con `npm run build` en frontend/ y genera apps/web/static/web/css/app.css. */
 
-@font-face { font-family: 'DM Sans'; font-weight: 400; font-display: swap; src: url('../fuentes/dm-sans-400.woff2') format('woff2'); }
-@font-face { font-family: 'DM Sans'; font-weight: 500; font-display: swap; src: url('../fuentes/dm-sans-500.woff2') format('woff2'); }
-@font-face { font-family: 'DM Sans'; font-weight: 600; font-display: swap; src: url('../fuentes/dm-sans-600.woff2') format('woff2'); }
-@font-face { font-family: 'DM Sans'; font-weight: 700; font-display: swap; src: url('../fuentes/dm-sans-700.woff2') format('woff2'); }
-@font-face { font-family: 'Poppins'; font-weight: 500; font-display: swap; src: url('../fuentes/poppins-500.woff2') format('woff2'); }
-@font-face { font-family: 'Poppins'; font-weight: 600; font-display: swap; src: url('../fuentes/poppins-600.woff2') format('woff2'); }
-@font-face { font-family: 'Poppins'; font-weight: 700; font-display: swap; src: url('../fuentes/poppins-700.woff2') format('woff2'); }
-@font-face { font-family: 'Poppins'; font-weight: 800; font-display: swap; src: url('../fuentes/poppins-800.woff2') format('woff2'); }
+@font-face { font-family: 'Figtree'; font-weight: 600; font-display: swap; src: url('../fuentes/figtree-600.woff2') format('woff2'); }
+@font-face { font-family: 'Figtree'; font-weight: 700; font-display: swap; src: url('../fuentes/figtree-700.woff2') format('woff2'); }
+@font-face { font-family: 'Noto Sans'; font-weight: 400; font-display: swap; src: url('../fuentes/noto-sans-400.woff2') format('woff2'); }
+@font-face { font-family: 'Noto Sans'; font-weight: 500; font-display: swap; src: url('../fuentes/noto-sans-500.woff2') format('woff2'); }
+@font-face { font-family: 'Noto Sans'; font-weight: 600; font-display: swap; src: url('../fuentes/noto-sans-600.woff2') format('woff2'); }
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
   body { @apply bg-fondo font-sans leading-relaxed text-texto antialiased; }
   h1, h2, h3, h4 { @apply font-titulo font-semibold leading-snug text-texto; }
   h1 { @apply text-[1.75rem]; }
@@ -25,7 +28,7 @@
   a { @apply text-primario; }
   [hidden] { display: none !important; }
 
-  /* Foco visible: anillo de 3 px en índigo sobre fondo claro y en blanco sobre fondos oscuros
+  /* Foco visible: anillo de 3 px en teal sobre fondo claro y en blanco sobre fondos oscuros
      (menú lateral, franjas de la portada, pie). Solo con teclado (focus-visible). */
   :focus-visible { outline: 3px solid theme('colors.primario.DEFAULT'); outline-offset: 2px; }
   .zona-oscura :focus-visible { outline-color: #fff; }
@@ -35,12 +38,12 @@
 }
 
 @layer components {
-  /* Botones: el primario es naranja (la acción principal); el secundario, índigo. */
+  /* Botones: el primario es naranja (la acción principal); el secundario, teal. */
   .btn { @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-md px-5 py-2.5 font-titulo text-sm font-semibold leading-snug no-underline transition disabled:cursor-not-allowed disabled:opacity-50; }
   .btn-primary { @apply bg-acento text-white shadow-sm hover:bg-acento-oscuro; }
   .btn-accent { @apply bg-primario text-white shadow-sm hover:bg-primario-oscuro; }
   .btn-secondary { @apply border border-borde-fuerte bg-white text-primario hover:border-primario hover:bg-primario-claro; }
-  .btn-danger { @apply bg-peligro text-white hover:bg-[#a03025]; }
+  .btn-danger { @apply bg-peligro text-white hover:bg-[#991B1B]; }
   .btn-ghost { @apply bg-transparent px-3 py-2 text-texto-secundario hover:bg-primario-claro hover:text-primario; }
   .btn-sm { @apply px-3.5 py-1.5 text-[0.8125rem]; }
   /* Botón que solo lleva un ícono (cerrar, flechas): cuadrado. */
@@ -48,11 +51,11 @@
   .btn-block { @apply w-full; }
 
   /* Tarjetas y cifras */
-  .card { @apply rounded-lg border border-borde/70 bg-white p-6 shadow-md; }
+  .card { @apply rounded-lg border border-borde bg-white p-6 shadow-md; }
   .card-header { @apply mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-borde pb-4; }
   .card-header h2, .card-header h3 { @apply text-lg; }
-  .card-header h2, .card-header h3 { @apply relative pl-3.5 before:absolute before:inset-y-1 before:left-0 before:w-1 before:rounded-full before:bg-acento-vivo; }
-  .stat-card { @apply relative overflow-hidden rounded-lg border border-borde/70 bg-white px-6 py-5 shadow-md before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-gradient-to-r before:from-primario before:to-acento-vivo; }
+  .card-header h2, .card-header h3 { @apply relative pl-3.5 before:absolute before:inset-y-1 before:left-0 before:w-1 before:rounded-full before:bg-primario; }
+  .stat-card { @apply relative overflow-hidden rounded-lg border border-borde bg-white px-6 py-5 shadow-md; }
   .stat-label { @apply mb-1.5 text-[0.8125rem] font-medium text-texto-tenue; }
   .stat-value { @apply font-titulo text-[1.75rem] font-bold leading-tight text-primario-oscuro; }
   .stat-nota { @apply mt-1.5 text-xs text-texto-secundario; }
@@ -63,7 +66,7 @@
   .antetitulo { @apply mb-2 inline-block font-titulo text-sm font-semibold uppercase tracking-widest text-acento; }
 
   /* Etiquetas de estado */
-  .badge { @apply inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[0.6875rem] font-semibold uppercase tracking-wide; }
+  .badge { @apply inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold; }
   .badge-success { @apply bg-exito-fondo text-exito; }
   .badge-warning { @apply bg-aviso-fondo text-aviso; }
   .badge-danger { @apply bg-peligro-fondo text-peligro; }
@@ -79,6 +82,7 @@
   .form-label { @apply mb-1.5 block text-[0.8125rem] font-semibold text-texto; }
   .form-input, .form-select, .form-textarea { @apply block w-full rounded-md border-borde-fuerte bg-white px-3.5 py-2.5 text-[0.9375rem] text-texto focus:border-primario focus:outline-none focus:ring-2 focus:ring-primario; }
   .form-textarea { @apply min-h-[88px]; }
+  .form-select { @apply pr-10; }
   .form-check { @apply h-4 w-4 rounded border-borde-fuerte text-acento focus:ring-2 focus:ring-primario focus:ring-offset-2; }
   .form-error { @apply mt-1 text-[0.8125rem] text-peligro; }
   .form-ayuda { @apply mt-1 text-xs text-texto-tenue; }
@@ -90,7 +94,7 @@
   .alert-warning { @apply border-l-acento-vivo bg-acento-claro text-acento-oscuro; }
   .alert-danger { @apply border-l-peligro bg-peligro-fondo text-peligro; }
 
-  /* Menú lateral (fondo índigo) */
+  /* Menú lateral (fondo teal) */
   .nav-section-label { @apply px-3 pb-1.5 pt-4 text-[0.6875rem] font-semibold uppercase tracking-widest text-white/50; }
   .nav-link { @apply relative mb-0.5 flex w-full items-center gap-2.5 rounded-md px-3 py-2.5 text-left text-sm font-medium text-white/75 no-underline transition hover:bg-white/10 hover:text-white; }
   .nav-link.active { @apply bg-white/15 text-white before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-full before:bg-acento-vivo; }
@@ -148,4 +152,4 @@
 .htmx-request .htmx-indicator, .htmx-request.htmx-indicator { opacity: 1; }
 form.htmx-request button[type="submit"], button.htmx-request { opacity: 0.6; pointer-events: none; }
 
-dialog::backdrop { background: rgba(29, 32, 70, 0.5); }
+dialog::backdrop { background: rgba(16, 40, 38, 0.5); }

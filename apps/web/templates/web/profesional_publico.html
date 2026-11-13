@@ -19,7 +19,7 @@
       {% if profesional.foto_actualizada_en %}
         <img src="{% url 'web:profesional-foto' profesional.pk %}?v={{ profesional.foto_actualizada_en|date:'U' }}" alt="Foto de {{ profesional.usuario.nombre }} {{ profesional.usuario.apellido }}" class="mx-auto h-36 w-36 rounded-full object-cover shadow-md ring-4 ring-primario-claro">
       {% else %}
-        <span class="mx-auto grid h-36 w-36 place-items-center rounded-full bg-gradient-to-br from-primario to-primario-violeta font-titulo text-5xl font-bold text-white shadow-md">{{ profesional.usuario.nombre|first }}{{ profesional.usuario.apellido|first }}</span>
+        <span class="mx-auto grid h-36 w-36 place-items-center rounded-full bg-primario font-titulo text-5xl font-bold text-white shadow-md">{{ profesional.usuario.nombre|first }}{{ profesional.usuario.apellido|first }}</span>
       {% endif %}
       <h2 class="titulo-display mt-4 text-2xl">{{ profesional.usuario.nombre }} {{ profesional.usuario.apellido }}</h2>
       <p class="text-texto-secundario">{{ profesional.especialidad }}</p>

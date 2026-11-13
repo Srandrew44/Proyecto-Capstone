@@ -44,7 +44,7 @@
   <main id="contenido" tabindex="-1">
 
   {# Portada principal #}
-  <section class="zona-oscura relative overflow-hidden bg-gradient-to-br from-primario-oscuro via-primario to-primario-violeta text-white">
+  <section class="zona-oscura relative overflow-hidden bg-primario-oscuro text-white">
     <div class="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-white/5" aria-hidden="true"></div>
     <div class="pointer-events-none absolute -bottom-32 left-1/3 h-80 w-80 rounded-full bg-acento-vivo/10" aria-hidden="true"></div>
     <div class="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pb-28 pt-14 lg:grid-cols-[1.1fr_0.9fr] lg:pb-36 lg:pt-20">
@@ -102,7 +102,7 @@
   {# Bienvenida #}
   <section class="mx-auto grid max-w-6xl items-center gap-12 px-4 py-20 lg:grid-cols-2">
     <div class="relative">
-      <div class="rounded-xl bg-gradient-to-br from-primario to-primario-violeta p-8 text-white shadow-lg">
+      <div class="rounded-xl bg-primario p-8 text-white shadow-lg">
         <p class="font-titulo text-sm font-semibold uppercase tracking-widest text-white/70">Nuestra consulta</p>
         <div class="mt-6 grid grid-cols-2 gap-4">
           <div class="rounded-lg bg-white/10 p-5"><p class="font-titulo text-4xl font-bold">{{ profesionales|length }}</p><p class="text-sm text-white/75">podólogo{{ profesionales|length|pluralize }} en la agenda</p></div>
@@ -175,7 +175,7 @@
       <ol class="space-y-5">
         {% for titulo, texto in pasos %}
           <li class="flex gap-4">
-            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-primario to-primario-violeta font-titulo font-bold text-white">{{ forloop.counter }}</span>
+            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primario font-titulo font-bold text-white">{{ forloop.counter }}</span>
             <div><p class="font-titulo font-semibold text-texto">{{ titulo }}</p><p class="text-sm text-texto-secundario">{{ texto }}</p></div>
           </li>
         {% endfor %}
@@ -197,7 +197,7 @@
             <div class="group overflow-hidden rounded-lg border border-borde bg-white text-center shadow-sm transition hover:shadow-lg">
               <div class="grid h-40 place-items-center bg-gradient-to-br from-primario-claro to-[#f6eefc]">
                 {% if p.foto_actualizada_en %}<img src="{% url 'web:profesional-foto' p.pk %}?v={{ p.foto_actualizada_en|date:'U' }}" alt="Foto de {{ p.usuario.nombre }} {{ p.usuario.apellido }}" class="h-24 w-24 rounded-full object-cover shadow-md ring-4 ring-white">
-                {% else %}<span class="grid h-24 w-24 place-items-center rounded-full bg-gradient-to-br from-primario to-primario-violeta font-titulo text-3xl font-bold text-white shadow-md ring-4 ring-white">{{ p.usuario.nombre|first }}{{ p.usuario.apellido|first }}</span>{% endif %}
+                {% else %}<span class="grid h-24 w-24 place-items-center rounded-full bg-primario font-titulo text-3xl font-bold text-white shadow-md ring-4 ring-white">{{ p.usuario.nombre|first }}{{ p.usuario.apellido|first }}</span>{% endif %}
               </div>
               <div class="border-t-4 border-acento-vivo p-5">
                 <h3 class="text-base font-semibold text-primario-oscuro">{{ p.usuario.nombre }} {{ p.usuario.apellido }}</h3>
@@ -214,7 +214,7 @@
 
   {# Llamado a reservar #}
   <section class="mx-auto max-w-6xl px-4 py-16">
-    <div class="zona-oscura flex flex-col items-start justify-between gap-6 overflow-hidden rounded-xl bg-gradient-to-r from-primario to-primario-violeta p-8 text-white shadow-lg sm:p-10 md:flex-row md:items-center">
+    <div class="zona-oscura flex flex-col items-start justify-between gap-6 overflow-hidden rounded-xl bg-primario p-8 text-white shadow-lg sm:p-10 md:flex-row md:items-center">
       <div class="flex items-center gap-5">
         <span class="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-acento text-white">{% include "web/parciales/icono.html" with nombre="calendario" clase="h-8 w-8" %}</span>
         <div>

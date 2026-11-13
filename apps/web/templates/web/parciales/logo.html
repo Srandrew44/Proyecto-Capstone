@@ -1,12 +1,12 @@
-{# Logo de MyPodo: una huella en naranja y el nombre. `claro` para fondos oscuros. #}
+{# Logo de MyPodo: huella sobre teal (naranja en fondos oscuros) y nombre con acento decorativo. `claro` para fondos oscuros. #}
 <span class="inline-flex items-center gap-2 font-titulo text-[1.375rem] font-bold leading-none tracking-tight {% if claro %}text-white{% else %}text-primario-oscuro{% endif %}">
   <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
-    <rect width="32" height="32" rx="9" class="fill-acento-vivo"/>
+    <rect width="32" height="32" rx="9" class="{% if claro %}fill-acento-vivo{% else %}fill-primario{% endif %}"/>
     <g class="fill-white">
       <path d="M16.5 12.5c3.2 0 5 2.6 4.6 6.4-.4 3.6-1.8 7.6-4.9 7.6-2.6 0-3.2-2.7-3.3-5.2-.2-4.6.6-8.8 3.6-8.8z"/>
       <circle cx="21.4" cy="8.4" r="2.1"/><circle cx="17.2" cy="6.9" r="1.6"/><circle cx="13.6" cy="7.6" r="1.4"/>
       <circle cx="10.9" cy="9.6" r="1.2"/><circle cx="9.3" cy="12.4" r="1.05"/>
     </g>
   </svg>
-  <span>My<span class="{% if claro %}text-acento-vivo{% else %}text-acento{% endif %}">Podo</span></span>
+  <span>My<span class="{% if claro %}text-acento-vivo{% else %}text-acento-vivo{% endif %}">Podo</span></span>
 </span>
