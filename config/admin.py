@@ -1,30 +1,29 @@
 """Panel de administración con verificación en dos pasos (código de una app de autenticación).
 
 Quien tiene acceso al panel ve datos de todos los pacientes: además de la contraseña, se le pide
-un código de 6 dígitos de una app como Google Authenticator. La primera vez se le muestra un QR
-para registrar la app; desde entonces, el código en cada sesión nueva. Si alguien pierde el
-teléfono: `python manage.py quitar_2fa <correo>` y vuelve a registrarla.
+un código de 6 dígitos de una app como Google Authenticator (o un código de respaldo). La
+primera vez se le muestra un QR para registrar la app y se le entregan 10 códigos de respaldo;
+desde entonces, el código en cada sesión nueva. La lógica está en apps.cuentas.dos_pasos, la
+misma de la verificación opcional de pacientes y podólogos. Si alguien pierde el teléfono y los
+códigos: otro administrador borra su dispositivo en el panel, o `manage.py quitar_2fa <correo>`.
 """
 
-import base64
 from urllib.parse import urlencode
 
-import qrcode
-import qrcode.image.svg
 from django.conf import settings
 from django.contrib import admin
+from django.core.exceptions import ValidationError
 from django.shortcuts import redirect
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.safestring import mark_safe
 from django_otp import login as otp_login
-from django_otp.plugins.otp_totp.models import TOTPDevice
 
-
-def _qr_svg(texto: str) -> str:
-    imagen = qrcode.make(texto, image_factory=qrcode.image.svg.SvgPathImage, box_size=8)
-    return imagen.to_string(encoding="unicode")
+from apps.auditoria.services import ip_de
+from apps.cuentas import dos_pasos
+from apps.cuentas.bloqueo import esta_bloqueado, registrar_fallo
+from apps.cuentas.services import sitio_de
 
 
 class SitioAdmin(admin.AdminSite):
@@ -68,36 +67,50 @@ class SitioAdmin(admin.AdminSite):
         if not self._falta_2fa(request):
             return redirect(destino)
 
-        dispositivo = TOTPDevice.objects.filter(user=usuario, confirmed=True).first()
-        registrar = dispositivo is None
-        if registrar:
-            dispositivo = TOTPDevice.objects.filter(
-                user=usuario, confirmed=False
-            ).first() or TOTPDevice.objects.create(
-                user=usuario, name="App de autenticación", confirmed=False
-            )
-
+        registrar = not dos_pasos.activa(usuario)
+        ip = ip_de(request)
         error = ""
         if request.method == "POST":
-            codigo = request.POST.get("codigo", "").replace(" ", "")
-            # verify_token aplica su propio freno: tras cada fallo hay que esperar más.
-            if codigo.isdigit() and dispositivo.verify_token(codigo):
-                if registrar:
-                    dispositivo.confirmed = True
-                    dispositivo.save(update_fields=["confirmed"])
-                otp_login(request, dispositivo)
-                return redirect(destino)
-            error = "El código no es correcto o ya cambió. Escribe el que muestra la app ahora."
+            codigo = request.POST.get("codigo", "")
+            if esta_bloqueado(email=usuario.email, ip=ip):
+                error = "Demasiados intentos fallidos. Espera 15 minutos y vuelve a intentar."
+            elif registrar:
+                try:
+                    codigos = dos_pasos.confirmar(
+                        usuario, codigo=codigo, sitio=sitio_de(request), ip=ip
+                    )
+                except ValidationError as exc:
+                    error = exc.message_dict["codigo"][0]
+                else:
+                    otp_login(request, dos_pasos.dispositivo(usuario))
+                    return self._mostrar_codigos(request, codigos, destino)
+            else:
+                disp = dos_pasos.verificar(usuario, codigo, ip=ip)
+                if disp is not None:
+                    otp_login(request, disp)
+                    return redirect(destino)
+                error = "El código no es correcto o ya cambió. Escribe el que muestra la app ahora."
+            if error and not error.startswith("Demasiados"):
+                # Cuenta para el freno de intentos, igual que una contraseña equivocada.
+                registrar_fallo(email=usuario.email, ip=ip)
 
-        contexto = {
-            **self.each_context(request),
-            "title": "Verificación en dos pasos",
-            "registrar": registrar,
-            "qr": mark_safe(_qr_svg(dispositivo.config_url)) if registrar else "",  # noqa: S308
-            "clave": base64.b32encode(dispositivo.bin_key).decode() if registrar else "",
-            "error": error,
-            "next": destino,
-        }
+        contexto = {**self.each_context(request), "title": "Verificación en dos pasos"}
+        if registrar:
+            disp = dos_pasos.preparar(usuario)
+            contexto.update(
+                qr=mark_safe(dos_pasos.qr_svg(disp)),  # noqa: S308 (SVG generado aquí)
+                clave=dos_pasos.clave_texto(disp),
+            )
+        contexto.update(registrar=registrar, error=error, next=destino)
         return TemplateResponse(
             request, "admin/verificar_2fa.html", contexto, status=400 if error else 200
         )
+
+    def _mostrar_codigos(self, request, codigos, destino):
+        contexto = {
+            **self.each_context(request),
+            "title": "Tus códigos de respaldo",
+            "codigos": codigos,
+            "next": destino,
+        }
+        return TemplateResponse(request, "admin/codigos_respaldo.html", contexto)

@@ -1,0 +1,18 @@
+{% extends "web/cuentas/marco.html" %}
+{% block titulo %}Verificación en dos pasos{% endblock %}
+{% block contenido_cuenta %}
+      <h1 class="titulo-display mb-1">Escribe tu código</h1>
+      <p class="mb-6 text-texto-secundario">Tu cuenta tiene verificación en dos pasos. Abre tu app de autenticación y escribe el código de 6 dígitos.</p>
+      <form id="form-codigo" method="post" action="{% url 'web:entrar-codigo' %}" novalidate>
+        {% csrf_token %}
+        <div class="form-group">
+          <label class="form-label" for="codigo">Código</label>
+          <input type="text" id="codigo" name="codigo" class="form-input text-lg tracking-widest" autocomplete="one-time-code" maxlength="20" aria-describedby="codigo-ayuda" required autofocus{% if errores.codigo %} aria-invalid="true"{% endif %}>
+          {% include "web/parciales/error_campo.html" with lista=errores.codigo %}
+          <p class="form-ayuda" id="codigo-ayuda">¿Perdiste el teléfono? Escribe uno de tus códigos de respaldo (por ejemplo <span class="font-mono">abcde-fghij</span>). Cada uno sirve una sola vez.</p>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block py-3.5 text-base">Verificar y entrar</button>
+        <p class="mt-3 text-center text-sm"><a href="{% url 'web:entrar' %}">Volver a iniciar sesión</a></p>
+        <p class="mt-3 text-xs text-texto-tenue">Si perdiste el teléfono y también los códigos de respaldo, comunícate con la consulta para que te quiten la verificación.</p>
+      </form>
+{% endblock %}

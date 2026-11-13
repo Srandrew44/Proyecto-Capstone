@@ -1,5 +1,6 @@
 """Portada, entrar, registrarse y salir."""
 
+import time
 from urllib.parse import urlencode
 
 from django.conf import settings
@@ -12,6 +13,7 @@ from apps.agenda import selectors as agenda
 from apps.auditoria.services import ip_de
 from apps.cuentas import services
 from apps.cuentas.api.serializers import LoginSerializer, RegistroPacienteSerializer
+from apps.cuentas.models import Usuario
 
 from .comun import (
     contexto_base,
@@ -109,7 +111,63 @@ def _entrar(request):
         return {"general": ["Correo o contraseña incorrectos."]}
     except services.DemasiadosIntentos:
         return {"general": ["Demasiados intentos fallidos. Espera 15 minutos y vuelve a intentar."]}
+    except services.FaltaSegundoPaso as falta:
+        # La contraseña es correcta, pero la sesión no se abre hasta escribir el código.
+        request.session[SEGUNDO_PASO] = {
+            "usuario": str(falta.usuario.pk),
+            "desde": time.time(),
+            "next": destino_seguro(request),
+            "intentos": 0,
+        }
+        return redirect("web:entrar-codigo")
     return redirect(destino_seguro(request) or inicio_de(usuario))
+
+
+# Segundo paso del login: cuánto dura la espera del código y cuántos intentos se permiten en
+# ella (aparte, cada fallo cuenta para el freno de 5 por cuenta de bloqueo.py).
+SEGUNDO_PASO = "dos_pasos_pendiente"
+VIGENCIA_SEGUNDO_PASO = 300
+MAX_INTENTOS_CODIGO = 5
+AVISO_REPETIR = "Vuelve a escribir tu correo y tu contraseña."
+
+
+def entrar_codigo(request):
+    """Pide el código de la app (o de respaldo) a quien ya puso bien su contraseña."""
+    if request.user.is_authenticated:
+        return redirect(inicio_de(request.user))
+    pendiente = request.session.get(SEGUNDO_PASO)
+    usuario = None
+    if pendiente and time.time() - pendiente["desde"] < VIGENCIA_SEGUNDO_PASO:
+        usuario = Usuario.objects.filter(pk=pendiente["usuario"], is_active=True).first()
+    if usuario is None:
+        request.session.pop(SEGUNDO_PASO, None)
+        return redirigir(request, reverse("web:entrar"), AVISO_REPETIR, "info")
+    errores = {}
+    if request.method == "POST":
+        try:
+            services.completar_segundo_paso(
+                request, usuario=usuario, codigo=request.POST.get("codigo", "")
+            )
+        except services.DemasiadosIntentos:
+            request.session.pop(SEGUNDO_PASO, None)
+            return redirigir(
+                request,
+                reverse("web:entrar"),
+                "Demasiados intentos fallidos. Espera 15 minutos y vuelve a intentar.",
+                "warning",
+            )
+        except services.AutenticacionFallida:
+            pendiente["intentos"] += 1
+            if pendiente["intentos"] >= MAX_INTENTOS_CODIGO:
+                request.session.pop(SEGUNDO_PASO, None)
+                return redirigir(request, reverse("web:entrar"), AVISO_REPETIR, "warning")
+            request.session[SEGUNDO_PASO] = pendiente
+            errores = {"codigo": ["El código no es correcto o ya cambió. Prueba con el actual."]}
+        else:
+            request.session.pop(SEGUNDO_PASO, None)
+            return redirect(ruta_segura(request, pendiente["next"]) or inicio_de(usuario))
+    contexto = contexto_base(errores=errores)
+    return render(request, "web/cuentas/codigo.html", contexto, status=400 if errores else 200)
 
 
 def _registrar(request):

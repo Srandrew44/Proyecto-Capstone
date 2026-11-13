@@ -3,6 +3,7 @@ from django.urls import path
 from .vistas import (
     acceso,
     asistente,
+    dos_pasos,
     general,
     informes,
     paciente,
@@ -16,6 +17,7 @@ app_name = "web"
 urlpatterns = [
     path("", acceso.portada, name="portada"),
     path("entrar/", acceso.entrar, name="entrar"),
+    path("entrar/codigo/", acceso.entrar_codigo, name="entrar-codigo"),
     path("salir/", acceso.salir, name="salir"),
     path("registro/confirmar/<str:token>/", acceso.confirmar_registro, name="registro-confirmar"),
     path("recuperar/", acceso.recuperar, name="recuperar"),
@@ -25,6 +27,10 @@ urlpatterns = [
         name="recuperar-confirmar",
     ),
     path("privacidad/", acceso.privacidad, name="privacidad"),
+    # Verificación en dos pasos opcional (pacientes y podólogos), desde "Mi perfil"
+    path("cuenta/dos-pasos/activar/", dos_pasos.activar, name="dos-pasos-activar"),
+    path("cuenta/dos-pasos/desactivar/", dos_pasos.desactivar, name="dos-pasos-desactivar"),
+    path("cuenta/dos-pasos/codigos/", dos_pasos.codigos, name="dos-pasos-codigos"),
     path("mi-panel/", acceso.mi_inicio, name="mi-panel"),
     path("notificaciones/", general.notificaciones, name="notificaciones"),
     path("informes/", informes.informes, name="informes"),

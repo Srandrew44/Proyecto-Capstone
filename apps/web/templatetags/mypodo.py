@@ -114,3 +114,12 @@ def rut(valor) -> str:
     if not guion or not cuerpo.isdigit():
         return texto
     return f"{int(cuerpo):,}".replace(",", ".") + "-" + dv
+
+
+@register.simple_tag
+def dos_pasos_estado(usuario) -> dict:
+    """Si la cuenta tiene verificación en dos pasos y cuántos códigos de respaldo le quedan."""
+    from apps.cuentas import dos_pasos
+
+    activa = dos_pasos.activa(usuario)
+    return {"activa": activa, "quedan": dos_pasos.codigos_disponibles(usuario) if activa else 0}

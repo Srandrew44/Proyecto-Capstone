@@ -1,0 +1,10 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<div id="content-main" style="max-width: 520px">
+  <p>La verificación en dos pasos quedó activa. Estos son tus <strong>códigos de respaldo</strong>: cada uno sirve <strong>una sola vez</strong> para entrar si pierdes el teléfono. Guárdalos en un lugar seguro (impresos o en tu gestor de contraseñas). <strong>No se volverán a mostrar.</strong></p>
+  <ul style="columns: 2; font-family: monospace; font-size: 1.1em; list-style: none; padding: 0">
+    {% for c in codigos %}<li>{{ c }}</li>{% endfor %}
+  </ul>
+  <p><a class="button" href="{{ next }}">Ya los guardé, continuar</a></p>
+</div>
+{% endblock %}

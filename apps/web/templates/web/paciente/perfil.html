@@ -2,7 +2,7 @@
 {% load mypodo %}
 {% block titulo %}Mi perfil{% endblock %}
 {% block encabezado %}Mi perfil{% endblock %}
-{% block bajada %}Tus datos de contacto y tu contraseña{% endblock %}
+{% block bajada %}Tus datos de contacto, tu contraseña y la verificación en dos pasos{% endblock %}
 {% block contenido %}
   {% with paciente=user.paciente %}
   <div class="grid gap-5 lg:grid-cols-2">
@@ -62,5 +62,6 @@
     </div>
   </div>
   <div class="mt-5">{% include "web/parciales/cambiar_clave.html" %}</div>
+  <div class="mt-5">{% include "web/parciales/dos_pasos.html" %}</div>
   {% endwith %}
 {% endblock %}
