@@ -1,7 +1,8 @@
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-extend-exclude = ["**/migrations/*.py"]
+# Generados: las migraciones y los trazos del dibujo de los pies (scripts/vectorizar_pies.py).
+extend-exclude = ["**/migrations/*.py", "apps/web/pies_trazos.py"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "DJ"]

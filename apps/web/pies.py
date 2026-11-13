@@ -1,23 +1,32 @@
 """Dibujo de los pies de la ficha podológica, con la simbología del podólogo.
 
-El dibujo es la imagen de la ficha en papel del cliente (static/web/img/ficha_pies.png, recortada
-de la ficha podológica completa que entregó Matías el 13/11/2026 y ampliada al doble): planta
+El dibujo reproduce en vectores el de la ficha en papel del cliente (13/11/2026): planta
 derecha, dorso derecho, dorso izquierdo y planta izquierda, con los dorsos con los dedos hacia
-abajo y los ortejos mayores al centro.
-Encima van cuatro zonas, una por vista, donde se hace clic para marcar. Cada marca se guarda con
-x e y de 0 a 1 dentro de su vista (apps.clinica.models.MarcaPie); aquí se pasan a coordenadas
-del SVG, que son los píxeles de la imagen.
+abajo y los ortejos mayores al centro. Sus trazos están en apps/web/pies_trazos.py, generado
+desde la ficha con scripts/vectorizar_pies.py: no es la imagen pegada, sino líneas SVG con la
+misma forma, nítidas a cualquier tamaño.
 
-Para cambiar la imagen por una de mejor calidad: reemplazar el archivo y, si cambian sus
-medidas o la posición de los pies, ajustar IMAGEN y VISTAS.
+Encima van cuatro zonas, una por vista, donde se sueltan (o se hace clic para poner) los
+símbolos. Cada marca se guarda con x e y de 0 a 1 dentro de su vista
+(apps.clinica.models.MarcaPie); aquí se pasan a coordenadas del SVG.
 """
 
 import json
 
 from apps.clinica.models import MarcaPie
 
-IMAGEN = {"ruta": "web/img/ficha_pies.png", "ancho": 1044, "alto": 548}
-# Cada vista: desde qué x empieza y cuánto mide en la imagen (todas ocupan el alto completo).
+from . import pies_trazos
+
+DIBUJO = {
+    "ancho": pies_trazos.ANCHO,
+    "alto": pies_trazos.ALTO,
+    "trazos": pies_trazos.TRAZOS,
+    "rotulos": [
+        {**rotulo, "texto": texto}
+        for rotulo, texto in zip(pies_trazos.ROTULOS, ("DERECHO", "IZQUIERDO"), strict=True)
+    ],
+}
+# Cada vista: desde qué x empieza y cuánto mide en el dibujo (todas ocupan el alto completo).
 # Los cortes van por los espacios entre un pie y el siguiente.
 VISTAS = [
     (MarcaPie.Vista.PLANTA_DERECHO, 12, 214),
@@ -58,7 +67,7 @@ def _posicion(marca):
     """Coordenadas en el SVG del centro de una marca (objeto o diccionario)."""
     leer = marca.get if isinstance(marca, dict) else lambda campo: getattr(marca, campo)
     x0, ancho = ZONA[leer("vista")]
-    return x0 + float(leer("x")) * ancho, float(leer("y")) * IMAGEN["alto"], leer
+    return x0 + float(leer("x")) * ancho, float(leer("y")) * DIBUJO["alto"], leer
 
 
 def _valida(marca) -> bool:
@@ -100,7 +109,7 @@ def dibujo(marcas=()) -> dict:
             {"codigo": vista.value, "nombre": vista.label, "x0": x0, "ancho": ancho}
             for vista, x0, ancho in VISTAS
         ],
-        "imagen": IMAGEN,
+        "dibujo": DIBUJO,
         "simbolos": SIMBOLOS,
         "marcas": lista,
         # Para el campo oculto del formulario: lo lee y lo actualiza static/web/js/pies.js.
