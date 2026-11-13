@@ -1,6 +1,6 @@
 {# Dibujo de los pies con la simbología (contexto de apps/web/pies.py). Editable: lo maneja static/web/js/pies.js. #}
-{% load l10n %}{% localize off %}
-<div class="dibujo-pies" data-dibujo-pies{% if editable %} data-editable{% endif %}>
+{% load l10n static %}{% localize off %}
+<div class="dibujo-pies" data-dibujo-pies{% if editable %} data-editable{% endif %} data-tamano="{{ tamano }}">
   {% if editable %}
     <p class="mb-2 text-xs text-texto-secundario">Elige un símbolo y haz clic sobre el pie para marcarlo. Haz clic sobre una marca para quitarla.</p>
     <div class="mb-3 flex flex-wrap gap-2" role="group" aria-label="Simbología">
@@ -16,29 +16,18 @@
   {% endif %}
 
   <div class="overflow-x-auto">
-    <svg viewBox="0 0 {{ ancho }} {{ alto|add:26 }}" class="min-w-[560px] w-full select-none" role="img"
+    {# El dibujo es la imagen de la ficha en papel; las coordenadas del SVG son sus píxeles. #}
+    <svg viewBox="0 0 {{ imagen.ancho }} {{ imagen.alto }}" class="min-w-[560px] w-full select-none bg-white" role="img"
       aria-label="Dibujo de los pies{% if marcas %} con {{ marcas|length }} marca{{ marcas|length|pluralize }}{% endif %}" data-lienzo>
-      {% for v in vistas %}
-        <g transform="translate({% if v.reflejar %}{{ v.x0|add:ancho_vista }} 0) scale(-1 1{% else %}{{ v.x0 }} 0{% endif %})"
-          class="fill-white stroke-texto-tenue" stroke-width="1.5">
-          {% if v.es_planta %}
-            <path d="{{ planta.contorno }}"/>
-            {% for cx, cy, rx, ry in planta.dedos %}<ellipse cx="{{ cx }}" cy="{{ cy }}" rx="{{ rx }}" ry="{{ ry }}"/>{% endfor %}
-          {% else %}
-            <path d="{{ dorso.contorno }}"/>
-            {% for x1, y1, x2, y2 in dorso.lineas %}<line x1="{{ x1 }}" y1="{{ y1 }}" x2="{{ x2 }}" y2="{{ y2 }}" class="stroke-borde-fuerte" stroke-dasharray="3 5"/>{% endfor %}
-            {% for d in dorso.dedos %}
-              <rect x="{{ d.x }}" y="{{ d.y }}" width="{{ d.ancho }}" height="{{ d.alto }}" rx="{{ d.radio }}"/>
-              <rect x="{{ d.ux }}" y="{{ d.uy }}" width="{{ d.uancho }}" height="{{ d.ualto }}" rx="3" class="stroke-borde-fuerte"/>
-            {% endfor %}
-          {% endif %}
-        </g>
-        <text x="{{ v.centro }}" y="{{ alto|add:20 }}" text-anchor="middle" font-size="11" class="fill-texto-tenue">{{ v.nombre }}</text>
-        {% if editable %}
-          <rect x="{{ v.x0 }}" y="0" width="{{ ancho_vista }}" height="{{ alto }}" fill="transparent" class="cursor-crosshair"
-            data-zona="{{ v.codigo }}" data-nombre="{{ v.nombre }}" data-x0="{{ v.x0 }}" data-ancho="{{ ancho_vista }}" data-alto="{{ alto }}"/>
-        {% endif %}
-      {% endfor %}
+      <image href="{% static imagen.ruta %}" x="0" y="0" width="{{ imagen.ancho }}" height="{{ imagen.alto }}" preserveAspectRatio="none"/>
+      {% if editable %}
+        {% for v in vistas %}
+          <rect x="{{ v.x0 }}" y="0" width="{{ v.ancho }}" height="{{ imagen.alto }}" fill="transparent" class="cursor-crosshair"
+            data-zona="{{ v.codigo }}" data-nombre="{{ v.nombre }}" data-x0="{{ v.x0 }}" data-ancho="{{ v.ancho }}" data-alto="{{ imagen.alto }}">
+            <title>{{ v.nombre }}</title>
+          </rect>
+        {% endfor %}
+      {% endif %}
       <g data-capa-marcas>
         {% for m in marcas %}
           <svg x="{{ m.x }}" y="{{ m.y }}" width="{{ tamano }}" height="{{ tamano }}" viewBox="-12 -12 24 24" overflow="visible"

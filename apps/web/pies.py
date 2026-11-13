@@ -1,75 +1,31 @@
 """Dibujo de los pies de la ficha podológica, con la simbología del podólogo.
 
-Imita el papel: cuatro vistas en fila (planta derecha, dorso derecho, dorso izquierdo y planta
-izquierda). Los dorsos van con los dedos hacia abajo y los ortejos mayores al centro, como en
-la ficha del cliente. Cada marca se guarda con x e y de 0 a 1 dentro de su vista
-(apps.clinica.models.MarcaPie); aquí se pasan a coordenadas del SVG.
+El dibujo es la imagen de la ficha en papel del cliente (static/web/img/ficha_pies.png, recortada
+de la ficha podológica completa que entregó Matías el 13/11/2026 y ampliada al doble): planta
+derecha, dorso derecho, dorso izquierdo y planta izquierda, con los dorsos con los dedos hacia
+abajo y los ortejos mayores al centro.
+Encima van cuatro zonas, una por vista, donde se hace clic para marcar. Cada marca se guarda con
+x e y de 0 a 1 dentro de su vista (apps.clinica.models.MarcaPie); aquí se pasan a coordenadas
+del SVG, que son los píxeles de la imagen.
+
+Para cambiar la imagen por una de mejor calidad: reemplazar el archivo y, si cambian sus
+medidas o la posición de los pies, ajustar IMAGEN y VISTAS.
 """
 
 import json
 
 from apps.clinica.models import MarcaPie
 
-ANCHO_VISTA = 200
-ALTO_VISTA = 260
-# Separación mayor entre el pie derecho y el izquierdo, como en el papel.
+IMAGEN = {"ruta": "web/img/ficha_pies.png", "ancho": 1044, "alto": 548}
+# Cada vista: desde qué x empieza y cuánto mide en la imagen (todas ocupan el alto completo).
+# Los cortes van por los espacios entre un pie y el siguiente.
 VISTAS = [
-    (MarcaPie.Vista.PLANTA_DERECHO, 0, False),
-    (MarcaPie.Vista.DORSO_DERECHO, 210, False),
-    (MarcaPie.Vista.DORSO_IZQUIERDO, 450, True),
-    (MarcaPie.Vista.PLANTA_IZQUIERDO, 660, True),
+    (MarcaPie.Vista.PLANTA_DERECHO, 12, 214),
+    (MarcaPie.Vista.DORSO_DERECHO, 226, 302),
+    (MarcaPie.Vista.DORSO_IZQUIERDO, 528, 300),
+    (MarcaPie.Vista.PLANTA_IZQUIERDO, 828, 204),
 ]
-ANCHO_TOTAL = 860
-TAMANO_SIMBOLO = 22
-
-# Planta con los dedos hacia arriba y el ortejo mayor a la derecha (pie derecho visto desde
-# abajo). El izquierdo es el mismo dibujo reflejado.
-PLANTA = {
-    "contorno": (
-        "M100 252 C70 252 60 228 62 196 C64 166 50 136 48 110 C46 86 62 72 84 70 "
-        "L150 66 C172 66 180 84 178 106 C176 130 152 150 148 176 C144 206 142 252 100 252 Z"
-    ),
-    "dedos": [
-        (158, 44, 17, 22),
-        (127, 38, 11, 15),
-        (105, 42, 10, 13),
-        (86, 50, 9, 12),
-        (69, 61, 8, 10),
-    ],
-}
-# Dorso con los dedos hacia abajo y el ortejo mayor a la derecha (pie derecho visto desde
-# arriba, girado como en el papel). Cada dedo: x, y, ancho, alto; la uña va en su extremo.
-DORSO = {
-    "contorno": "M72 8 L132 8 C138 58 160 100 172 146 L176 172 L54 176 C50 140 60 80 72 8 Z",
-    "dedos": [
-        {
-            "x": x,
-            "y": y,
-            "ancho": ancho,
-            "alto": alto,
-            "radio": ancho / 2,
-            # La uña, en el extremo del dedo.
-            "ux": x + ancho * 0.15,
-            "uy": y + alto - ancho * 0.85,
-            "uancho": ancho * 0.7,
-            "ualto": ancho * 0.6,
-        }
-        for x, y, ancho, alto in [
-            (140, 158, 40, 92),
-            (115, 164, 22, 76),
-            (94, 167, 20, 68),
-            (75, 170, 18, 60),
-            (57, 172, 17, 50),
-        ]
-    ],
-    "lineas": [
-        (150, 70, 158, 150),
-        (124, 66, 126, 156),
-        (104, 64, 104, 158),
-        (86, 66, 84, 160),
-        (70, 72, 66, 160),
-    ],
-}
+TAMANO_SIMBOLO = 30
 
 # Cada símbolo se dibuja en una caja de 24 x 24 centrada en 0,0 (ver web/ficha/pies.html).
 SIMBOLOS = [
@@ -95,13 +51,14 @@ SIMBOLOS = [
 for simbolo in SIMBOLOS:
     simbolo["nombre"] = MarcaPie.Simbolo(simbolo["codigo"]).label
 POR_CODIGO = {simbolo["codigo"]: simbolo for simbolo in SIMBOLOS}
+ZONA = {vista: (x0, ancho) for vista, x0, ancho in VISTAS}
 
 
 def _posicion(marca):
     """Coordenadas en el SVG del centro de una marca (objeto o diccionario)."""
     leer = marca.get if isinstance(marca, dict) else lambda campo: getattr(marca, campo)
-    desfase = next(x0 for vista, x0, _ in VISTAS if vista == leer("vista"))
-    return desfase + float(leer("x")) * ANCHO_VISTA, float(leer("y")) * ALTO_VISTA, leer
+    x0, ancho = ZONA[leer("vista")]
+    return x0 + float(leer("x")) * ancho, float(leer("y")) * IMAGEN["alto"], leer
 
 
 def _valida(marca) -> bool:
@@ -140,24 +97,13 @@ def dibujo(marcas=()) -> dict:
         )
     return {
         "vistas": [
-            {
-                "codigo": vista.value,
-                "nombre": vista.label,
-                "x0": x0,
-                "reflejar": reflejar,
-                "es_planta": vista.value.startswith("planta"),
-                "centro": x0 + ANCHO_VISTA / 2,
-            }
-            for vista, x0, reflejar in VISTAS
+            {"codigo": vista.value, "nombre": vista.label, "x0": x0, "ancho": ancho}
+            for vista, x0, ancho in VISTAS
         ],
-        "planta": PLANTA,
-        "dorso": DORSO,
+        "imagen": IMAGEN,
         "simbolos": SIMBOLOS,
         "marcas": lista,
         # Para el campo oculto del formulario: lo lee y lo actualiza static/web/js/pies.js.
         "marcas_json": json.dumps([marca["datos"] for marca in lista]),
-        "ancho": ANCHO_TOTAL,
-        "alto": ALTO_VISTA,
-        "ancho_vista": ANCHO_VISTA,
         "tamano": TAMANO_SIMBOLO,
     }
