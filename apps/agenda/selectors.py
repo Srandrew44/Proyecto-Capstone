@@ -23,6 +23,16 @@ def profesionales_activos():
     )
 
 
+def profesionales_para_reservar():
+    """Los activos que tienen al menos un tramo de horario activo: con los demás no hay horas
+    que ofrecer (p. ej. un podólogo recién creado que aún no configura su horario)."""
+    return profesionales_activos().filter(disponibilidades__activa=True).distinct()
+
+
+def tiene_horario(profesional) -> bool:
+    return profesional.disponibilidades.filter(activa=True).exists()
+
+
 def disponibilidades_de(usuario):
     """Tramos del propio profesional: nadie ve ni toca los de otro."""
     return Disponibilidad.objects.filter(profesional_id=usuario.pk)

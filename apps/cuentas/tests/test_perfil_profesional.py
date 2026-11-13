@@ -10,7 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 from PIL import Image
 
-from apps.agenda.tests.factories import CitaFactory, TratamientoFactory
+from apps.agenda.tests.factories import CitaFactory, DisponibilidadFactory, TratamientoFactory
 from apps.auditoria.models import RegistroAuditoria
 from apps.cuentas.models import Certificacion, Profesional, Usuario
 from apps.cuentas.tests.factories import PacienteFactory, ProfesionalFactory, UsuarioFactory
@@ -256,6 +256,8 @@ def test_un_podologo_dado_de_baja_no_tiene_perfil_publico(podologo):
 
 
 def test_la_portada_y_la_reserva_enlazan_al_perfil(podologo):
+    # Al reservar solo aparecen los podólogos con horario semanal.
+    DisponibilidadFactory(profesional=podologo)
     url = reverse("web:profesional-publico", args=[podologo.pk])
     assert url in Client().get(reverse("web:portada")).content.decode()
     paciente = PacienteFactory()

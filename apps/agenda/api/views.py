@@ -44,7 +44,8 @@ class ProfesionalesView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        return Response(ProfesionalSerializer(selectors.profesionales_activos(), many=True).data)
+        profesionales = selectors.profesionales_para_reservar()
+        return Response(ProfesionalSerializer(profesionales, many=True).data)
 
 
 class ConsultaView(APIView):

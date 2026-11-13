@@ -67,10 +67,17 @@ def test_profesionales_exige_sesion(api_client):
     assert api_client.get(PROFESIONALES).status_code == 403
 
 
-def test_profesionales_lista_solo_activos_sin_datos_internos(api_client, paciente):
-    ProfesionalFactory(usuario__apellido="Zamora", usuario__nombre="Ana")
-    ProfesionalFactory(usuario__apellido="Araya", usuario__nombre="Beto")
-    ProfesionalFactory(usuario__apellido="Inactivo", usuario__is_active=False)
+def test_profesionales_lista_solo_activos_con_horario_sin_datos_internos(api_client, paciente):
+    for apellido, nombre in (("Zamora", "Ana"), ("Araya", "Beto")):
+        DisponibilidadFactory(
+            profesional=ProfesionalFactory(usuario__apellido=apellido, usuario__nombre=nombre)
+        )
+    DisponibilidadFactory(
+        profesional=ProfesionalFactory(usuario__apellido="Inactivo", usuario__is_active=False)
+    )
+    # Sin horario (p. ej. recién creado en el admin): con él no hay horas que reservar.
+    ProfesionalFactory(usuario__apellido="Nuevo")
+    DisponibilidadFactory(profesional=ProfesionalFactory(usuario__apellido="Pausado"), activa=False)
     _entrar(api_client, paciente.usuario)
     respuesta = api_client.get(PROFESIONALES)
     assert respuesta.status_code == 200

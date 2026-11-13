@@ -85,6 +85,7 @@ def inicio(request):
         informe=informe,
         mas_pedido=informe["tratamientos"][0]["tratamiento"] if informe["tratamientos"] else None,
         barras=barras_semanales(informe["por_semana"], alto=140),
+        sin_horario=not agenda.tiene_horario(request.user.profesional),
     )
     return render(request, "web/podologo/inicio.html", contexto)
 

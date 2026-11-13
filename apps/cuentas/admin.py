@@ -19,6 +19,7 @@ from django.shortcuts import get_object_or_404
 from django.urls import path, reverse
 from django.utils.html import format_html
 
+from apps.agenda.models import Disponibilidad
 from apps.auditoria.services import ip_de
 
 from . import services
@@ -219,6 +220,18 @@ class NuevoPodologoForm(forms.ModelForm):
         return datos
 
 
+class DisponibilidadInline(admin.TabularInline):
+    """Horario semanal: sin al menos un tramo activo, el podólogo no aparece al reservar."""
+
+    model = Disponibilidad
+    extra = 0
+    fields = ("dia_semana", "hora_inicio", "hora_fin", "activa")
+    verbose_name = "tramo de horario semanal"
+    verbose_name_plural = (
+        "Horario semanal (sin un tramo activo, los pacientes no pueden reservar con este podólogo)"
+    )
+
+
 class CertificacionInline(admin.TabularInline):
     model = Certificacion
     extra = 0
@@ -244,12 +257,19 @@ def _enlace_documento(certificacion):
 
 @admin.register(Profesional)
 class ProfesionalAdmin(admin.ModelAdmin):
-    list_display = ("usuario", "especialidad", "numero_colegiado", "titulo", "activo")
+    list_display = (
+        "usuario",
+        "especialidad",
+        "numero_colegiado",
+        "titulo",
+        "activo",
+        "con_horario",
+    )
     list_filter = ("usuario__is_active",)
     search_fields = ("usuario__email", "usuario__apellido", "numero_colegiado")
     list_select_related = ("usuario",)
     filter_horizontal = ("tratamientos",)
-    inlines = [CertificacionInline]
+    inlines = [DisponibilidadInline, CertificacionInline]
     actions = [dar_de_baja, reactivar]
     fieldsets = (
         (None, {"fields": ("usuario", "especialidad", "pausa_entre_citas_min", "descripcion")}),
@@ -264,6 +284,11 @@ class ProfesionalAdmin(admin.ModelAdmin):
     @admin.display(boolean=True, description="activo")
     def activo(self, obj):
         return obj.usuario.is_active
+
+    @admin.display(boolean=True, description="con horario")
+    def con_horario(self, obj):
+        # Sin horario no aparece al reservar: así se ve de un vistazo a quién le falta.
+        return obj.disponibilidades.filter(activa=True).exists()
 
     def get_form(self, request, obj=None, **kwargs):
         if obj is None:

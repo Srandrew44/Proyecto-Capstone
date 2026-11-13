@@ -7,10 +7,15 @@
 {% block encabezado %}Perfil profesional{% endblock %}
 {% block bajada %}Conoce la formación de tu podólogo antes de reservar{% endblock %}
 {% block acciones %}
-  {% if user.is_authenticated and user.rol == 'paciente' %}
+  {% if not user.is_authenticated or user.rol == 'paciente' %}
+    {% if not puede_reservar %}
+    {# Sin horario semanal no hay horas que ofrecer (p. ej. un podólogo recién creado). #}
+    <p class="text-sm text-texto-secundario" id="sin-horario">Aún no tiene horas para reservar en línea.</p>
+    {% elif user.is_authenticated %}
     <a href="{% url 'web:paciente-reservar' %}?profesional={{ profesional.pk }}" class="btn btn-primary btn-sm">Reservar con {{ profesional.usuario.nombre }}</a>
-  {% elif not user.is_authenticated %}
+    {% else %}
     <a href="{% url 'web:entrar' %}?modo=registro" class="btn btn-primary btn-sm">Crear cuenta y reservar</a>
+    {% endif %}
   {% endif %}
 {% endblock %}
 {% block contenido %}
