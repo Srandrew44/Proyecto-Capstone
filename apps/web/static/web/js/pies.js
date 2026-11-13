@@ -6,11 +6,11 @@
  * marca la quita. Se inicia también en el contenido que trae htmx (los modales).
  */
 (function () {
-  const TAMANO = 22;
-
   function iniciar(raiz) {
     if (raiz.dataset.listo) return;
     raiz.dataset.listo = '1';
+    // Tamaño de cada símbolo sobre el dibujo: lo fija apps/web/pies.py (data-tamano).
+    const TAMANO = Number(raiz.dataset.tamano) || 22;
     const campo = raiz.querySelector('[data-marcas]');
     const lienzo = raiz.querySelector('[data-lienzo]');
     const capa = raiz.querySelector('[data-capa-marcas]');
