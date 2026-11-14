@@ -46,6 +46,10 @@ REEMBOLSO_ABANDONADO = timedelta(minutes=10)
 # Transbank informa el estado de una transacción solo durante 7 días; después, un pago que
 # siga por verificar se revisa a mano (aparece filtrando por estado en el admin).
 PLAZO_VERIFICACION = timedelta(days=7)
+# Una transacción abierta hace menos que esto se reutiliza (doble clic en "Completar pago").
+# Una más antigua no: si el paciente recargó el formulario de Webpay, Transbank la sigue
+# dando por iniciada, pero Webpay ya no deja pagar con ella y se le mostraría el mismo error.
+REUTILIZAR_TOKEN = timedelta(seconds=30)
 
 
 def requiere_pago(tratamiento) -> bool:
@@ -69,9 +73,11 @@ def iniciar_webpay(pago: Pago, *, url_retorno: str, ahora=None) -> tuple[str, st
     La fila del pago se bloquea: con un doble clic en "Completar pago", la segunda petición
     espera a la primera y reutiliza su transacción en vez de abrir otra en Transbank (si no,
     el pago guardaría solo el último token y la vuelta con el primero no se reconocería).
-    Un token ya abierto se reutiliza solo si Transbank lo sigue teniendo como INITIALIZED;
-    si venció o se cerró, se abre una transacción nueva con otra orden de compra.
+    Un token ya abierto se reutiliza solo si es reciente (`REUTILIZAR_TOKEN`) y Transbank lo
+    sigue teniendo como INITIALIZED; si no, se abre una transacción nueva con otra orden de
+    compra, y el token anterior se guarda para reconocer la vuelta si pagó con él.
     """
+    ahora = ahora or timezone.now()
     with transaction.atomic():
         bloqueado = Pago.objects.select_for_update().select_related("cita").get(pk=pago.pk)
         if bloqueado.estado == Pago.Estado.POR_VERIFICAR:
@@ -82,9 +88,10 @@ def iniciar_webpay(pago: Pago, *, url_retorno: str, ahora=None) -> tuple[str, st
             raise ValidationError("Este pago ya no está pendiente.")
         if bloqueado.vencido(ahora):
             raise ValidationError("El tiempo para pagar terminó y la hora se liberó.")
-        if bloqueado.token and _token_reutilizable(bloqueado):
+        token_anterior = bloqueado.token
+        if token_anterior and _token_reutilizable(bloqueado, ahora):
             return bloqueado.url_webpay, bloqueado.token
-        if bloqueado.token:
+        if token_anterior:
             # Transbank no acepta repetir la orden de compra: la transacción nueva lleva otra.
             bloqueado.orden_compra = _nueva_orden_compra()
         try:
@@ -99,23 +106,39 @@ def iniciar_webpay(pago: Pago, *, url_retorno: str, ahora=None) -> tuple[str, st
             raise ValidationError(
                 "No pudimos conectar con Webpay. Inténtalo en un momento."
             ) from exc
+        if token_anterior:
+            bloqueado.tokens_anteriores = [*bloqueado.tokens_anteriores, token_anterior]
         bloqueado.token = respuesta["token"]
+        bloqueado.token_creado_en = ahora
         bloqueado.url_webpay = respuesta["url"]
-        bloqueado.save(update_fields=["orden_compra", "token", "url_webpay"])
+        bloqueado.save(
+            update_fields=[
+                "orden_compra",
+                "token",
+                "token_creado_en",
+                "tokens_anteriores",
+                "url_webpay",
+            ]
+        )
     pago.orden_compra = bloqueado.orden_compra
     pago.token = bloqueado.token
+    pago.token_creado_en = bloqueado.token_creado_en
+    pago.tokens_anteriores = bloqueado.tokens_anteriores
     pago.url_webpay = bloqueado.url_webpay
     return pago.url_webpay, pago.token
 
 
-def _token_reutilizable(pago: Pago) -> bool:
+def _token_reutilizable(pago: Pago, ahora) -> bool:
     """¿Sirve todavía la transacción abierta? Se pregunta a Transbank por su estado.
 
-    - INITIALIZED: sí, el paciente puede seguir pagando con ella.
+    - INITIALIZED y reciente: sí; es el doble clic en "Completar pago".
+    - INITIALIZED y no reciente: no. El paciente volvió a pedir pagar, casi siempre porque
+      recargó o cerró el formulario de Webpay, que ya no deja seguir con esa transacción.
     - AUTHORIZED: el paciente ya pagó y la vuelta aún no llega; abrir otra arriesga un doble
       cobro, así que se le pide esperar.
     - Otro estado, o Transbank no reconoce el token (4xx): venció o se cerró; se abre otra.
-    - Sin respuesta (red): se reutiliza, como antes; si venció, Webpay se lo dirá al paciente.
+    - Sin respuesta (red): se reutiliza, porque no se puede descartar que ya esté autorizada;
+      si venció, Webpay se lo dirá al paciente.
     """
     try:
         estado = webpay.consultar(pago.token).get("status")
@@ -129,7 +152,8 @@ def _token_reutilizable(pago: Pago) -> bool:
         raise ValidationError(
             "Tu pago ya fue autorizado y lo estamos confirmando. Revisa tus citas en unos minutos."
         )
-    return estado == INICIADA
+    reciente = pago.token_creado_en is not None and ahora - pago.token_creado_en < REUTILIZAR_TOKEN
+    return estado == INICIADA and reciente
 
 
 def _nueva_orden_compra() -> str:
@@ -148,15 +172,18 @@ def procesar_retorno(datos, *, ip=None, ahora=None) -> Pago | None:
 
     Si el commit falla sin respuesta clara (red, 5xx), Transbank pudo haber cobrado: no se
     rechaza, se consulta el estado y, si sigue sin saberse, el pago queda por verificar.
+
+    La vuelta puede traer un token anterior (el paciente pidió pagar de nuevo, pero terminó
+    pagando en el formulario viejo). Si pagó con él, se confirma ese y pasa a ser el token del
+    pago; si lo anuló, no se cierra nada, porque puede estar pagando con el nuevo.
     """
     ahora = ahora or timezone.now()
     token_ws, tbk_token = datos.get("token_ws"), datos.get("TBK_TOKEN")
-    if tbk_token:
-        filtro = {"token": tbk_token}
-    elif token_ws:
-        filtro = {"token": token_ws}
+    token = tbk_token or token_ws
+    if token:
+        filtro = Q(token=token) | Q(tokens_anteriores__contains=[token])
     elif datos.get("TBK_ORDEN_COMPRA"):
-        filtro = {"orden_compra": datos["TBK_ORDEN_COMPRA"]}
+        filtro = Q(orden_compra=datos["TBK_ORDEN_COMPRA"])
     else:
         return None
 
@@ -164,11 +191,20 @@ def procesar_retorno(datos, *, ip=None, ahora=None) -> Pago | None:
         pago = (
             Pago.objects.select_for_update(of=("self",))
             .select_related("cita__paciente__usuario", "cita__profesional__usuario")
-            .filter(**filtro)
+            .filter(filtro)
             .first()
         )
         if pago is None or pago.estado != Pago.Estado.PENDIENTE:
             return pago
+        if token and pago.token != token:
+            if tbk_token or not token_ws:
+                return pago
+            # Pagó con una transacción anterior: esa es la que se confirma (y la que se
+            # consulta o reembolsa después). La que la reemplazó queda sin usar.
+            pago.tokens_anteriores = [t for t in pago.tokens_anteriores if t != token]
+            pago.tokens_anteriores.append(pago.token)
+            pago.token = token
+            pago.save(update_fields=["token", "tokens_anteriores"])
         if tbk_token or not token_ws:
             _cerrar_sin_cobro(pago, Pago.Estado.ABANDONADO, "Pago no completado.", ahora)
             return pago
@@ -289,6 +325,9 @@ def _aplicar_respuesta(pago: Pago, respuesta: dict, *, ahora, ip=None) -> bool:
 
 
 def _guardar_respuesta(pago: Pago, respuesta: dict) -> None:
+    # Si pagó con una transacción anterior, su orden de compra es otra que la actual.
+    if respuesta.get("buy_order"):
+        pago.orden_compra = respuesta["buy_order"]
     pago.codigo_respuesta = respuesta.get("response_code")
     pago.codigo_autorizacion = respuesta.get("authorization_code") or ""
     pago.tipo_pago = respuesta.get("payment_type_code") or ""
