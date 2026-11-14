@@ -1,5 +1,6 @@
 import uuid
 
+from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.utils import timezone
 
@@ -41,6 +42,12 @@ class Pago(models.Model):
     # Transbank acepta hasta 26 caracteres en la orden de compra.
     orden_compra = models.CharField(max_length=26, unique=True)
     token = models.CharField(max_length=64, unique=True, null=True, blank=True)
+    token_creado_en = models.DateTimeField(
+        null=True, blank=True, help_text="Cuándo se abrió en Transbank la transacción actual."
+    )
+    # Transacciones reemplazadas por una nueva (p. ej., el paciente recargó Webpay). Se
+    # guardan para reconocer la vuelta si de todos modos pagó en una de ellas.
+    tokens_anteriores = ArrayField(models.CharField(max_length=64), default=list, blank=True)
     url_webpay = models.URLField(blank=True)
     estado = models.CharField(max_length=20, choices=Estado.choices, default=Estado.PENDIENTE)
     vence_en = models.DateTimeField(help_text="Hasta cuándo la hora queda retenida sin pagar.")

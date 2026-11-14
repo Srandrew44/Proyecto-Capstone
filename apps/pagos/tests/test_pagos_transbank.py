@@ -22,6 +22,7 @@ from apps.clinica.tests.factories import ConsentimientoFactory
 from apps.cuentas.tests.factories import PacienteFactory, ProfesionalFactory
 from apps.pagos import services as pagos
 from apps.pagos.models import Pago
+from apps.pagos.tests.conftest import aprobado
 from integraciones import webpay
 
 pytestmark = pytest.mark.django_db
@@ -263,6 +264,58 @@ def test_un_token_que_sigue_iniciado_se_reutiliza(cita, webpay_falso):
     assert _abrir(cita) == token
     assert webpay_falso.consultas == [token]
     assert len(webpay_falso.creadas) == 1
+
+
+def test_tras_recargar_webpay_se_abre_otra_transaccion(cita, webpay_falso):
+    # Recargó el formulario de Webpay: Transbank la sigue dando por iniciada, pero Webpay ya no
+    # deja pagar con ella. Al volver a "Completar pago" debe abrirse otra, no la misma.
+    token = _abrir(cita)
+    orden = Pago.objects.get(pk=cita.pago.pk).orden_compra
+    nuevo = _abrir(cita, ahora=AHORA + pagos.REUTILIZAR_TOKEN)
+    pago = Pago.objects.get(pk=cita.pago.pk)
+    assert nuevo != token
+    assert pago.token == nuevo
+    assert pago.tokens_anteriores == [token]
+    assert pago.orden_compra != orden
+    assert len(webpay_falso.creadas) == 2
+    assert _volver(nuevo).estado == Pago.Estado.AUTORIZADO
+
+
+def test_un_token_sin_fecha_de_creacion_no_se_reutiliza(cita, webpay_falso):
+    # Pagos abiertos antes de guardar `token_creado_en`: se tratan como no recientes.
+    token = _abrir(cita)
+    Pago.objects.filter(pk=cita.pago.pk).update(token_creado_en=None)
+    cita.pago.refresh_from_db()
+    assert _abrir(cita) != token
+
+
+def test_si_paga_con_el_formulario_anterior_se_confirma_ese(cita, webpay_falso):
+    token = _abrir(cita)
+    orden_vieja = Pago.objects.get(pk=cita.pago.pk).orden_compra
+    nuevo = _abrir(cita, ahora=AHORA + timedelta(minutes=1))
+    webpay_falso.respuesta_commit = aprobado(buy_order=orden_vieja)
+    pago = _volver(token, ahora=AHORA + timedelta(minutes=2))
+    pago.refresh_from_db()
+    assert pago.estado == Pago.Estado.AUTORIZADO
+    assert webpay_falso.commits == [token]
+    # El token y la orden pasan a ser los de la transacción cobrada: el reembolso usa esos.
+    assert pago.token == token
+    assert pago.orden_compra == orden_vieja
+    assert pago.tokens_anteriores == [nuevo]
+    assert Cita.objects.get(pk=cita.pk).estado == Cita.Estado.CONFIRMADA
+    # La vuelta tardía con la transacción nueva no confirma nada más.
+    _volver(nuevo, ahora=AHORA + timedelta(minutes=3))
+    assert webpay_falso.commits == [token]
+
+
+def test_anular_en_el_formulario_anterior_no_cierra_el_pago(cita, webpay_falso):
+    token = _abrir(cita)
+    nuevo = _abrir(cita, ahora=AHORA + timedelta(minutes=1))
+    pago = pagos.procesar_retorno({"TBK_TOKEN": token}, ahora=AHORA + timedelta(minutes=2))
+    pago.refresh_from_db()
+    assert pago.estado == Pago.Estado.PENDIENTE
+    assert pago.token == nuevo
+    assert _volver(nuevo, ahora=AHORA + timedelta(minutes=3)).estado == Pago.Estado.AUTORIZADO
 
 
 @pytest.mark.parametrize("cerrado", ["FAILED", "desconocido"])
