@@ -13,6 +13,7 @@ from .services import (
 
 @admin.register(Tratamiento)
 class TratamientoAdmin(admin.ModelAdmin):
+    fields = ("nombre", "descripcion", "descripcion_detallada", "duracion_min", "precio", "activo")
     list_display = ("nombre", "duracion_min", "precio", "activo")
     list_filter = ("activo",)
     search_fields = ("nombre",)

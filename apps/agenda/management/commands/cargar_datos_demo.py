@@ -6,6 +6,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 from apps.agenda import services
 from apps.agenda.models import Tratamiento
+from apps.agenda.tratamientos_demo import DESCRIPCIONES_DEMO
 from apps.cuentas.models import Profesional
 
 # Valores de ejemplo: el precio real lo define el podólogo (pesos chilenos).
@@ -40,14 +41,20 @@ class Command(BaseCommand):
     def _cargar_tratamientos(self) -> int:
         nuevos = 0
         for nombre, descripcion, duracion_min, precio in TRATAMIENTOS:
-            _, creado = Tratamiento.objects.get_or_create(
+            detalle = DESCRIPCIONES_DEMO[nombre]
+            tratamiento, creado = Tratamiento.objects.get_or_create(
                 nombre=nombre,
                 defaults={
                     "descripcion": descripcion,
+                    "descripcion_detallada": detalle,
                     "duracion_min": duracion_min,
                     "precio": precio,
                 },
             )
+            if not creado and not tratamiento.descripcion_detallada:
+                Tratamiento.objects.filter(pk=tratamiento.pk, descripcion_detallada="").update(
+                    descripcion_detallada=detalle
+                )
             nuevos += creado
         return nuevos
 

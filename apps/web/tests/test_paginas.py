@@ -9,6 +9,7 @@ from django.test import Client
 from django.urls import reverse
 
 from apps.agenda.models import Cita, Notificacion
+from apps.agenda.tests.factories import TratamientoFactory
 from apps.auditoria.models import RegistroAuditoria
 from apps.clinica.models import AtencionClinica, Derivacion
 from apps.cuentas.models import Usuario
@@ -68,6 +69,35 @@ def test_la_portada_y_entrar_son_publicas():
     assert respuesta.status_code == 200
     # El formulario lleva su token CSRF.
     assert "csrftoken" in respuesta.cookies
+
+
+def test_la_portada_muestra_boton_y_dialogo_para_un_tratamiento_con_detalle():
+    tratamiento = TratamientoFactory(
+        descripcion="Corte y limado.",
+        descripcion_detallada="Primero revisamos las uñas.\n\nLuego realizamos el corte.",
+    )
+
+    respuesta = Client().get(reverse("web:portada"))
+
+    assert respuesta.status_code == 200
+    html = respuesta.content.decode()
+    assert "Corte y limado." in html
+    assert "Conocer más" in html
+    assert f'data-abrir-dialogo="tratamiento-{tratamiento.pk}"' in html
+    assert f'<dialog id="tratamiento-{tratamiento.pk}"' in html
+    assert "<p>Primero revisamos las uñas.</p>\n\n<p>Luego realizamos el corte.</p>" in html
+
+
+def test_la_portada_omite_el_boton_cuando_el_tratamiento_no_tiene_detalle():
+    tratamiento = TratamientoFactory(descripcion_detallada="")
+
+    respuesta = Client().get(reverse("web:portada"))
+
+    assert respuesta.status_code == 200
+    html = respuesta.content.decode()
+    assert tratamiento.nombre in html
+    assert "Conocer más" not in html
+    assert f'<dialog id="tratamiento-{tratamiento.pk}"' not in html
 
 
 @pytest.mark.parametrize("nombre", [*PAGINAS_PACIENTE, *PAGINAS_PROFESIONAL])

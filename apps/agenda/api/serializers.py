@@ -15,7 +15,7 @@ DIAS_MAXIMOS = 31
 class TratamientoSerializer(serializers.ModelSerializer):
     class Meta:
         model = Tratamiento
-        fields = ["id", "nombre", "descripcion", "duracion_min", "precio"]
+        fields = ["id", "nombre", "descripcion", "duracion_min", "precio", "descripcion_detallada"]
         read_only_fields = fields
 
 

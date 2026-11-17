@@ -13,6 +13,9 @@ class Tratamiento(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     nombre = models.CharField(max_length=120, unique=True)
     descripcion = models.TextField(blank=True)
+    descripcion_detallada = models.TextField(
+        blank=True, help_text="Descripción que aparece al seleccionar «Conocer más» en la portada."
+    )
     duracion_min = models.PositiveIntegerField(help_text="Duración de la atención, en minutos.")
     precio = models.PositiveIntegerField(help_text="Valor en pesos chilenos, sin decimales.")
     activo = models.BooleanField(default=True)

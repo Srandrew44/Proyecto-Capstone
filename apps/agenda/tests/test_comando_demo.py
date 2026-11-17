@@ -6,7 +6,7 @@ from django.core.management import CommandError, call_command
 from apps.agenda.models import Tratamiento
 from apps.cuentas.tests.factories import ProfesionalFactory
 
-from .factories import DisponibilidadFactory
+from .factories import DisponibilidadFactory, TratamientoFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -21,17 +21,27 @@ def test_carga_los_tratamientos_de_ejemplo():
     _ejecutar()
     assert Tratamiento.objects.count() == 4
     assert Tratamiento.objects.filter(activo=True).count() == 4
+    assert Tratamiento.objects.exclude(descripcion_detallada="").count() == 4
+
+
+def test_completa_el_detalle_de_un_tratamiento_existente_si_esta_vacio():
+    tratamiento = TratamientoFactory(nombre="Podología básica", descripcion_detallada="")
+    _ejecutar()
+    tratamiento.refresh_from_db()
+    assert tratamiento.descripcion_detallada
 
 
 def test_repetirlo_no_duplica_ni_pisa_cambios():
     _ejecutar()
     tratamiento = Tratamiento.objects.get(nombre="Podología básica")
     tratamiento.precio = 1
+    tratamiento.descripcion_detallada = "Detalle escrito por el podólogo."
     tratamiento.save()
     _ejecutar()
     assert Tratamiento.objects.count() == 4
     tratamiento.refresh_from_db()
     assert tratamiento.precio == 1
+    assert tratamiento.descripcion_detallada == "Detalle escrito por el podólogo."
 
 
 def test_carga_horario_de_lunes_a_viernes_para_el_profesional():
