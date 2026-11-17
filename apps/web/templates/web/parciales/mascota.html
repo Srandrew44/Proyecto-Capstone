@@ -1,0 +1,9 @@
+{% load static %}{% comment %}
+Mascota animada de la demo (portada e inicio del paciente y del podólogo).
+OJO: es un personaje con derechos de terceros. Antes de entregar el sistema a un cliente, vaciar
+este archivo (o reemplazar la imagen por una propia): con eso desaparece de las tres páginas.
+Es decorativa (alt vacío) y, con "reducir movimiento" activado en el sistema, se muestra quieta.
+{% endcomment %}<picture class="mascota shrink-0 {{ clase }}">
+  <source srcset="{% static 'web/img/mascota-quieta.png' %}" media="(prefers-reduced-motion: reduce)">
+  <img src="{% static 'web/img/mascota.gif' %}" alt="" width="206" height="200" class="h-full w-auto" decoding="async">
+</picture>

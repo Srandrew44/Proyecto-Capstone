@@ -2,6 +2,7 @@
 {% load mypodo %}
 {% block titulo %}Inicio{% endblock %}
 {% block encabezado %}Hola, {{ user.nombre }}{% endblock %}
+{% block junto_al_titulo %}{% include "web/parciales/mascota.html" with clase="-my-2 hidden h-14 sm:block" %}{% endblock %}
 {% block bajada %}{{ consulta.nombre }}{% endblock %}
 {% block acciones %}<a href="{% url 'web:podologo-agenda' %}" class="btn btn-primary btn-sm">Abrir agenda del día</a>{% endblock %}
 {% block contenido %}

@@ -17,7 +17,10 @@
   {# Navegación #}
   <nav class="sticky top-0 z-30 border-b border-borde bg-white/95 backdrop-blur" aria-label="Principal">
     <div class="relative mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5">
-      <a href="{% url 'web:portada' %}" class="shrink-0 no-underline" aria-label="MyPodo, inicio">{% include "web/parciales/logo.html" %}</a>
+      <div class="flex shrink-0 items-center gap-1">
+        <a href="{% url 'web:portada' %}" class="shrink-0 no-underline" aria-label="MyPodo, inicio">{% include "web/parciales/logo.html" %}</a>
+        {% include "web/parciales/mascota.html" with clase="-my-2 hidden h-14 sm:block" %}
+      </div>
       {# En el celular estos enlaces van en un panel que abre el botón "Menú" (sitio.js). #}
       <div id="menu-portada" class="menu-portada font-titulo text-sm font-medium">
         <a href="#servicios" class="rounded-full px-3.5 py-2.5 text-texto no-underline hover:bg-primario-claro hover:text-primario md:py-1.5">Servicios</a>
