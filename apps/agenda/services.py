@@ -54,14 +54,66 @@ def crear_disponibilidad(
     )
 
 
-def actualizar_disponibilidad(*, tramo: Disponibilidad, **cambios) -> Disponibilidad:
-    """Edita o desactiva un tramo. No se borra: se desactiva con activa=False."""
+def actualizar_disponibilidad(*, tramo: Disponibilidad, ahora=None, **cambios) -> Disponibilidad:
+    """Edita o desactiva un tramo. No se borra: se desactiva con activa=False.
+
+    Si el cambio deja fuera del horario citas futuras ya reservadas, no se permite (igual que
+    un bloqueo): el error dice cuáles son, para cancelarlas o reagendarlas primero.
+    """
     desconocidos = set(cambios) - CAMPOS_EDITABLES
     if desconocidos:
         raise ValueError(f"Campos no editables: {sorted(desconocidos)}")
-    for campo, valor in cambios.items():
-        setattr(tramo, campo, valor)
-    return _guardar(tramo)
+    with transaction.atomic():
+        # Con la agenda tomada, nadie reserva en ese horario mientras se valida el cambio.
+        _bloquear_agenda(tramo.profesional)
+        pagos.vencer_pendientes(ahora=ahora, profesional=tramo.profesional)
+        for campo, valor in cambios.items():
+            setattr(tramo, campo, valor)
+        validar_cambio_de_tramo(tramo, ahora=ahora)
+        return _guardar(tramo)
+
+
+def validar_cambio_de_tramo(tramo: Disponibilidad, *, ahora=None) -> None:
+    """Rechaza el cambio si deja citas futuras fuera de todo tramo activo del profesional.
+
+    `tramo` trae los valores nuevos (sin guardar). Revisa las citas activas que caían en el
+    tramo tal como está guardado. La usan el servicio y el formulario del admin.
+    """
+    if tramo.pk is None:
+        return
+    original = Disponibilidad.objects.filter(pk=tramo.pk).first()
+    if original is None or not original.activa:
+        return  # un tramo inactivo no tenía citas que perder
+    ahora = ahora or timezone.now()
+    otros = list(
+        Disponibilidad.objects.filter(profesional_id=tramo.profesional_id, activa=True).exclude(
+            pk=tramo.pk
+        )
+    )
+    vigentes = [*otros, tramo] if tramo.activa else otros
+
+    def dentro(tramo_, inicio, fin) -> bool:
+        return (
+            tramo_.dia_semana == inicio.weekday()
+            and tramo_.hora_inicio <= inicio.time()
+            and fin.time() <= tramo_.hora_fin
+            and fin.date() == inicio.date()
+        )
+
+    perdidas = []
+    citas = Cita.objects.filter(
+        profesional=tramo.profesional, estado__in=ESTADOS_ACTIVOS, fin__gt=ahora
+    ).order_by("inicio")
+    for cita in citas:
+        inicio, fin = timezone.localtime(cita.inicio), timezone.localtime(cita.fin)
+        if dentro(original, inicio, fin) and not any(dentro(t, inicio, fin) for t in vigentes):
+            perdidas.append(inicio)
+    if perdidas:
+        horas = ", ".join(f"{inicio:%d/%m/%Y %H:%M}" for inicio in perdidas)
+        raise ValidationError(
+            f"Hay citas reservadas en este horario ({horas}). Cancélalas o reagéndalas antes "
+            "de quitar o cambiar este tramo."
+        )
 
 
 def reservar_cita(
