@@ -7,6 +7,7 @@
 """
 
 import base64
+import re
 import time
 import unicodedata
 from dataclasses import dataclass, field
@@ -66,11 +67,15 @@ def _contiene(texto: str, palabras) -> bool:
 
 
 ALARMA = [
-    "fiebre", "escalofrio", "pus", "supura", "mal olor", "negro", "negra", "morado",
-    "morada", "gangrena", "linea roja", "no puedo apoyar", "no puedo caminar", "fractura",
-    "hueso roto", "deformidad", "sangra mucho", "no para de sangrar", "pie frio",
-    "se extiende", "hormigueo subito", "perdi la fuerza",
+    "fiebre", "escalofrio", "supura", "mal olor", "gangrena", "linea roja",
+    "no puedo apoyar", "no puedo caminar", "fractura", "hueso roto", "deformidad",
+    "sangra mucho", "no para de sangrar", "pie frio", "se extiende", "hormigueo subito",
+    "perdi la fuerza",
 ]  # fmt: skip
+# Un dedo negro o morado es alarma (falta de circulación). Si el color solo se describe en la
+# uña (hematoma, raya oscura), la red de seguridad deja la decisión a Claude, que distingue
+# con la base de conocimientos; sin Claude, las reglas siguen tratándolo como alarma.
+COLOR_OSCURO = ["negro", "negra", "morado", "morada"]
 DIABETES = ["diabetes", "diabetico", "diabetica", "azucar alta", "insulina"]
 HERIDA = ["herida", "ulcera", "llaga", "ampolla", "corte", "grieta"]
 DERMATOLOGIA = ["lunar", "mancha", "melanoma", "eczema", "psoriasis", "cambio de color"]
@@ -85,12 +90,38 @@ PODOLOGIA = [
 ]  # fmt: skip
 
 
-def detectar_alarma(mensaje: str, antecedentes: str = "") -> bool:
+def detectar_alarma(mensaje: str, antecedentes: str = "", *, color_en_una: bool = True) -> bool:
+    """`color_en_una=False`: un color oscuro descrito en la uña no cuenta como alarma."""
     texto = _normalizar(mensaje)
-    if _contiene(texto, ALARMA):
+    # «pus» como palabra completa: «se me puso morada» no habla de pus.
+    if _contiene(texto, ALARMA) or re.search(r"\bpus\b", texto):
+        return True
+    if _contiene(texto, COLOR_OSCURO) and (color_en_una or not _solo_en_la_una(mensaje)):
         return True
     diabetico = _contiene(texto, DIABETES) or "diabetes: si" in _normalizar(antecedentes)
     return diabetico and _contiene(texto, HERIDA)
+
+
+# Frases que indican que el color oscuro está en la piel o el dedo, no solo en la uña.
+PIEL_OSCURA = [
+    "piel", "dedo negro", "dedo morado", "dedo esta", "dedo se puso", "dedo se ve",
+    "dedos negros", "dedos morados", "y el dedo", "todo el dedo", "punta del dedo",
+    "pie negro", "pie morado", "frio", "palido", "herida", "llaga", "ulcera", "gris",
+    "azul", "dedo oscuro", "dedos oscuros", "pie oscuro",
+]  # fmt: skip
+# Sin tilde, «una»/«unas» suele ser el artículo («unas manchas negras en el pie» habla de la
+# piel). Solo estas formas se leen como la uña; si no, se mantiene la alarma (lo seguro).
+UNA_SIN_TILDE = [
+    "la una ", "las unas ", "mi una ", "mis unas ", "una del pie", "una del dedo",
+    "unas de los pies", "unas del pie",
+]  # fmt: skip
+
+
+def _solo_en_la_una(mensaje: str) -> bool:
+    """Habla de la uña y no de la piel o del dedo de ese color."""
+    texto = _normalizar(mensaje) + " "
+    habla_de_la_una = "uña" in mensaje.lower() or _contiene(texto, UNA_SIN_TILDE)
+    return habla_de_la_una and not _contiene(texto, PIEL_OSCURA)
 
 
 class ClasificadorReglas:
@@ -339,7 +370,7 @@ def responder(ctx: Contexto) -> Resultado:
     if resultado is None:
         resultado = ClasificadorReglas().responder(ctx)
     elif resultado.categoria != Categoria.URGENCIA and detectar_alarma(
-        ctx.mensaje, ctx.antecedentes
+        ctx.mensaje, ctx.antecedentes, color_en_una=False
     ):
         resultado.respuesta = AVISO_URGENCIA + "\n\n" + resultado.respuesta
         resultado.tipo = Tipo.TRIAJE

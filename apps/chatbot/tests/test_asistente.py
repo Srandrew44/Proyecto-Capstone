@@ -11,7 +11,7 @@ from PIL import Image
 
 from apps.agenda.tests.factories import TratamientoFactory
 from apps.auditoria.models import RegistroAuditoria
-from apps.chatbot import clasificadores, services
+from apps.chatbot import clasificadores, conocimiento, services
 from apps.chatbot.models import FotoChatbot, InteraccionChatbot
 from apps.chatbot.privacidad import anonimizar
 from apps.clinica.models import Consentimiento
@@ -134,6 +134,7 @@ def _reglas(mensaje, es_paciente=True, antecedentes="", foto=None):
     [
         "tengo fiebre y el dedo está rojo",
         "la herida tiene pus",
+        "le sale pus a la uña",
         "el dedo se puso negro",
         "no puedo apoyar el pie después de caerme",
     ],
@@ -220,6 +221,18 @@ def test_con_clave_responde_claude_con_la_foto_y_sin_datos_personales(
     # La base de conocimientos va en el bloque estable, en caché.
     assert llamada["sistema"][0]["cache_control"] == {"type": "ephemeral"}
     assert "SEÑALES DE ALARMA" in llamada["sistema"][0]["text"]
+    assert "PROBLEMAS DE LAS UÑAS" in llamada["sistema"][0]["text"]
+
+
+def test_la_seccion_de_unas_deriva_las_manchas_oscuras_sin_golpe_al_dermatologo():
+    # La única señal de una posible lesión maligna de la uña: no debe perderse al editar.
+    texto = conocimiento.texto_completo()
+    assert "versión 2" in texto
+    bloque = conocimiento.UNAS
+    inicio = bloque.index("Raya o banda oscura")
+    assert "DERMATÓLOGO" in bloque[inicio : bloque.index("\n- ", inicio)]
+    # Es un resumen propio: no indica medicamentos ni dosis.
+    assert "mg" not in bloque and "terbinafina" not in bloque.lower()
 
 
 def test_el_modelo_recibe_el_historial_para_preguntas_de_seguimiento(
@@ -251,6 +264,51 @@ def test_la_red_de_seguridad_corrige_si_claude_no_ve_la_alarma(
     interaccion = _enviar(usuario, conversacion, "tengo fiebre y la uña con pus")
     assert interaccion.categoria_triaje == Categoria.URGENCIA
     assert interaccion.respuesta.startswith("⚠️")
+
+
+@pytest.mark.parametrize(
+    "mensaje",
+    [
+        "tengo una raya negra a lo largo de la uña",
+        "se me puso morada la uña después de correr",
+        "tengo las unas negras despues de correr",
+    ],
+)
+def test_un_color_oscuro_solo_en_la_una_lo_decide_claude(
+    mensaje, claude_falso, paciente_con_asistente
+):
+    # Una raya oscura o un hematoma bajo la uña no es urgencia por sí solo; Claude orienta
+    # con la sección de uñas (dermatólogo o podólogo) y la red de seguridad no lo pisa.
+    usuario = paciente_con_asistente.usuario
+    interaccion = _enviar(usuario, services.conversacion_para(usuario), mensaje)
+    assert interaccion.categoria_triaje == Categoria.PODOLOGIA
+    assert not interaccion.respuesta.startswith("⚠️")
+
+
+@pytest.mark.parametrize(
+    "mensaje",
+    [
+        "el dedo se puso negro",
+        "tengo la uña negra y el dedo frío",
+        "la uña y la piel del dedo están moradas",
+        "tengo una herida negra en el talón",
+        "tengo la uña negra y el dedo está oscuro",
+        "uña morada y piel oscura",
+        "la uña negra y el dedo gris",
+        "tengo unas manchas negras en el pie",
+    ],
+)
+def test_un_dedo_o_la_piel_de_color_oscuro_sigue_siendo_alarma(
+    mensaje, claude_falso, paciente_con_asistente
+):
+    usuario = paciente_con_asistente.usuario
+    interaccion = _enviar(usuario, services.conversacion_para(usuario), mensaje)
+    assert interaccion.categoria_triaje == Categoria.URGENCIA
+
+
+def test_sin_claude_un_color_oscuro_en_la_una_sigue_siendo_alarma():
+    # Las reglas no distinguen matices: ante la duda, urgencia.
+    assert _reglas("tengo la uña negra").categoria == Categoria.URGENCIA
 
 
 # --- servicios ---

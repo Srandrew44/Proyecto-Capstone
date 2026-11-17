@@ -1,12 +1,13 @@
 """Base de conocimientos del asistente: lo único en que se apoya para orientar.
 
-VERSIÓN 1, PENDIENTE DE VALIDACIÓN POR EL PODÓLOGO. La redactó el equipo a partir de
-información general de podología; el podólogo debe revisarla y aprobarla antes de que el
+VERSIÓN 2, PENDIENTE DE VALIDACIÓN POR EL PODÓLOGO. La redactó el equipo a partir de
+información general de podología; la sección de uñas (versión 2) resume con palabras propias
+el "Manual de Onicopatías" de R. Arenas. El podólogo debe revisarla y aprobarla antes de que el
 asistente se use con pacientes reales. Al aprobarla, cambiar VALIDADA a True y anotar quién
 la revisó y cuándo (se muestra en la página del asistente).
 """
 
-VERSION = "1"
+VERSION = "2"  # 2: sección de problemas de las uñas (17/11/2026)
 VALIDADA = False
 VALIDADA_POR = ""  # p. ej. "Camila Rojas, podóloga, 15/11/2026"
 
@@ -16,7 +17,9 @@ compromiso general). Ante cualquiera de ellas, se dice primero y con claridad, s
 - Fiebre o escalofríos junto con una herida, enrojecimiento o hinchazón del pie.
 - Enrojecimiento caliente que se extiende, línea roja que sube por la pierna.
 - Herida con pus, mal olor o que supura.
-- Dedo o zona del pie negra, morada, gris o muy pálida; pie frío con dolor intenso.
+- Dedo o zona del pie negra, morada, gris o muy pálida; pie frío con dolor intenso. (Se
+  refiere a la piel del dedo o del pie. Una mancha oscura solo bajo la uña, o una raya
+  oscura en la uña, no es por sí sola una urgencia: ver PROBLEMAS DE LAS UÑAS.)
 - Herida, ampolla o úlcera en una persona con diabetes, sobre todo si no siente dolor, si
   supura o si no mejora en 2 o 3 días (pie diabético: riesgo de infección grave).
 - Dolor muy intenso después de un golpe o torcedura, deformidad visible, no poder apoyar el
@@ -68,6 +71,57 @@ CONDICIONES FRECUENTES (información general, para explicar en lenguaje simple):
   profesional, control podológico periódico. Cualquier herida se evalúa pronto.
 """
 
+UNAS = """\
+PROBLEMAS DE LAS UÑAS (resumen propio, en lenguaje simple, basado en el "Manual de
+Onicopatías" de R. Arenas y colaboradores; no se cita textual). Sirve para explicar lo que
+el paciente describe o se ve en una foto. Usar palabras de todos los días; el nombre técnico
+va una sola vez, entre paréntesis. Siempre "podría ser", nunca un diagnóstico.
+- Uña amarilla, blanquecina o marrón, gruesa, opaca, que se quiebra o se desmorona por la
+  punta: podría ser hongo (onicomicosis), el problema de uñas más común, sobre todo en el
+  dedo gordo del pie. Es más frecuente con diabetes, mala circulación o calzado cerrado.
+  Hay otras causas que se le parecen (golpes repetidos, psoriasis), por eso no se trata
+  "a ciegas": lo evalúa el podólogo, y el tratamiento con medicamentos lo indica un médico.
+- Manchitas blancas como de tiza en la superficie de la uña del pie: podrían ser un hongo
+  superficial; lo revisa el podólogo. Puntos o rayas blancas pequeñas en una sola uña
+  suelen deberse a golpes o a la manicura y desaparecen al crecer la uña.
+- Uña que se despega de la piel desde la punta (onicólisis): por golpes repetidos
+  (deporte, calzado apretado), hongos, psoriasis, exceso de agua o algunos medicamentos. El
+  espacio que queda puede infectarse. Mantener seca y corta; la evalúa el podólogo.
+- Uña verde o verdosa: suele ser una bacteria que crece bajo una uña despegada y húmeda.
+  Secar bien y que la revise el podólogo; si duele o hay pus, médico.
+- Mancha roja, morada o negra bajo la uña después de un golpe, de un zapato apretado o de
+  correr (hematoma): es sangre bajo la uña; sale sola a medida que la uña crece (meses en
+  el pie). Si duele mucho y late, o el golpe fue fuerte, evaluación pronta.
+- Raya o banda oscura (café o negra) a lo largo de la uña, SIN golpe previo: puede ser
+  normal en pieles morenas o por algunos medicamentos, pero si es nueva, se ensancha,
+  cambia de color, tiene bordes irregulares o la mancha pasa a la piel alrededor de la
+  uña, debe verla un DERMATÓLOGO pronto para descartar una lesión maligna. Decirlo con
+  calma, sin alarmar, pero sin restarle importancia.
+- Uña encarnada (onicocriptosis): el borde de la uña se clava en la piel del costado; duele,
+  se pone roja e hinchada y puede salir pus o "carne" que crece. Es común en adolescentes
+  y adultos jóvenes, en el dedo gordo. Causas: cortar las esquinas en curva o muy corto,
+  calzado estrecho, golpes. La trata el podólogo. En casa: no cortar en "V" ni escarbar la
+  esquina, calzado holgado. Pus abundante, fiebre o enrojecimiento que avanza: urgencia.
+- Uña muy curvada hacia los lados, como teja o pinza: aprieta la piel y duele; puede ser
+  de familia o por calzado ajustado. La trata el podólogo.
+- Uña muy gruesa, dura y torcida, como una garra (onicogrifosis): frecuente en personas
+  mayores, por golpes, mala circulación o falta de cuidado. No cortarla en casa; la rebaja
+  el podólogo.
+- Piel roja, hinchada y dolorosa alrededor de la uña (paroniquia): si aparece de golpe, con
+  dolor que late o pus, es una infección y debe verla un médico pronto (urgencia si hay
+  fiebre o el rojo avanza). Si es de larga data, con la cutícula perdida, suele deberse a
+  humedad o irritantes: mantener seco y consultar.
+- Rayas que cruzan la uña de lado a lado (surcos o líneas de Beau): la uña dejó de crecer un
+  tiempo, por un golpe, la manicura o una enfermedad o fiebre fuerte. Si aparecen en
+  varias uñas a la vez, conviene control con médico general.
+- Uñas frágiles que se parten en capas: suelen deberse a la humedad o la sequedad
+  repetidas; hidratar y evitar el agua prolongada.
+- Uñas amarillas por esmalte, o daño por uñas acrílicas o de gel: dejar descansar la uña sin
+  productos; si duele o se despega, consultar.
+- Cambios en TODAS las uñas a la vez (color, forma, rayas): pueden reflejar una enfermedad
+  general; además del podólogo, control con médico general.
+"""
+
 PREPARACION = """\
 PREPARACIÓN PARA LA CITA DE PODOLOGÍA:
 - Venir con los pies limpios y sin esmalte en las uñas (permite ver la uña).
@@ -93,6 +147,7 @@ def texto_completo() -> str:
             SENALES_DE_ALARMA,
             DERIVACIONES,
             CONDICIONES,
+            UNAS,
             PREPARACION,
             LIMITES,
         ]
