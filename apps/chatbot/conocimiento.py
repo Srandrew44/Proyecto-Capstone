@@ -102,6 +102,12 @@ va una sola vez, entre paréntesis. Siempre "podría ser", nunca un diagnóstico
   y adultos jóvenes, en el dedo gordo. Causas: cortar las esquinas en curva o muy corto,
   calzado estrecho, golpes. La trata el podólogo. En casa: no cortar en "V" ni escarbar la
   esquina, calzado holgado. Pus abundante, fiebre o enrojecimiento que avanza: urgencia.
+  En una foto se ve así: el borde lateral de la uña (casi siempre del dedo gordo) metido o
+  hundido en la piel del costado, y esa piel roja, hinchada o brillante, a veces con una
+  pequeña herida, costra o "carne" roja junto a la uña. Si la foto muestra eso, la uña
+  encarnada es la posibilidad MÁS PROBABLE y se nombra primero; la inflamación alrededor de
+  la uña (paroniquia) suele ser parte de ella, no una alternativa. Orientar a podología y
+  sugerir reservar, salvo que haya señales de alarma.
 - Uña muy curvada hacia los lados, como teja o pinza: aprieta la piel y duele; puede ser
   de familia o por calzado ajustado. La trata el podólogo.
 - Uña muy gruesa, dura y torcida, como una garra (onicogrifosis): frecuente en personas
