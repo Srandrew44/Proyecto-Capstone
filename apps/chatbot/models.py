@@ -20,8 +20,8 @@ class ConversacionChatbot(models.Model):
         blank=True,
         related_name="conversaciones_chatbot",
     )
-    creada_en = models.DateTimeField(auto_now_add=True)
-    actualizada_en = models.DateTimeField(auto_now=True)
+    creada_en = models.DateTimeField("inicio", auto_now_add=True)
+    actualizada_en = models.DateTimeField("última actividad", auto_now=True)
 
     class Meta:
         verbose_name = "conversación del asistente"
@@ -55,7 +55,10 @@ class InteraccionChatbot(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     conversacion = models.ForeignKey(
-        ConversacionChatbot, on_delete=models.PROTECT, related_name="interacciones"
+        ConversacionChatbot,
+        on_delete=models.PROTECT,
+        related_name="interacciones",
+        verbose_name="conversación",
     )
     paciente = models.ForeignKey(
         "cuentas.Paciente",
@@ -64,23 +67,26 @@ class InteraccionChatbot(models.Model):
         blank=True,
         related_name="interacciones_chatbot",
     )
-    tipo = models.CharField(max_length=10, choices=Tipo.choices, default=Tipo.FAQ)
-    consulta = models.TextField(help_text="Mensaje del usuario, sin RUT, correos ni teléfonos.")
-    con_foto = models.BooleanField(default=False)
-    respuesta = models.TextField()
-    categoria_triaje = models.CharField(
-        max_length=15, choices=Categoria.choices, default=Categoria.SIN_TRIAJE
+    tipo = models.CharField("tipo", max_length=10, choices=Tipo.choices, default=Tipo.FAQ)
+    consulta = models.TextField(
+        "pregunta del usuario", help_text="Mensaje del usuario, sin RUT, correos ni teléfonos."
     )
-    requiere_derivacion = models.BooleanField(default=False)
-    motivo_derivacion = models.CharField(max_length=300, blank=True)
-    sugerir_reserva = models.BooleanField(default=False)
-    implementacion = models.CharField(max_length=10, choices=Implementacion.choices)
-    latencia_ms = models.PositiveIntegerField(default=0)
-    creada_en = models.DateTimeField(auto_now_add=True)
+    con_foto = models.BooleanField("adjuntó foto", default=False)
+    respuesta = models.TextField("respuesta")
+    categoria_triaje = models.CharField(
+        "clasificación", max_length=15, choices=Categoria.choices, default=Categoria.SIN_TRIAJE
+    )
+    requiere_derivacion = models.BooleanField("requiere derivación", default=False)
+    motivo_derivacion = models.CharField("motivo de la derivación", max_length=300, blank=True)
+    sugerir_reserva = models.BooleanField("sugirió reservar", default=False)
+    implementacion = models.CharField("respondió", max_length=10, choices=Implementacion.choices)
+    latencia_ms = models.PositiveIntegerField("demora (ms)", default=0)
+    creada_en = models.DateTimeField("fecha y hora", auto_now_add=True)
 
     class Meta:
-        verbose_name = "interacción del asistente"
-        verbose_name_plural = "interacciones del asistente"
+        # En el panel se llaman "mensajes": cada uno es una pregunta y su respuesta.
+        verbose_name = "mensaje del asistente"
+        verbose_name_plural = "mensajes del asistente"
         ordering = ["creada_en"]
         indexes = [
             models.Index(fields=["conversacion", "creada_en"], name="chatbot_conv_fecha_idx"),

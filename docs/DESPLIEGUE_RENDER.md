@@ -122,7 +122,7 @@ Para probar sin esperar una hora: pestaña **Actions → Tareas periódicas → 
 
 Si alguien pierde el teléfono, hay dos formas de quitarle el dispositivo; la próxima vez verá un QR nuevo:
 
-- **Desde el panel**, otro administrador ya verificado: **Otp_Totp → TOTP devices**, borra el de esa cuenta. Por eso conviene que haya al menos dos administradores con 2FA.
+- **Desde el panel**, otro administrador ya verificado: **Cuentas → Dispositivos de verificación**, borra el de esa cuenta. Por eso conviene que haya al menos dos administradores con 2FA.
 - **Desde un equipo** (paso 5), si no hay otro administrador:
 
 ```powershell

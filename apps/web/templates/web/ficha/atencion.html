@@ -21,11 +21,11 @@
       {% for etiqueta, valor in a.campos %}<dt class="font-semibold text-texto-secundario">{{ etiqueta }}</dt><dd class="whitespace-pre-wrap">{{ valor }}</dd>{% endfor %}
     </dl>
   {% endif %}
-  {% if a.lista_marcas %}
-    <details class="mt-3" open>
-      <summary class="cursor-pointer text-sm font-medium text-primario">Dibujo de los pies ({{ a.lista_marcas|length }} marca{{ a.lista_marcas|length|pluralize }})</summary>
-      <div class="mt-2">{% dibujo_pies a.lista_marcas %}</div>
-    </details>
+  {% if a.cambios_dibujo %}
+    <div class="mt-3 text-sm" data-cambios-dibujo>
+      <p class="font-semibold text-texto-secundario">Cambios en el dibujo de los pies</p>
+      <ul class="mt-1 list-disc pl-5">{% for texto in a.cambios_dibujo %}<li>{{ texto|capfirst }}</li>{% endfor %}</ul>
+    </div>
   {% endif %}
   {% if a.proxima_revision %}<p class="mt-3 flex items-center gap-1.5 text-sm">{% include "web/parciales/icono.html" with nombre="calendario" clase="h-4 w-4 shrink-0 text-acento" %}<span>Próxima revisión sugerida: <strong>{{ a.proxima_revision|date:"j \d\e F \d\e Y" }}</strong></span></p>{% endif %}
   {% for d in a.derivaciones.all %}

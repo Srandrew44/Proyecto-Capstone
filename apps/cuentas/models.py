@@ -6,6 +6,7 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models.functions import Lower
 from django.utils import timezone
+from django_otp.plugins.otp_totp.models import TOTPDevice
 
 from .rut import normalizar_rut
 
@@ -280,3 +281,19 @@ class CodigoRespaldo(models.Model):
 
     def __str__(self):
         return f"Código de {self.usuario} ({'usado' if self.usado_en else 'disponible'})"
+
+
+class DispositivoVerificacion(TOTPDevice):
+    """El dispositivo TOTP de django-otp con nombre en español, para el panel /admin/.
+
+    Es un modelo proxy: usa la misma tabla que TOTPDevice (no guarda nada propio) y django-otp
+    lo ignora al buscar dispositivos. Así el nombre se cambia sin tocar el paquete instalado.
+    """
+
+    class Meta:
+        proxy = True
+        verbose_name = "dispositivo de verificación"
+        verbose_name_plural = "dispositivos de verificación"
+
+    def __str__(self):
+        return f"{self.name} de {self.user}"

@@ -59,22 +59,22 @@
               {% endif %}
             </svg>
           </span>
-          <h2 id="mp-app-{{ app.app_label }}"><a href="{{ app.app_url }}">{% if app.app_label == 'otp_totp' %}Verificación en dos pasos{% else %}{{ app.name }}{% endif %}</a></h2>
+          <h2 id="mp-app-{{ app.app_label }}"><a href="{{ app.app_url }}">{{ app.name }}</a></h2>
         </header>
         <ul class="mp-tiles" role="list">
           {% for model in app.models %}
             <li class="mp-tile">
               {% if model.admin_url %}
-                <a class="mp-tile-main" href="{{ model.admin_url }}">{% if model.object_name == 'TOTPDevice' %}Dispositivos de verificación{% else %}{{ model.name }}{% endif %}</a>
+                <a class="mp-tile-main" href="{{ model.admin_url }}">{{ model.name }}</a>
               {% else %}
-                <span class="mp-tile-main">{% if model.object_name == 'TOTPDevice' %}Dispositivos de verificación{% else %}{{ model.name }}{% endif %}</span>
+                <span class="mp-tile-main">{{ model.name }}</span>
               {% endif %}
               <div class="mp-tile-actions">
                 {% if model.admin_url %}
-                  <a class="mp-chip" href="{{ model.admin_url }}" aria-label="{% if model.view_only %}Ver{% else %}Gestionar{% endif %} {% if model.object_name == 'TOTPDevice' %}Dispositivos de verificación{% else %}{{ model.name }}{% endif %}">{% if model.view_only %}Ver{% else %}Gestionar{% endif %}</a>
+                  <a class="mp-chip" href="{{ model.admin_url }}" aria-label="{% if model.view_only %}Ver{% else %}Gestionar{% endif %} {{ model.name }}">{% if model.view_only %}Ver{% else %}Gestionar{% endif %}</a>
                 {% endif %}
                 {% if model.add_url %}
-                  <a class="mp-chip mp-chip--add" href="{{ model.add_url }}" aria-label="Añadir {% if model.object_name == 'TOTPDevice' %}Dispositivos de verificación{% else %}{{ model.name }}{% endif %}">+ Añadir</a>
+                  <a class="mp-chip mp-chip--add" href="{{ model.add_url }}" aria-label="Añadir {{ model.name }}">+ Añadir</a>
                 {% endif %}
               </div>
             </li>

@@ -1,14 +1,25 @@
 """Escrituras y casos de uso de clínica."""
 
+import uuid
+
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
+from django.db.models import DateTimeField, F, Value
+from django.db.models.functions import Greatest
 from django.utils import timezone
 
 from apps.agenda.models import Cita
 from apps.auditoria.models import RegistroAuditoria
 from apps.auditoria.services import registrar
 
-from .models import AtencionClinica, Consentimiento, Derivacion, FichaClinica, MarcaPie
+from .models import (
+    AtencionClinica,
+    Consentimiento,
+    Derivacion,
+    FichaClinica,
+    MarcaPie,
+    clave_marca,
+)
 from .selectors import (
     atenciones_visibles,
     atiende_a,
@@ -196,11 +207,20 @@ def _validar_atencion(datos) -> None:
         )
 
 
-def _validar_marcas(marcas) -> list[MarcaPie]:
-    """Marcas del dibujo de los pies, como diccionarios {simbolo, vista, x, y}."""
-    marcas = list(marcas or [])
+def _demasiadas_marcas():
+    return ValidationError({"marcas": [f"El dibujo no puede tener más de {MAX_MARCAS} símbolos."]})
+
+
+def _validar_marcas(marcas) -> list[dict] | None:
+    """El dibujo completo deseado, como diccionarios {simbolo, vista, x, y}.
+
+    `None` significa que el dibujo no cambia (distinto de una lista vacía, que lo borra).
+    """
+    if marcas is None:
+        return None
+    marcas = list(marcas)
     if len(marcas) > MAX_MARCAS:
-        raise ValidationError({"marcas": [f"No se pueden guardar más de {MAX_MARCAS} símbolos."]})
+        raise _demasiadas_marcas()
     resultado = []
     for marca in marcas:
         if marca.get("simbolo") not in MarcaPie.Simbolo.values:
@@ -213,14 +233,66 @@ def _validar_marcas(marcas) -> list[MarcaPie]:
             raise ValidationError({"marcas": ["Posición no válida."]}) from exc
         if not (0 <= x <= 1 and 0 <= y <= 1):
             raise ValidationError({"marcas": ["La marca queda fuera del dibujo."]})
-        resultado.append(MarcaPie(simbolo=marca["simbolo"], vista=marca["vista"], x=x, y=y))
+        resultado.append({"simbolo": marca["simbolo"], "vista": marca["vista"], "x": x, "y": y})
     return resultado
 
 
-def _guardar_marcas(atencion, marcas: list[MarcaPie]) -> None:
-    for marca in marcas:
-        marca.atencion = atencion
-    MarcaPie.objects.bulk_create(marcas)
+def _ids_validos(ids) -> list[uuid.UUID]:
+    validos = []
+    for valor in ids:
+        try:
+            validos.append(uuid.UUID(str(valor)))
+        except ValueError:
+            continue
+    return validos
+
+
+def _actualizar_dibujo(*, ficha, atencion, deseadas, base=None, motivo="", ahora) -> tuple:
+    """Registra en la atención solo lo que se agregó y lo que se quitó del dibujo de la ficha.
+
+    `deseadas` es el dibujo completo que dejó el podólogo. Se compara con `base`, los ids de
+    las marcas con que partió el formulario (sin ella, con el dibujo vigente). Así, si otro
+    podólogo cambió el dibujo mientras tanto, sus cambios no se pierden: solo se retiran las
+    marcas que este formulario tenía y quitó. Nunca se borra una fila. Devuelve
+    (agregadas, retiradas). Debe llamarse dentro de una transacción.
+    """
+    if deseadas is None:
+        return [], []
+    # Bloquear la ficha ordena los cambios simultáneos del mismo dibujo.
+    FichaClinica.objects.select_for_update().filter(pk=ficha.pk).first()
+    vigentes = {m.pk: m for m in MarcaPie.objects.filter(ficha=ficha, retirada_en__isnull=True)}
+    if base is None:
+        partida = list(vigentes.values())
+    else:
+        partida = list(MarcaPie.objects.filter(ficha=ficha, pk__in=_ids_validos(base)))
+        # Ante dos iguales, la que sigue igual es la vigente (se empareja primero; ver pop).
+        partida.sort(key=lambda marca: marca.pk in vigentes)
+
+    sin_tocar = {}  # clave -> marcas de partida aún no emparejadas con una deseada
+    for marca in partida:
+        sin_tocar.setdefault(clave_marca(marca), []).append(marca)
+    agregadas = []
+    for datos in deseadas:
+        iguales = sin_tocar.get(clave_marca(datos))
+        if iguales:
+            iguales.pop()  # sigue igual: no se registra nada
+        else:
+            agregadas.append(
+                MarcaPie(ficha=ficha, atencion_alta=atencion, creada_en=ahora, **datos)
+            )
+    retiradas = [m for lista in sin_tocar.values() for m in lista if m.pk in vigentes]
+    if len(vigentes) - len(retiradas) + len(agregadas) > MAX_MARCAS:
+        raise _demasiadas_marcas()
+
+    if retiradas:
+        # Greatest: una atención registrada con hora pasada no retira antes de agregar.
+        MarcaPie.objects.filter(pk__in=[m.pk for m in retiradas]).update(
+            retirada_en=Greatest(Value(ahora, output_field=DateTimeField()), F("creada_en")),
+            atencion_baja=atencion,
+            motivo_baja=motivo,
+        )
+    MarcaPie.objects.bulk_create(agregadas)
+    return agregadas, retiradas
 
 
 def _validar_horas(inicio, termino, ahora) -> None:
@@ -239,7 +311,8 @@ def registrar_atencion(
     cita=None,
     inicio=None,
     termino=None,
-    marcas=(),
+    marcas=None,
+    marcas_base=None,
     ip=None,
     ahora=None,
     **datos,
@@ -250,8 +323,11 @@ def registrar_atencion(
     agendada o confirmada; queda `realizada`. Sin cita, el profesional debe atender al
     paciente. La ficha debe existir y el consentimiento estar vigente. Se exige al menos la
     observación o el tratamiento. Hora de inicio por defecto: la de la cita, o ahora sin
-    cita; hora de término por defecto: ahora si hay cita (se registra al terminar). `marcas`
-    son los símbolos del dibujo de los pies.
+    cita; hora de término por defecto: ahora si hay cita (se registra al terminar).
+
+    `marcas` es el dibujo de los pies completo tal como queda tras la atención (sin ellas, no
+    cambia); se registra en la atención solo lo agregado y lo quitado. `marcas_base` son los
+    ids de las marcas con que partió el formulario (ver `_actualizar_dibujo`).
     """
     ahora = ahora or timezone.now()
     _validar_atencion(datos)
@@ -286,21 +362,32 @@ def registrar_atencion(
             termino=termino,
             **datos,
         )
-        _guardar_marcas(atencion, marcas)
+        _actualizar_dibujo(
+            ficha=ficha, atencion=atencion, deseadas=marcas, base=marcas_base, ahora=ahora
+        )
         _auditar(RegistroAuditoria.Accion.CREAR_ATENCION, profesional.usuario, atencion, ip)
     return atencion
 
 
 def corregir_atencion(
-    *, atencion, profesional, motivo_correccion, marcas=None, ip=None, **cambios
+    *,
+    atencion,
+    profesional,
+    motivo_correccion,
+    marcas=None,
+    marcas_base=None,
+    ip=None,
+    **cambios,
 ) -> AtencionClinica:
     """Corrige una atención con otra enlazada a ella, sin tocar la original.
 
     Solo la corrige quien la registró, y solo la versión vigente (una corrección también se
     puede corregir). La corrección copia los campos de la original salvo los que cambian,
-    conserva sus horas y exige un motivo. Las derivaciones quedan en la original. Sin
-    `marcas` copia las del dibujo de los pies; con ellas (aunque sea una lista vacía) las
-    reemplaza.
+    conserva sus horas y exige un motivo. Las derivaciones quedan en la original.
+
+    El dibujo de los pies es uno solo por paciente: sin `marcas` no cambia; con ellas (el
+    dibujo completo, aunque sea una lista vacía) la corrección registra lo agregado y lo
+    quitado, y lo quitado lleva el motivo de la corrección.
     """
     if atencion.profesional_id != profesional.pk:
         raise PermissionDenied("Solo quien registró la atención puede corregirla.")
@@ -317,13 +404,7 @@ def corregir_atencion(
             raise ValidationError({"atencion": ["Ya fue corregida: corrige la versión vigente."]})
         datos = {campo: getattr(atencion, campo) for campo in CAMPOS_ATENCION} | cambios
         _validar_atencion(datos)
-        if marcas is None:
-            nuevas = [
-                MarcaPie(simbolo=m.simbolo, vista=m.vista, x=m.x, y=m.y)
-                for m in atencion.marcas.all()
-            ]
-        else:
-            nuevas = _validar_marcas(marcas)
+        marcas = _validar_marcas(marcas)
         try:
             with transaction.atomic():
                 correccion = AtencionClinica.objects.create(
@@ -337,8 +418,15 @@ def corregir_atencion(
                 )
         except IntegrityError as exc:  # otra corrección simultánea ganó
             raise ValidationError({"atencion": ["Ya fue corregida."]}) from exc
-        _guardar_marcas(correccion, nuevas)
-        campos = sorted(cambios) + (["marcas"] if marcas is not None else [])
+        agregadas, retiradas = _actualizar_dibujo(
+            ficha=atencion.ficha,
+            atencion=correccion,
+            deseadas=marcas,
+            base=marcas_base,
+            motivo=motivo_correccion,
+            ahora=timezone.now(),
+        )
+        campos = sorted(cambios) + (["marcas"] if agregadas or retiradas else [])
         _auditar(
             RegistroAuditoria.Accion.CORREGIR_ATENCION,
             profesional.usuario,

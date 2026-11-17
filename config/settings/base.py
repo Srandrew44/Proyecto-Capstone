@@ -22,7 +22,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "rest_framework",
     "django_otp",
-    "django_otp.plugins.otp_totp",
+    "config.apps.VerificacionDosPasosConfig",  # django_otp.plugins.otp_totp, con nombre propio
     "apps.cuentas",
     "apps.agenda",
     "apps.clinica",

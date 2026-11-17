@@ -2,6 +2,7 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from apps.clinica.models import AtencionClinica, Consentimiento, Derivacion, FichaClinica, MarcaPie
+from apps.clinica.selectors import marcas_vigentes
 from apps.clinica.services import MAX_MARCAS
 from apps.cuentas.models import Paciente
 
@@ -99,15 +100,42 @@ class MarcaSerializer(serializers.Serializer):
     y = serializers.FloatField(min_value=0, max_value=1)
 
 
+class MarcaHistorialSerializer(serializers.ModelSerializer):
+    """Una marca del dibujo de la ficha con su historia: en qué atención se agregó y quitó."""
+
+    vigente = serializers.BooleanField(read_only=True)
+
+    class Meta:
+        model = MarcaPie
+        fields = [
+            "id",
+            "simbolo",
+            "vista",
+            "x",
+            "y",
+            "vigente",
+            "atencion_alta",
+            "creada_en",
+            "atencion_baja",
+            "retirada_en",
+            "motivo_baja",
+        ]
+        read_only_fields = fields
+
+
 class AtencionSerializer(serializers.ModelSerializer):
-    """Una atención con su número en la ficha y su relación con las correcciones."""
+    """Una atención con su número en la ficha y su relación con las correcciones.
+
+    `marcas_agregadas` y `marcas_retiradas` son los cambios que hizo al dibujo de la ficha.
+    """
 
     numero = serializers.SerializerMethodField()
     vigente = serializers.BooleanField(read_only=True)
     corregida_por = serializers.SerializerMethodField()
     profesional_nombre = serializers.SerializerMethodField()
     derivaciones = DerivacionSerializer(many=True, read_only=True)
-    marcas = MarcaSerializer(many=True, read_only=True)
+    marcas_agregadas = MarcaSerializer(many=True, read_only=True)
+    marcas_retiradas = MarcaSerializer(many=True, read_only=True)
 
     class Meta:
         model = AtencionClinica
@@ -132,7 +160,8 @@ class AtencionSerializer(serializers.ModelSerializer):
             "motivo_correccion",
             "corregida_por",
             "derivaciones",
-            "marcas",
+            "marcas_agregadas",
+            "marcas_retiradas",
         ]
         read_only_fields = fields
 
@@ -170,13 +199,30 @@ CAMPOS_FICHA = [
 
 
 class FichaSerializer(serializers.ModelSerializer):
+    """La ficha con su dibujo de los pies: `dibujo` es el vigente (mismo formato que se envía
+    al registrar una atención) y `marcas`, todas, también las retiradas, con su historia."""
+
     paciente = DatosPacienteSerializer(read_only=True)
     atenciones = AtencionSerializer(many=True, read_only=True)
+    dibujo = serializers.SerializerMethodField()
+    marcas = MarcaHistorialSerializer(many=True, read_only=True)
 
     class Meta:
         model = FichaClinica
-        fields = ["id", "paciente", *CAMPOS_FICHA, "creada_en", "actualizada_en", "atenciones"]
+        fields = [
+            "id",
+            "paciente",
+            *CAMPOS_FICHA,
+            "creada_en",
+            "actualizada_en",
+            "dibujo",
+            "marcas",
+            "atenciones",
+        ]
         read_only_fields = fields
+
+    def get_dibujo(self, ficha) -> list[dict]:
+        return MarcaSerializer(marcas_vigentes(ficha), many=True).data
 
 
 class FichaEdicionSerializer(serializers.ModelSerializer):
@@ -189,6 +235,17 @@ class FichaEdicionSerializer(serializers.ModelSerializer):
             campo: {"required": False, "max_length": TEXTO_MAX}
             for campo in ("otras_patologias_cronicas", "medicamentos", "alergias", "observaciones")
         }
+
+
+def _base_del_dibujo():
+    """Ids de las marcas vigentes con que partió el cliente (`id` en `marcas` de la ficha).
+
+    Opcional: con ellos, lo que otro cambió en el dibujo entretanto no se pierde; sin ellos,
+    `marcas` se compara con el dibujo vigente al momento de guardar.
+    """
+    return serializers.ListField(
+        child=serializers.UUIDField(), required=False, max_length=MAX_MARCAS
+    )
 
 
 class _AtencionDatosSerializer(serializers.Serializer):
@@ -208,17 +265,21 @@ class AtencionCreacionSerializer(_AtencionDatosSerializer):
     cita = serializers.UUIDField(required=False, allow_null=True)
     inicio = serializers.DateTimeField(required=False)
     termino = serializers.DateTimeField(required=False, allow_null=True)
+    # El dibujo de la ficha completo tal como queda tras la atención; sin él, no cambia.
     marcas = MarcaSerializer(many=True, required=False, max_length=MAX_MARCAS)
+    marcas_base = _base_del_dibujo()
 
 
 class CorreccionSerializer(_AtencionDatosSerializer):
     """Solo los campos que cambian; el resto se copia de la atención original.
 
-    Sin `marcas` se copian las del dibujo de la original; con ellas se reemplazan.
+    Sin `marcas` el dibujo de la ficha no cambia; con ellas (el dibujo completo) la corrección
+    registra lo agregado y lo quitado.
     """
 
     motivo_correccion = serializers.CharField(max_length=200)
     marcas = MarcaSerializer(many=True, required=False, max_length=MAX_MARCAS)
+    marcas_base = _base_del_dibujo()
 
 
 class DerivacionCreacionSerializer(serializers.Serializer):

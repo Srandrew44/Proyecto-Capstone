@@ -35,6 +35,13 @@ VISTAS = [
     (MarcaPie.Vista.PLANTA_IZQUIERDO, 828, 204),
 ]
 TAMANO_SIMBOLO = 30
+# Para el historial del dibujo: "se agregó Heloma millar en la planta del pie derecho".
+EN_LA_VISTA = {
+    MarcaPie.Vista.PLANTA_DERECHO: "en la planta del pie derecho",
+    MarcaPie.Vista.DORSO_DERECHO: "en el dorso del pie derecho",
+    MarcaPie.Vista.DORSO_IZQUIERDO: "en el dorso del pie izquierdo",
+    MarcaPie.Vista.PLANTA_IZQUIERDO: "en la planta del pie izquierdo",
+}
 
 # Cada símbolo se dibuja en una caja de 24 x 24 centrada en 0,0 (ver web/ficha/pies.html).
 SIMBOLOS = [
@@ -82,6 +89,13 @@ def _valida(marca) -> bool:
         )
     except (TypeError, ValueError):
         return False
+
+
+def describir_cambio(cambio) -> str:
+    """Un cambio de clinica.selectors.cambios_del_dibujo, en palabras."""
+    marca = cambio["marca"]
+    verbo = "se agregó" if cambio["tipo"] == "alta" else "se quitó"
+    return f"{verbo} {marca.get_simbolo_display()} {EN_LA_VISTA[marca.vista]}"
 
 
 def dibujo(marcas=()) -> dict:

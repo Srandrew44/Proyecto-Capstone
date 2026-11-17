@@ -15,10 +15,13 @@
   </div>
   {% include "web/podologo/parciales/campos_atencion.html" with prefijo="a" %}
 
-  <fieldset class="mt-2 min-w-0 rounded-md border border-borde p-4">
+  <fieldset class="mt-2 min-w-0 rounded-md border border-borde p-4" id="dibujo-ficha">
     <legend class="px-1 text-sm font-semibold">Dibujo de los pies</legend>
+    <p class="mb-2 text-sm text-texto-secundario">Es el dibujo de la ficha, uno solo por paciente. Lo que agregues o quites queda registrado en esta atención al guardarla.</p>
+    <input type="hidden" name="dibujo_base" value="{{ dibujo_base }}">
     {% dibujo_pies marcas_actuales editable=True %}
     {% include "web/parciales/error_campo.html" with lista=errores.marcas %}
+    {% include "web/ficha/historial_dibujo.html" %}
   </fieldset>
 
   <div class="mt-5">

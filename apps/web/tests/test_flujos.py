@@ -14,7 +14,13 @@ from apps.agenda.horarios import horarios_libres
 from apps.agenda.models import Cita
 from apps.agenda.tests.factories import CitaFactory, DisponibilidadFactory, TratamientoFactory
 from apps.auditoria.models import RegistroAuditoria
-from apps.clinica.models import AtencionClinica, Consentimiento, Derivacion, FichaClinica
+from apps.clinica.models import (
+    AtencionClinica,
+    Consentimiento,
+    Derivacion,
+    FichaClinica,
+    MarcaPie,
+)
 from apps.clinica.tests.factories import (
     AtencionClinicaFactory,
     ConsentimientoFactory,
@@ -305,9 +311,57 @@ def test_la_atencion_se_guarda_con_su_cita_y_el_dibujo(cita_en_curso):
     atencion = AtencionClinica.objects.get()
     assert atencion.cita == cita_en_curso
     assert atencion.tratamiento == "Onicotomía\nlínea 2"  # los saltos de línea quedan como \n
-    assert [m.simbolo for m in atencion.marcas.all()] == ["maceracion"]
+    assert [m.simbolo for m in atencion.marcas_agregadas.all()] == ["maceracion"]
+    assert atencion.marcas_agregadas.get().ficha == cita_en_curso.paciente.ficha
     cita_en_curso.refresh_from_db()
     assert cita_en_curso.estado == Cita.Estado.REALIZADA
+
+
+def _marca_en_ficha(ficha, profesional, **datos):
+    atencion = AtencionClinicaFactory(ficha=ficha, profesional=profesional)
+    return MarcaPie.objects.create(ficha=ficha, atencion_alta=atencion, **(datos or MACERACION))
+
+
+def test_la_ficha_muestra_un_solo_dibujo_con_las_marcas_vigentes(cita_en_curso):
+    ficha, profesional = cita_en_curso.paciente.ficha, cita_en_curso.profesional
+    marca = _marca_en_ficha(ficha, profesional)
+    _marca_en_ficha(ficha, profesional)  # una segunda atención
+    cliente = _cliente(profesional.usuario)
+    contenido = cliente.get(
+        reverse("web:podologo-ficha", args=[ficha.paciente_id])
+    ).content.decode()
+    # Un solo dibujo (el editable de la nueva atención), que parte con las marcas vigentes;
+    # las tarjetas de las atenciones ya no traen el suyo.
+    assert contenido.count("data-dibujo-pies") == 1
+    assert contenido.count("&quot;simbolo&quot;: &quot;maceracion&quot;") == 2
+    assert str(marca.pk) in contenido  # el punto de partida (dibujo_base)
+    assert "se agregó Maceración en la planta del pie derecho" in contenido
+    assert "Se agregó Maceración en la planta del pie derecho" in contenido  # en la tarjeta
+
+
+def test_la_atencion_web_registra_solo_lo_quitado(cita_en_curso):
+    ficha, profesional = cita_en_curso.paciente.ficha, cita_en_curso.profesional
+    marca = _marca_en_ficha(ficha, profesional)
+    cliente = _cliente(profesional.usuario)
+    url = reverse("web:podologo-atencion", args=[ficha.paciente_id])
+    datos = {"tratamiento": "Control", "marcas": "[]", "dibujo_base": json.dumps([str(marca.pk)])}
+    respuesta = cliente.post(url, datos, **HTMX)
+    assert respuesta["HX-Retarget"] == "#ficha-contenido"
+    marca.refresh_from_db()
+    assert marca.retirada_en is not None
+    assert marca.atencion_baja.tratamiento == "Control"
+    assert MarcaPie.objects.count() == 1  # no se borra ni se duplica
+    assert "se quitó Maceración en la planta del pie derecho" in respuesta.content.decode()
+
+
+def test_otro_podologo_no_ve_la_ficha_ni_su_dibujo(cita_en_curso):
+    _marca_en_ficha(cita_en_curso.paciente.ficha, cita_en_curso.profesional)
+    intruso = _cliente(ProfesionalFactory().usuario)
+    url = reverse("web:podologo-ficha", args=[cita_en_curso.paciente.pk])
+    assert intruso.get(url).status_code == 404
+    url = reverse("web:podologo-atencion", args=[cita_en_curso.paciente.pk])
+    assert intruso.post(url, {"tratamiento": "X", "marcas": "[]"}, **HTMX).status_code == 404
+    assert MarcaPie.objects.get().vigente
 
 
 def test_una_atencion_invalida_vuelve_al_formulario_sin_perder_lo_escrito(cita_en_curso):
@@ -325,26 +379,47 @@ def test_una_atencion_invalida_vuelve_al_formulario_sin_perder_lo_escrito(cita_e
 
 def test_la_correccion_cambia_solo_lo_que_cambio_y_conserva_el_dibujo(cita_en_curso):
     profesional = cita_en_curso.profesional
-    atencion = AtencionClinicaFactory(ficha=cita_en_curso.paciente.ficha, profesional=profesional)
-    atencion.marcas.create(**MACERACION)
+    marca = _marca_en_ficha(cita_en_curso.paciente.ficha, profesional)
+    atencion = marca.atencion_alta
     cliente = _cliente(profesional.usuario)
     url = reverse("web:podologo-corregir", args=[atencion.pk])
     formulario = cliente.get(url, **HTMX).content.decode()
-    assert "maceracion" in formulario  # el dibujo viene con las marcas de la original
+    assert "maceracion" in formulario  # el dibujo parte con las marcas vigentes de la ficha
     datos = {
         "motivo_correccion": "Error de tipeo",
         "motivo_consulta": atencion.motivo_consulta,
         "tratamiento": "Onicotomía corregida",
         "diagnostico": atencion.diagnostico,
         "marcas": json.dumps([MACERACION]),
+        "dibujo_base": json.dumps([str(marca.pk)]),
     }
     respuesta = cliente.post(url, datos, **HTMX)
     assert respuesta.status_code == 200
     correccion = AtencionClinica.objects.get(corrige=atencion)
     assert correccion.tratamiento == "Onicotomía corregida"
-    assert correccion.marcas.count() == 1
+    assert MarcaPie.objects.count() == 1  # el dibujo no se copia
+    assert correccion.marcas_agregadas.count() == 0
     registro = RegistroAuditoria.objects.get(accion=RegistroAuditoria.Accion.CORREGIR_ATENCION)
     assert registro.detalle["campos"] == ["tratamiento"]
+
+
+def test_la_correccion_web_quita_una_marca_con_su_motivo(cita_en_curso):
+    profesional = cita_en_curso.profesional
+    marca = _marca_en_ficha(cita_en_curso.paciente.ficha, profesional)
+    cliente = _cliente(profesional.usuario)
+    url = reverse("web:podologo-corregir", args=[marca.atencion_alta.pk])
+    datos = {
+        "motivo_correccion": "Era el otro pie",
+        "tratamiento": marca.atencion_alta.tratamiento,
+        "marcas": json.dumps([{**MACERACION, "vista": "planta_izquierdo"}]),
+        "dibujo_base": json.dumps([str(marca.pk)]),
+    }
+    assert cliente.post(url, datos, **HTMX).status_code == 200
+    marca.refresh_from_db()
+    assert marca.motivo_baja == "Era el otro pie"
+    assert marca.atencion_baja.corrige == marca.atencion_alta
+    nueva = MarcaPie.objects.get(retirada_en__isnull=True)
+    assert nueva.vista == "planta_izquierdo"
 
 
 def test_el_podologo_deriva_y_el_pdf_queda_disponible(cita_en_curso):
@@ -375,16 +450,25 @@ def test_otro_podologo_no_corrige_ni_ve_la_atencion(cita_en_curso):
 
 
 def test_el_paciente_ve_su_ficha_con_el_dibujo_solo_lectura(cita_en_curso):
-    atencion = AtencionClinicaFactory(
-        ficha=cita_en_curso.paciente.ficha, profesional=cita_en_curso.profesional
-    )
-    atencion.marcas.create(**MACERACION)
+    _marca_en_ficha(cita_en_curso.paciente.ficha, cita_en_curso.profesional)
     contenido = (
         _cliente(cita_en_curso.paciente.usuario).get(reverse("web:paciente-ficha")).content.decode()
     )
+    assert contenido.count("data-dibujo-pies") == 1
     assert "Maceración" in contenido
+    assert "se agregó Maceración en la planta del pie derecho" in contenido
     assert "data-editable" not in contenido
     assert "Corregir" not in contenido
+
+
+def test_el_paciente_no_ve_el_dibujo_de_otro(cita_en_curso):
+    _marca_en_ficha(cita_en_curso.paciente.ficha, cita_en_curso.profesional)
+    otro = PacienteFactory()
+    ConsentimientoFactory(paciente=otro)
+    FichaClinicaFactory(paciente=otro)
+    contenido = _cliente(otro.usuario).get(reverse("web:paciente-ficha")).content.decode()
+    assert "Maceración" not in contenido
+    assert "Sin marcas en el dibujo." in contenido
 
 
 # --- agenda, horario e informes ---

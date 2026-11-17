@@ -1,4 +1,5 @@
 {% extends "web/base.html" %}
+{% load mypodo %}
 {% block titulo %}Mi ficha clínica{% endblock %}
 {% block encabezado %}Mi ficha clínica{% endblock %}
 {% block bajada %}Solo lectura · la completa tu podólogo{% endblock %}
@@ -12,6 +13,10 @@
     <div class="card mb-6"><div class="card-header"><h2>Antecedentes mórbidos</h2>
       <span class="text-sm text-texto-tenue">Actualizada el {{ ficha.actualizada_en|date:"j/m/Y" }}</span></div>
       {% include "web/ficha/antecedentes.html" %}
+    </div>
+    <div class="card mb-6" id="dibujo-ficha"><div class="card-header"><h2>Dibujo de los pies</h2></div>
+      {% dibujo_pies marcas_vigentes %}
+      {% include "web/ficha/historial_dibujo.html" %}
     </div>
     <div class="card"><div class="card-header"><h2>Atenciones</h2></div>
       {% include "web/ficha/historial.html" with es_podologo=False %}

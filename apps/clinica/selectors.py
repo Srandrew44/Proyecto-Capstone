@@ -9,7 +9,7 @@ from django.db.models import Exists, OuterRef
 from apps.agenda.models import Cita
 from apps.cuentas.models import Paciente, Usuario
 
-from .models import AtencionClinica, Consentimiento, Derivacion, FichaClinica
+from .models import AtencionClinica, Consentimiento, Derivacion, FichaClinica, clave_marca
 
 
 def consentimientos_de(usuario):
@@ -74,3 +74,62 @@ def numerar_atenciones(atenciones) -> dict:
     originales = sorted((a for a in lista if a.corrige_id is None), key=lambda a: a.fecha)
     numeros = {atencion.pk: n for n, atencion in enumerate(originales, start=1)}
     return {atencion.pk: numeros.get(original(atencion).pk) for atencion in lista}
+
+
+# --- dibujo de los pies ---
+#
+# Reciben una ficha ya obtenida de `fichas_visibles` y usan sus marcas precargadas
+# (prefetch "marcas"), así que no vuelven a consultar ni a filtrar por usuario.
+
+
+def marcas_vigentes(ficha) -> list:
+    """El dibujo de los pies tal como está hoy: las marcas sin retirar."""
+    return [marca for marca in ficha.marcas.all() if marca.retirada_en is None]
+
+
+def cambios_del_dibujo(ficha) -> list[dict]:
+    """Qué se agregó y qué se quitó del dibujo, de lo más reciente a lo más antiguo.
+
+    Cada cambio: {"tipo": "alta" o "baja", "fecha", "atencion_id", "marca", "motivo"}. Si una
+    misma atención quitó y agregó un símbolo igual en el mismo lugar (pasa con las correcciones
+    anteriores al dibujo único, que copiaban el dibujo), se muestra el cambio neto: ninguno.
+    """
+    por_atencion = {}
+    for marca in ficha.marcas.all():
+        por_atencion.setdefault(marca.atencion_alta_id, ([], []))[0].append(marca)
+        if marca.retirada_en is not None:
+            por_atencion.setdefault(marca.atencion_baja_id, ([], []))[1].append(marca)
+
+    cambios = []
+    for atencion_id, (altas, bajas) in por_atencion.items():
+        quitadas = {}
+        for marca in bajas:
+            quitadas.setdefault(clave_marca(marca), []).append(marca)
+        for marca in altas:
+            iguales = quitadas.get(clave_marca(marca))
+            if iguales:
+                iguales.pop()  # se quitó y se volvió a poner igual: no es un cambio
+                continue
+            cambios.append(
+                {
+                    "tipo": "alta",
+                    "fecha": marca.creada_en,
+                    "atencion_id": atencion_id,
+                    "marca": marca,
+                    "motivo": "",
+                }
+            )
+        for lista in quitadas.values():
+            cambios.extend(
+                {
+                    "tipo": "baja",
+                    "fecha": marca.retirada_en,
+                    "atencion_id": atencion_id,
+                    "marca": marca,
+                    "motivo": marca.motivo_baja,
+                }
+                for marca in lista
+            )
+    # Más reciente primero; en un mismo momento, lo quitado antes que lo agregado.
+    cambios.sort(key=lambda c: (c["fecha"], c["tipo"] == "baja"), reverse=True)
+    return cambios

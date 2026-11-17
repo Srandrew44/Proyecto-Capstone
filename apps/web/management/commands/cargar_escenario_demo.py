@@ -21,7 +21,7 @@ from apps.agenda import services as agenda
 from apps.agenda.horarios import horarios_libres
 from apps.agenda.models import Cita, Tratamiento
 from apps.clinica import services as clinica
-from apps.clinica.models import Consentimiento, FichaClinica
+from apps.clinica.models import Consentimiento, FichaClinica, MarcaPie
 from apps.cuentas import services as cuentas
 from apps.cuentas.models import Usuario
 from apps.cuentas.rut import calcular_dv
@@ -183,6 +183,7 @@ class Command(BaseCommand):
             profesional=profesional,
             paciente=paciente,
             cita=cita,
+            marcas=self._dibujo(paciente),
             ahora=cita.fin,
             motivo_consulta="Control podológico",
             observacion=OBSERVACIONES[indice],
@@ -190,6 +191,28 @@ class Command(BaseCommand):
             indicaciones=self.azar.choice(INDICACIONES),
             diagnostico=OBSERVACIONES[indice].split(".")[0],
         )
+
+    def _dibujo(self, paciente):
+        """Cómo queda el dibujo de los pies tras la atención: a veces se agrega o se quita un
+        símbolo; si no cambia, None."""
+        actuales = [
+            {"simbolo": m.simbolo, "vista": m.vista, "x": m.x, "y": m.y}
+            for m in MarcaPie.objects.filter(ficha__paciente=paciente, retirada_en__isnull=True)
+        ]
+        if actuales and self.azar.random() < 0.15:
+            actuales.pop(self.azar.randrange(len(actuales)))
+        elif len(actuales) < 6 and self.azar.random() < 0.4:
+            actuales.append(
+                {
+                    "simbolo": self.azar.choice(MarcaPie.Simbolo.values),
+                    "vista": self.azar.choice(MarcaPie.Vista.values),
+                    "x": round(self.azar.uniform(0.35, 0.65), 3),
+                    "y": round(self.azar.uniform(0.25, 0.8), 3),
+                }
+            )
+        else:
+            return None
+        return actuales
 
     def _historia(self, profesionales, pacientes):
         """Citas desde el primer día del mes anterior hasta ayer, en días hábiles."""
