@@ -3,7 +3,12 @@ from django.contrib import admin
 from django.core.exceptions import ValidationError
 
 from .models import BloqueoHorario, Cita, Disponibilidad, Notificacion, Tratamiento
-from .services import crear_bloqueo
+from .services import (
+    CAMPOS_EDITABLES,
+    actualizar_disponibilidad,
+    crear_bloqueo,
+    crear_disponibilidad,
+)
 
 
 @admin.register(Tratamiento)
@@ -16,11 +21,64 @@ class TratamientoAdmin(admin.ModelAdmin):
         return False
 
 
+class DisponibilidadForm(forms.ModelForm):
+    """Muestra en el formulario el error del servicio (p. ej., citas que quedarían fuera)."""
+
+    error_servicio = None
+
+    class Meta:
+        model = Disponibilidad
+        fields = ["profesional", "dia_semana", "hora_inicio", "hora_fin", "activa"]
+
+    def clean(self):
+        datos = super().clean()
+        if self.error_servicio is not None:
+            self.add_error(None, self.error_servicio.messages)
+        return datos
+
+
 @admin.register(Disponibilidad)
 class DisponibilidadAdmin(admin.ModelAdmin):
+    """Guarda con los mismos servicios que el sitio y la API, que revisan las citas reservadas.
+
+    Un tramo no se borra (se desactiva) y no cambia de profesional.
+    """
+
+    form = DisponibilidadForm
     list_display = ("profesional", "dia_semana", "hora_inicio", "hora_fin", "activa")
     list_filter = ("dia_semana", "activa")
     list_select_related = ("profesional__usuario",)
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def get_readonly_fields(self, request, obj=None):
+        return ("profesional",) if obj else ()
+
+    def get_form(self, request, obj=None, change=False, **kwargs):
+        formulario = super().get_form(request, obj, change=change, **kwargs)
+        error = getattr(request, "_error_tramo", None)
+        if error is not None:
+            formulario = type(formulario.__name__, (formulario,), {"error_servicio": error})
+        return formulario
+
+    def changeform_view(self, request, object_id=None, form_url="", extra_context=None):
+        try:
+            return super().changeform_view(request, object_id, form_url, extra_context)
+        except ValidationError as exc:
+            # Lo lanzó el servicio en save_model; la transacción del admin ya se deshizo.
+            request._error_tramo = exc
+            return super().changeform_view(request, object_id, form_url, extra_context)
+
+    def save_model(self, request, obj, form, change):
+        datos = {campo: form.cleaned_data[campo] for campo in CAMPOS_EDITABLES}
+        if change:
+            tramo = Disponibilidad.objects.get(pk=obj.pk)
+            actualizar_disponibilidad(tramo=tramo, **datos)
+        else:
+            tramo = crear_disponibilidad(profesional=form.cleaned_data["profesional"], **datos)
+            obj.pk = tramo.pk
+            obj._state.adding = False
 
 
 @admin.register(Cita)
