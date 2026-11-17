@@ -215,11 +215,16 @@ class Derivacion(models.Model):
 
 
 class MarcaPie(models.Model):
-    """Un símbolo de la simbología podológica dibujado sobre los pies, en una atención.
+    """Un símbolo de la simbología podológica dibujado sobre los pies del paciente.
 
-    El dibujo de la ficha en papel tiene cuatro vistas: planta y dorso de cada pie. `x` e `y`
-    van de 0 a 1 dentro de la vista, así no dependen del tamaño con que se muestre el dibujo.
-    Igual que la atención, no se edita ni se borra: una corrección lleva sus propias marcas.
+    Como en la ficha en papel, hay un solo dibujo por paciente: las marcas son de la ficha.
+    El dibujo tiene cuatro vistas: planta y dorso de cada pie. `x` e `y` van de 0 a 1 dentro
+    de la vista, así no dependen del tamaño con que se muestre el dibujo.
+
+    Es registro clínico: una marca nunca se borra ni cambia de lugar. Se agrega en una
+    atención (`atencion_alta`) y, si deja de estar, se retira en otra (`atencion_baja`, que
+    dice quién la retiró), con la fecha y, en una corrección, su motivo. Mover un símbolo es
+    retirar el anterior y agregar uno nuevo. El dibujo vigente son las marcas sin retirar.
     """
 
     class Simbolo(models.TextChoices):
@@ -241,21 +246,65 @@ class MarcaPie(models.Model):
         PLANTA_IZQUIERDO = "planta_izquierdo", "Planta del pie izquierdo"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    atencion = models.ForeignKey(AtencionClinica, on_delete=models.PROTECT, related_name="marcas")
+    ficha = models.ForeignKey(FichaClinica, on_delete=models.PROTECT, related_name="marcas")
     simbolo = models.CharField(max_length=30, choices=Simbolo.choices)
     vista = models.CharField(max_length=20, choices=Vista.choices)
     x = models.FloatField()
     y = models.FloatField()
+    atencion_alta = models.ForeignKey(
+        AtencionClinica, on_delete=models.PROTECT, related_name="marcas_agregadas"
+    )
+    creada_en = models.DateTimeField(default=timezone.now)
+    atencion_baja = models.ForeignKey(
+        AtencionClinica,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="marcas_retiradas",
+    )
+    retirada_en = models.DateTimeField(null=True, blank=True)
+    motivo_baja = models.CharField(max_length=200, blank=True)
 
     class Meta:
         verbose_name = "marca en el pie"
         verbose_name_plural = "marcas en los pies"
+        ordering = ["creada_en", "id"]
+        indexes = [
+            models.Index(
+                fields=["ficha"],
+                condition=models.Q(retirada_en__isnull=True),
+                name="marca_pie_vigente_idx",
+            )
+        ]
         constraints = [
             models.CheckConstraint(
                 condition=models.Q(x__gte=0, x__lte=1, y__gte=0, y__lte=1),
                 name="marca_pie_dentro_de_la_vista",
             ),
+            # Una marca retirada dice cuándo y en qué atención; una vigente, ninguna de las dos.
+            models.CheckConstraint(
+                condition=models.Q(retirada_en__isnull=True, atencion_baja__isnull=True)
+                | models.Q(
+                    retirada_en__isnull=False,
+                    atencion_baja__isnull=False,
+                    retirada_en__gte=models.F("creada_en"),
+                ),
+                name="marca_pie_retiro_valido",
+            ),
         ]
 
     def __str__(self):
         return f"{self.get_simbolo_display()} ({self.get_vista_display()})"
+
+    @property
+    def vigente(self) -> bool:
+        return self.retirada_en is None
+
+
+def clave_marca(marca) -> tuple:
+    """Lo que identifica una marca en el dibujo: símbolo, vista y lugar (objeto o diccionario).
+
+    El lugar se redondea para que el ida y vuelta por el navegador no invente movimientos.
+    """
+    leer = marca.get if isinstance(marca, dict) else lambda campo: getattr(marca, campo)
+    return (leer("simbolo"), leer("vista"), round(float(leer("x")), 4), round(float(leer("y")), 4))

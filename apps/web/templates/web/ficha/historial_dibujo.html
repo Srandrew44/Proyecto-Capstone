@@ -1,0 +1,16 @@
+{# Qué se agregó y qué se quitó del dibujo de los pies (vistas/ficha.py: historial_dibujo). #}
+{% if cambios_dibujo %}
+  <details class="mt-3" data-historial-dibujo>
+    <summary class="cursor-pointer text-sm font-medium text-primario">Historial del dibujo ({{ cambios_dibujo|length }} cambio{{ cambios_dibujo|length|pluralize }})</summary>
+    <ul class="mt-2 space-y-1 text-sm">
+      {% for c in cambios_dibujo %}
+        <li class="flex flex-wrap gap-x-1.5">
+          <span class="text-texto-tenue">{{ c.fecha|date:"d/m/Y" }} · Atención N° {{ c.numero|default:"?" }}{% if c.es_correccion %} (corrección){% endif %} ·</span>
+          <span class="{% if c.tipo == 'baja' %}text-texto-secundario{% endif %}">{{ c.texto }}{% if c.motivo %} <span class="text-texto-tenue">({{ c.motivo }})</span>{% endif %}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  </details>
+{% else %}
+  <p class="mt-3 text-sm text-texto-tenue">El dibujo aún no tiene cambios registrados.</p>
+{% endif %}

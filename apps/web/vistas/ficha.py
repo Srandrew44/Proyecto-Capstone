@@ -6,7 +6,8 @@ Los campos siguen la ficha en papel del cliente, sin lo que el podólogo descart
 from django.db.models import Prefetch
 
 from apps.clinica.models import AtencionClinica, FichaClinica
-from apps.clinica.selectors import numerar_atenciones
+from apps.clinica.selectors import cambios_del_dibujo, marcas_vigentes, numerar_atenciones
+from apps.web.pies import describir_cambio
 
 SI_NO = [
     ("diabetes", "Diabetes"),
@@ -59,12 +60,32 @@ def ficha_completa(fichas):
             queryset=AtencionClinica.objects.select_related("profesional__usuario", "correccion"),
         ),
         "atenciones__derivaciones",
-        "atenciones__marcas",
+        "marcas",
     )
 
 
 def numeros_de(ficha) -> dict:
     return numerar_atenciones(ficha.atenciones.all())
+
+
+def historial_dibujo(ficha, atenciones) -> list[dict]:
+    """Cambios del dibujo de los pies listos para mostrar, del más reciente al más antiguo.
+
+    `atenciones` son las de `historial` (ya numeradas).
+    """
+    por_id = {atencion.pk: atencion for atencion in atenciones}
+    lineas = []
+    for cambio in cambios_del_dibujo(ficha):
+        atencion = por_id.get(cambio["atencion_id"])
+        lineas.append(
+            {
+                **cambio,
+                "texto": describir_cambio(cambio),
+                "numero": atencion.numero if atencion else None,
+                "es_correccion": bool(atencion and atencion.corrige_id),
+            }
+        )
+    return lineas
 
 
 def antecedentes(ficha: FichaClinica) -> dict:
@@ -97,16 +118,23 @@ def historial(ficha) -> list:
         ]
         original = por_id.get(atencion.corrige_id)
         atencion.numero_original = numeros.get(original.pk) if original else None
-        atencion.lista_marcas = list(atencion.marcas.all())
+        atencion.cambios_dibujo = []
     return atenciones
 
 
 def contexto_ficha(ficha) -> dict:
     atenciones = historial(ficha)
+    cambios = historial_dibujo(ficha, atenciones)
+    por_id = {atencion.pk: atencion for atencion in atenciones}
+    for cambio in reversed(cambios):  # en cada atención, en el orden en que ocurrieron
+        if cambio["atencion_id"] in por_id:
+            por_id[cambio["atencion_id"]].cambios_dibujo.append(cambio["texto"])
     return {
         "ficha": ficha,
         "paciente": ficha.paciente,
         "antecedentes": antecedentes(ficha),
+        "marcas_vigentes": marcas_vigentes(ficha),
+        "cambios_dibujo": cambios,
         "atenciones": atenciones[:ATENCIONES_VISIBLES],
         "atenciones_resto": atenciones[ATENCIONES_VISIBLES:],
         "total_atenciones": len(atenciones),

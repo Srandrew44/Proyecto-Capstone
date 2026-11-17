@@ -11,6 +11,7 @@
 
 from django import forms
 from django.contrib import admin, messages
+from django.contrib.admin.exceptions import NotRegistered
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.forms import UserChangeForm, UserCreationForm
 from django.contrib.auth.password_validation import validate_password
@@ -18,12 +19,14 @@ from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.urls import path, reverse
 from django.utils.html import format_html
+from django_otp.plugins.otp_totp.admin import TOTPDeviceAdmin
+from django_otp.plugins.otp_totp.models import TOTPDevice
 
 from apps.agenda.models import Disponibilidad
 from apps.auditoria.services import ip_de
 
 from . import services
-from .models import Certificacion, Paciente, Profesional, Usuario
+from .models import Certificacion, DispositivoVerificacion, Paciente, Profesional, Usuario
 
 
 class UsuarioCreationForm(UserCreationForm):
@@ -411,3 +414,69 @@ class CertificacionAdmin(admin.ModelAdmin):
             )
         respuesta["Cache-Control"] = "no-store"
         return respuesta
+
+
+# --- verificación en dos pasos ---
+
+# El plugin de django-otp registra TOTPDevice como "Otp_Totp → TOTP devices". Se reemplaza por
+# el proxy DispositivoVerificacion, con el mismo admin del plugin pero con nombres en español.
+try:
+    admin.site.unregister(TOTPDevice)
+except NotRegistered:
+    pass
+
+_TITULOS_DISPOSITIVO = {
+    "Identity": "Cuenta",
+    "Timestamps": "Fechas",
+    "Configuration": "Configuración",
+    "State": "Estado",
+    "Throttling": "Freno de intentos fallidos",
+}
+_ETIQUETAS_DISPOSITIVO = {
+    "user": "cuenta",
+    "name": "nombre",
+    "confirmed": "confirmado",
+    "key": "clave",
+    "step": "intervalo (segundos)",
+    "t0": "inicio (t0)",
+    "digits": "dígitos",
+    "tolerance": "tolerancia",
+    "drift": "desfase",
+    "throttling_failure_timestamp": "último intento fallido",
+    "throttling_failure_count": "intentos fallidos seguidos",
+}
+
+
+@admin.register(DispositivoVerificacion)
+class DispositivoVerificacionAdmin(TOTPDeviceAdmin):
+    """La app de autenticación de cada cuenta. Si alguien perdió el teléfono y sus códigos de
+    respaldo, se borra aquí su dispositivo: la próxima vez que entre verá un QR nuevo."""
+
+    list_display = ["user", "name", "creado", "ultimo_uso", "confirmed"]
+    readonly_fields = ["creado", "ultimo_uso", "qrcode_link"]
+
+    @admin.display(description="creado", ordering="created_at")
+    def creado(self, obj):
+        return obj.created_at
+
+    @admin.display(description="último uso", ordering="last_used_at")
+    def ultimo_uso(self, obj):
+        return obj.last_used_at
+
+    @admin.display(description="código QR")
+    def qrcode_link(self, device):
+        return super().qrcode_link(device)
+
+    def get_fieldsets(self, request, obj=None):
+        propios = {"created_at": "creado", "last_used_at": "ultimo_uso"}
+        return [
+            (
+                _TITULOS_DISPOSITIVO.get(titulo, titulo),
+                {**opciones, "fields": [propios.get(c, c) for c in opciones["fields"]]},
+            )
+            for titulo, opciones in super().get_fieldsets(request, obj)
+        ]
+
+    def get_form(self, request, obj=None, change=False, **kwargs):
+        kwargs["labels"] = {**_ETIQUETAS_DISPOSITIVO, **kwargs.get("labels", {})}
+        return super().get_form(request, obj, change=change, **kwargs)

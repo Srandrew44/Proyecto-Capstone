@@ -92,7 +92,9 @@ def _ficha_completa(fichas):
             queryset=AtencionClinica.objects.select_related("profesional__usuario", "correccion"),
         ),
         "atenciones__derivaciones",
-        "atenciones__marcas",
+        "atenciones__marcas_agregadas",
+        "atenciones__marcas_retiradas",
+        "marcas",
     )
 
 
@@ -252,7 +254,7 @@ class AtencionView(APIView):
 
     def get(self, request, pk):
         atenciones = selectors.atenciones_visibles(request.user).prefetch_related(
-            "derivaciones", "marcas"
+            "derivaciones", "marcas_agregadas", "marcas_retiradas"
         )
         atencion = _buscar(request, atenciones, "atencionclinica", pk)
         services.ver_atencion(atencion=atencion, usuario=request.user, ip=ip_de(request))

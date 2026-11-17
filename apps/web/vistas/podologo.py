@@ -236,19 +236,31 @@ def _citas_atendibles(request, paciente):
     )
 
 
+def _base_del_dibujo(marcas) -> str:
+    """Ids de las marcas con que parte el formulario (campo oculto `dibujo_base`).
+
+    Al guardar, el servicio compara el dibujo enviado con este punto de partida, así no se
+    pierde lo que otro podólogo haya cambiado mientras tanto.
+    """
+    return json.dumps([str(marca.pk) for marca in marcas])
+
+
 def _contexto_ficha_podologo(request, paciente, ficha, **extra):
     citas = _citas_atendibles(request, paciente)
     pedida = request.GET.get("cita") or request.POST.get("cita") or ""
+    datos_ficha = contexto_ficha(ficha)
     contexto = contexto_base(
         "pacientes",
-        **contexto_ficha(ficha),
+        **datos_ficha,
         citas=citas,
         cita_elegida=pedida
         if any(str(c.pk) == pedida for c in citas)
         else (str(citas[0].pk) if len(citas) == 1 else ""),
         campos_atencion=CAMPOS_ATENCION,
         valores={},
-        marcas_actuales=[],
+        # El formulario parte con el dibujo vigente de la ficha.
+        marcas_actuales=datos_ficha["marcas_vigentes"],
+        dibujo_base=_base_del_dibujo(datos_ficha["marcas_vigentes"]),
         errores={},
         siguiente_numero=sum(1 for a in ficha.atenciones.all() if a.corrige_id is None) + 1,
     )
@@ -367,9 +379,32 @@ def antecedentes(request, paciente):
 
 
 def _marcas(request):
-    """Las marcas del dibujo, validadas con el mismo serializador de la API."""
+    """El dibujo completo enviado, validado con el mismo serializador de la API.
+
+    Sin el campo `marcas`, None: el dibujo no cambia (una lista vacía, en cambio, lo borra).
+    """
+    if "marcas" not in request.POST:
+        return None, {}
     datos, errores = validar(MarcaSerializer, leer_json(request, "marcas"), many=True)
-    return (datos or []), errores
+    return [dict(m) for m in (datos or [])], errores
+
+
+def _base_enviada(request):
+    """Ids de las marcas con que partió el formulario; None si no vino el campo."""
+    if "dibujo_base" not in request.POST:
+        return None
+    return leer_json(request, "dibujo_base")
+
+
+def _dibujo_enviado(request) -> dict:
+    """Al volver a mostrar un formulario con errores: el dibujo como lo dejó el podólogo y el
+    mismo punto de partida (no el dibujo vigente de ahora)."""
+    contexto = {}
+    if "marcas" in request.POST:
+        contexto["marcas_actuales"] = leer_json(request, "marcas")
+    if "dibujo_base" in request.POST:
+        contexto["dibujo_base"] = json.dumps(leer_json(request, "dibujo_base"))
+    return contexto
 
 
 @solo_profesional
@@ -387,6 +422,7 @@ def nueva_atencion(request, paciente):
     if not errores:
         datos = dict(datos)
         datos.pop("marcas", None)
+        datos.pop("marcas_base", None)
         cita_id = datos.pop("cita", None)
         cita = None
         if cita_id is not None:
@@ -400,6 +436,7 @@ def nueva_atencion(request, paciente):
                     paciente=paciente,
                     cita=cita,
                     marcas=marcas,
+                    marcas_base=_base_enviada(request),
                     ip=ip_de(request),
                     **datos,
                 )
@@ -414,12 +451,7 @@ def nueva_atencion(request, paciente):
             else:
                 return _contenido_actualizado(request, paciente, "Atención registrada.")
     contexto = _contexto_ficha_podologo(
-        request,
-        paciente,
-        ficha,
-        valores=request.POST,
-        marcas_actuales=leer_json(request, "marcas"),
-        errores=errores,
+        request, paciente, ficha, valores=request.POST, errores=errores, **_dibujo_enviado(request)
     )
     respuesta = render(request, "web/podologo/parciales/form_atencion.html", contexto)
     respuesta["HX-Retarget"] = "#form-atencion"
@@ -432,7 +464,7 @@ def _atencion_propia(request, pk):
     atencion = (
         clinica.atenciones_visibles(request.user)
         .select_related("ficha__paciente__usuario")
-        .prefetch_related("marcas")
+        .prefetch_related("ficha__marcas")
         .filter(pk=pk)
         .first()
     )
@@ -444,16 +476,13 @@ def _atencion_propia(request, pk):
     return atencion
 
 
-def _datos_marca(marca):
-    return {"simbolo": marca.simbolo, "vista": marca.vista, "x": marca.x, "y": marca.y}
-
-
 @solo_profesional
 def corregir(request, pk):
     atencion = _atencion_propia(request, pk)
     plantilla = "web/podologo/modales/corregir.html"
     numeros = clinica.numerar_atenciones(atencion.ficha.atenciones.all())
-    originales = [_datos_marca(m) for m in atencion.marcas.all()]
+    # El dibujo es uno por paciente: la corrección parte del vigente de la ficha.
+    vigentes = clinica.marcas_vigentes(atencion.ficha)
     contexto = {
         "a": atencion,
         "numero": numeros.get(atencion.pk),
@@ -464,13 +493,15 @@ def corregir(request, pk):
             if atencion.proxima_revision
             else ""
         },
-        "marcas_actuales": originales,
+        "marcas_actuales": vigentes,
+        "dibujo_base": _base_del_dibujo(vigentes),
         "errores": {},
     }
     if request.method == "GET":
         return render(request, plantilla, contexto)
 
-    # Solo viajan al servicio los campos que cambiaron: el resto se copia de la original.
+    # Solo viajan al servicio los campos que cambiaron: el resto se copia de la original. Del
+    # dibujo viaja el completo y el servicio registra solo lo agregado y lo quitado.
     datos, errores = validar(CorreccionSerializer, request.POST)
     marcas, errores_marcas = _marcas(request)
     if errores_marcas:
@@ -479,16 +510,16 @@ def corregir(request, pk):
         cambios = {
             campo: valor
             for campo, valor in datos.items()
-            if campo not in ("motivo_correccion", "marcas") and valor != getattr(atencion, campo)
+            if campo not in ("motivo_correccion", "marcas", "marcas_base")
+            and valor != getattr(atencion, campo)
         }
-        nuevas = [dict(m) for m in marcas]
-        if json.dumps(nuevas, sort_keys=True) != json.dumps(originales, sort_keys=True):
-            cambios["marcas"] = nuevas
         try:
             clinica_servicios.corregir_atencion(
                 atencion=atencion,
                 profesional=request.user.profesional,
                 motivo_correccion=datos["motivo_correccion"],
+                marcas=marcas,
+                marcas_base=_base_enviada(request),
                 ip=ip_de(request),
                 **cambios,
             )
@@ -504,9 +535,7 @@ def corregir(request, pk):
             return _contenido_actualizado(
                 request, atencion.ficha.paciente, "Corrección registrada."
             )
-    contexto.update(
-        valores=request.POST, marcas_actuales=leer_json(request, "marcas"), errores=errores
-    )
+    contexto.update(valores=request.POST, errores=errores, **_dibujo_enviado(request))
     return en_modal(request, plantilla, contexto)
 
 

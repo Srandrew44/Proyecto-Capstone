@@ -114,3 +114,61 @@ def test_quitar_2fa_borra_el_dispositivo(admin_usuario):
     TOTPDevice.objects.create(user=admin_usuario, name="app", confirmed=True)
     call_command("quitar_2fa", admin_usuario.email, stdout=StringIO())
     assert not TOTPDevice.objects.filter(user=admin_usuario).exists()
+
+
+# --- nombres en el panel: "Verificación en dos pasos" y "Dispositivos de verificación" ---
+
+DISPOSITIVOS = "/admin/cuentas/dispositivoverificacion/"
+NOMBRES_VIEJOS = ("Otp_Totp", "Otp_totp", "TOTP device", "TOTP Device")
+
+
+def _verificado(usuario) -> Client:
+    """Un administrador que ya pasó la verificación en dos pasos."""
+    dispositivo = TOTPDevice.objects.create(user=usuario, name="app", confirmed=True)
+    cliente = _entrar(usuario)
+    assert cliente.post(VERIFICAR, {"codigo": _codigo(dispositivo)}).status_code == 302
+    return cliente
+
+
+@pytest.mark.parametrize("url", ["/admin/", "/admin/cuentas/", DISPOSITIVOS, f"{DISPOSITIVOS}add/"])
+def test_el_panel_nombra_los_dispositivos_en_espanol(admin_usuario, url):
+    cliente = _verificado(admin_usuario)
+    respuesta = cliente.get(url)
+    html = respuesta.content.decode()
+    assert respuesta.status_code == 200
+    assert "ispositivos de verificación" in html or "ispositivo de verificación" in html
+    for viejo in NOMBRES_VIEJOS:
+        assert viejo not in html
+
+
+def test_la_ficha_del_dispositivo_y_sus_migas_estan_en_espanol(admin_usuario):
+    cliente = _verificado(admin_usuario)
+    dispositivo = TOTPDevice.objects.get(user=admin_usuario)
+    html = cliente.get(f"{DISPOSITIVOS}{dispositivo.pk}/change/").content.decode()
+    assert 'href="/admin/cuentas/">Cuentas</a>' in html
+    assert "Dispositivos de verificación" in html
+    assert "Freno de intentos fallidos" in html
+    for viejo in NOMBRES_VIEJOS:
+        assert viejo not in html
+
+
+def test_la_app_del_plugin_tiene_nombre_propio_y_no_tiene_pagina_aparte(admin_usuario):
+    from django.apps import apps
+
+    assert apps.get_app_config("otp_totp").verbose_name == "Verificación en dos pasos"
+    cliente = _verificado(admin_usuario)
+    assert cliente.get("/admin/otp_totp/totpdevice/").status_code == 404
+
+
+def test_otro_administrador_borra_el_dispositivo_de_quien_perdio_el_telefono(admin_usuario):
+    perdido = UsuarioFactory(rol="admin", is_staff=True, is_superuser=True)
+    dispositivo = TOTPDevice.objects.create(user=perdido, name="app", confirmed=True)
+    cliente = _verificado(admin_usuario)
+    borrar = f"{DISPOSITIVOS}{dispositivo.pk}/delete/"
+    assert cliente.get(borrar).status_code == 200
+    assert cliente.post(borrar, {"post": "yes"}).status_code == 302
+    assert not TOTPDevice.objects.filter(user=perdido).exists()
+    assert TOTPDevice.objects.filter(user=admin_usuario).exists()
+    # La próxima vez que entre se le pide registrar la app de nuevo, con un QR nuevo.
+    otro = _entrar(perdido)
+    assert "Código QR para registrar" in otro.get(VERIFICAR).content.decode()
