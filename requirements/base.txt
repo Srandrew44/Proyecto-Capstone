@@ -3,11 +3,11 @@ djangorestframework==3.18.3
 django-environ==0.14.0
 psycopg[binary]==3.3.9
 argon2-cffi==25.1.0
-reportlab==5.1.0
+reportlab==5.1.2
 gunicorn==27.0.1
 whitenoise==6.12.0
 transbank-sdk==6.1.0
-anthropic==2.12.0
+anthropic==2.14.0
 django-otp==1.7.5
 qrcode==8.2
-django-anymail[brevo]==15.2
+django-anymail[brevo]==15.3
