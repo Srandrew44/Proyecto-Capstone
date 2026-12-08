@@ -44,6 +44,28 @@ CAMPOS_ATENCION = [
     ("pie_izquierdo", "Pie izquierdo"),
     ("indicaciones", "Indicaciones"),
 ]
+# Los procedimientos de una atención, agrupados como en el papel del podólogo.
+_P = AtencionClinica.Procedimiento
+GRUPOS_PROCEDIMIENTOS = [
+    (
+        "Atención básica",
+        [
+            _P.ANTISEPSIA_INICIAL,
+            _P.FOMENTACION,
+            _P.LIMPIEZA_SURCOS,
+            _P.ONICOTOMIA,
+            _P.PULIDO_LAMINAS,
+            _P.PULIDO_PIEL,
+            _P.ANTISEPSIA_FINAL,
+            _P.MASAJE_PODAL,
+        ],
+    ),
+    (
+        "Técnicas específicas",
+        [_P.DESPICULARIZACION, _P.HELOTOMIA, _P.DESBASTADO, _P.CURACION_SIMPLE],
+    ),
+    ("Procedimientos", [_P.ORTONIXIA]),
+]
 ESPECIALIDADES = [
     ("traumatologia", "Traumatología"),
     ("dermatologia", "Dermatología"),
@@ -104,6 +126,12 @@ def antecedentes(ficha: FichaClinica) -> dict:
     }
 
 
+def nombres_procedimientos(codigos) -> list[str]:
+    """Los nombres de los procedimientos marcados; ignora un código que ya no exista."""
+    nombres = dict(AtencionClinica.Procedimiento.choices)
+    return [nombres[codigo] for codigo in codigos or [] if codigo in nombres]
+
+
 def historial(ficha) -> list:
     """Atenciones con su número, sus campos llenos y la atención que corrigen."""
     atenciones = list(ficha.atenciones.all())
@@ -116,6 +144,7 @@ def historial(ficha) -> list:
             for campo, etiqueta in CAMPOS_ATENCION
             if getattr(atencion, campo)
         ]
+        atencion.nombres_procedimientos = nombres_procedimientos(atencion.procedimientos)
         original = por_id.get(atencion.corrige_id)
         atencion.numero_original = numeros.get(original.pk) if original else None
         atencion.cambios_dibujo = []

@@ -89,7 +89,7 @@ test.describe('POD · Podólogo', () => {
     await expect(page.locator('#a-cita')).not.toHaveValue('');
     // Sin observación ni tratamiento se rechaza, con el error junto al campo.
     await page.click('#form-atencion button[type=submit]');
-    await expect(page.locator('#form-atencion .form-error').first()).toContainText('al menos la observación o el tratamiento');
+    await expect(page.locator('#form-atencion .form-error').first()).toContainText('al menos la observación');
     await page.fill('#form-atencion #a-observacion', 'Hiperqueratosis en talón derecho');
     await page.fill('#form-atencion #a-tratamiento', 'Desbridamiento e hidratación');
     await page.click('#form-atencion button[type=submit]');

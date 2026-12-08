@@ -1,5 +1,6 @@
 import uuid
 
+from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.utils import timezone
 
@@ -108,7 +109,27 @@ class AtencionClinica(models.Model):
     original (`corrige`) y dice por qué. La original deja de estar vigente, pero sigue en el
     historial. La cita es opcional (0..1 a 0..1); si existe, es del mismo paciente y
     profesional. `fecha` es la hora de inicio y `termino` la de término.
+
+    `procedimientos` son los del papel que el podólogo marca; `tratamiento` queda como texto
+    libre para el detalle o lo que no está en la lista.
     """
+
+    class Procedimiento(models.TextChoices):
+        # Lista entregada por el podólogo (08/12/2026), en el orden y los grupos del papel
+        # (los grupos se muestran según GRUPOS_PROCEDIMIENTOS, en apps/web/vistas/ficha.py).
+        ANTISEPSIA_INICIAL = "antisepsia_inicial", "Antisepsia inicial"
+        FOMENTACION = "fomentacion", "Fomentación"
+        LIMPIEZA_SURCOS = "limpieza_surcos", "Limpieza de surcos"
+        ONICOTOMIA = "onicotomia", "Onicotomía"
+        PULIDO_LAMINAS = "pulido_laminas", "Pulido de láminas"
+        PULIDO_PIEL = "pulido_piel", "Pulido de piel"
+        ANTISEPSIA_FINAL = "antisepsia_final", "Antisepsia final"
+        MASAJE_PODAL = "masaje_podal", "Masaje podal"
+        DESPICULARIZACION = "despicularizacion", "Despicularización"
+        HELOTOMIA = "helotomia", "Helotomía"
+        DESBASTADO = "desbastado", "Desbastado"
+        CURACION_SIMPLE = "curacion_simple", "Curación simple"
+        ORTONIXIA = "ortonixia", "Ortonixia"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     ficha = models.ForeignKey(FichaClinica, on_delete=models.PROTECT, related_name="atenciones")
@@ -128,6 +149,11 @@ class AtencionClinica(models.Model):
     termino = models.DateTimeField(null=True, blank=True)
     motivo_consulta = models.TextField(blank=True)
     observacion = models.TextField(blank=True)
+    procedimientos = ArrayField(
+        models.CharField(max_length=30, choices=Procedimiento.choices),
+        default=list,
+        blank=True,
+    )
     tratamiento = models.TextField(blank=True)
     indicaciones = models.TextField(blank=True)
     diagnostico = models.TextField(blank=True)

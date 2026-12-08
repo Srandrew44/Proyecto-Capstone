@@ -317,6 +317,61 @@ def test_la_atencion_se_guarda_con_su_cita_y_el_dibujo(cita_en_curso):
     assert cita_en_curso.estado == Cita.Estado.REALIZADA
 
 
+def test_la_atencion_guarda_los_procedimientos_marcados_y_el_historial_los_muestra(
+    cita_en_curso,
+):
+    cliente = _cliente(cita_en_curso.profesional.usuario)
+    paciente = cita_en_curso.paciente
+    formulario = cliente.get(reverse("web:podologo-ficha", args=[paciente.pk])).content.decode()
+    assert 'name="procedimientos" value="despicularizacion"' in formulario
+    respuesta = cliente.post(
+        reverse("web:podologo-atencion", args=[paciente.pk]),
+        {"cita": cita_en_curso.pk, "procedimientos": ["onicotomia", "despicularizacion"]},
+        **HTMX,
+    )
+    assert respuesta.status_code == 200
+    atencion = AtencionClinica.objects.get()
+    assert atencion.procedimientos == ["onicotomia", "despicularizacion"]
+    assert atencion.tratamiento == ""
+    ficha = cliente.get(reverse("web:podologo-ficha", args=[paciente.pk])).content.decode()
+    assert "Procedimientos realizados" in ficha
+    assert "Despicularización" in ficha
+
+
+def test_una_atencion_invalida_conserva_los_procedimientos_marcados(cita_en_curso):
+    cliente = _cliente(cita_en_curso.profesional.usuario)
+    respuesta = cliente.post(
+        reverse("web:podologo-atencion", args=[cita_en_curso.paciente.pk]),
+        {"procedimientos": ["onicotomia"], "proxima_revision": "no es fecha"},
+        **HTMX,
+    )
+    contenido = respuesta.content.decode()
+    assert respuesta["HX-Retarget"] == "#form-atencion"
+    assert 'value="onicotomia" checked' in contenido
+    assert not AtencionClinica.objects.exists()
+
+
+def test_la_correccion_web_parte_con_los_procedimientos_y_puede_desmarcarlos(cita_en_curso):
+    profesional = cita_en_curso.profesional
+    atencion = AtencionClinicaFactory(
+        ficha=cita_en_curso.paciente.ficha, profesional=profesional, procedimientos=["helotomia"]
+    )
+    cliente = _cliente(profesional.usuario)
+    url = reverse("web:podologo-corregir", args=[atencion.pk])
+    assert 'value="helotomia" checked' in cliente.get(url, **HTMX).content.decode()
+    datos = {
+        "motivo_correccion": "No se hizo helotomía",
+        "motivo_consulta": atencion.motivo_consulta,
+        "tratamiento": atencion.tratamiento,
+        "diagnostico": atencion.diagnostico,
+    }
+    assert cliente.post(url, datos, **HTMX).status_code == 200
+    correccion = AtencionClinica.objects.get(corrige=atencion)
+    assert correccion.procedimientos == []
+    registro = RegistroAuditoria.objects.get(accion=RegistroAuditoria.Accion.CORREGIR_ATENCION)
+    assert registro.detalle["campos"] == ["procedimientos"]
+
+
 def _marca_en_ficha(ficha, profesional, **datos):
     atencion = AtencionClinicaFactory(ficha=ficha, profesional=profesional)
     return MarcaPie.objects.create(ficha=ficha, atencion_alta=atencion, **(datos or MACERACION))

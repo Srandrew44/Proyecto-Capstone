@@ -1,8 +1,27 @@
-{% load mypodo %}{# Campos de texto de una atención (nueva o corrección). Recibe `campos_atencion`, `valores`, `errores` y `prefijo`. #}
+{% load mypodo %}{# Campos de una atención (nueva o corrección). Recibe `campos_atencion`, `grupos_procedimientos`, `procedimientos_marcados`, `valores`, `errores` y `prefijo`. #}
 <div class="grid gap-x-4 md:grid-cols-2">
   {% for campo, etiqueta in campos_atencion %}
+    {% if campo == 'tratamiento' %}
+      <fieldset class="form-group md:col-span-2" data-procedimientos>
+        <legend class="form-label">Procedimientos realizados</legend>
+        <p class="form-ayuda mb-2 mt-0">Registra al menos la observación, un procedimiento o el detalle del tratamiento.</p>
+        <div class="grid gap-4 rounded-md border border-borde p-4 sm:grid-cols-3">
+          {% for grupo, opciones in grupos_procedimientos %}
+            <div>
+              <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-texto-tenue">{{ grupo }}</p>
+              <div class="grid gap-1.5">
+                {% for p in opciones %}
+                  <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="procedimientos" value="{{ p.value }}" {% if p.value in procedimientos_marcados %}checked{% endif %}> {{ p.label }}</label>
+                {% endfor %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+        {% include "web/parciales/error_campo.html" with lista=errores.procedimientos %}
+      </fieldset>
+    {% endif %}
     <div class="form-group {% if campo != 'pie_derecho' and campo != 'pie_izquierdo' %}md:col-span-2{% endif %}">
-      <label class="form-label" for="{{ prefijo }}-{{ campo }}">{{ etiqueta }}{% if campo == 'observacion' or campo == 'tratamiento' %} <span class="text-xs font-normal text-texto-tenue">(al menos una de las dos)</span>{% endif %}</label>
+      <label class="form-label" for="{{ prefijo }}-{{ campo }}">{% if campo == 'tratamiento' %}Detalle del tratamiento u otros procedimientos{% else %}{{ etiqueta }}{% endif %}</label>
       <textarea id="{{ prefijo }}-{{ campo }}" name="{{ campo }}" class="form-textarea {% if campo == 'pie_derecho' or campo == 'pie_izquierdo' %}min-h-[64px]{% else %}min-h-[72px]{% endif %}"
         {% if campo == 'pie_derecho' or campo == 'pie_izquierdo' %}placeholder="Comentario sobre este pie"{% endif %}>{{ valores|obtener:campo|default:'' }}</textarea>
       {% include "web/parciales/error_campo.html" with lista=errores|obtener:campo %}

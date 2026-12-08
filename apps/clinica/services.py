@@ -123,6 +123,7 @@ CAMPOS_FICHA = {
 CAMPOS_ATENCION = {
     "motivo_consulta",
     "observacion",
+    "procedimientos",
     "tratamiento",
     "indicaciones",
     "diagnostico",
@@ -198,12 +199,28 @@ def _validar_campos(datos) -> None:
 
 
 def _validar_atencion(datos) -> None:
+    """Revisa los datos y deja los procedimientos sin repetir y en el orden del papel."""
     desconocidos = set(datos) - CAMPOS_ATENCION
     if desconocidos:
         raise ValueError(f"Campos no válidos: {sorted(desconocidos)}")
-    if not (datos.get("observacion", "").strip() or datos.get("tratamiento", "").strip()):
+    if "procedimientos" in datos:
+        elegidos = set(datos["procedimientos"] or [])
+        if elegidos - set(AtencionClinica.Procedimiento.values):
+            raise ValidationError({"procedimientos": ["Procedimiento no válido."]})
+        datos["procedimientos"] = [
+            valor for valor in AtencionClinica.Procedimiento.values if valor in elegidos
+        ]
+    if not (
+        datos.get("observacion", "").strip()
+        or datos.get("tratamiento", "").strip()
+        or datos.get("procedimientos")
+    ):
         raise ValidationError(
-            {"tratamiento": ["Registra al menos la observación o el tratamiento realizado."]}
+            {
+                "tratamiento": [
+                    "Registra al menos la observación, un procedimiento o el tratamiento realizado."
+                ]
+            }
         )
 
 
@@ -322,8 +339,8 @@ def registrar_atencion(
     Si se indica la cita, debe ser del mismo profesional y paciente, haber comenzado y estar
     agendada o confirmada; queda `realizada`. Sin cita, el profesional debe atender al
     paciente. La ficha debe existir y el consentimiento estar vigente. Se exige al menos la
-    observación o el tratamiento. Hora de inicio por defecto: la de la cita, o ahora sin
-    cita; hora de término por defecto: ahora si hay cita (se registra al terminar).
+    observación, un procedimiento o el tratamiento. Hora de inicio por defecto: la de la cita,
+    o ahora sin cita; hora de término por defecto: ahora si hay cita (se registra al terminar).
 
     `marcas` es el dibujo de los pies completo tal como queda tras la atención (sin ellas, no
     cambia); se registra en la atención solo lo agregado y lo quitado. `marcas_base` son los

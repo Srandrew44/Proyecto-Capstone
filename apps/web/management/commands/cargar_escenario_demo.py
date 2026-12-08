@@ -58,6 +58,16 @@ TRATAMIENTOS = [
     "Fresado de uñas y aplicación de antifúngico tópico.",
     "Corte y limado de uñas, revisión general.",
 ]
+# Procedimientos marcados en cada atención, en paralelo a TRATAMIENTOS (sin usar el azar, así
+# el resto del escenario no cambia).
+_BASICOS = ["antisepsia_inicial", "fomentacion", "onicotomia", "pulido_laminas", "antisepsia_final"]
+PROCEDIMIENTOS = [
+    [*_BASICOS, "helotomia"],
+    [*_BASICOS, "despicularizacion", "curacion_simple"],
+    [*_BASICOS, "desbastado", "pulido_piel"],
+    [*_BASICOS, "limpieza_surcos"],
+    [*_BASICOS, "masaje_podal"],
+]
 INDICACIONES = [
     "Hidratar los pies a diario, sin aplicar crema entre los dedos.",
     "Usar calzado amplio y evitar cortar las uñas en curva.",
@@ -187,6 +197,7 @@ class Command(BaseCommand):
             ahora=cita.fin,
             motivo_consulta="Control podológico",
             observacion=OBSERVACIONES[indice],
+            procedimientos=PROCEDIMIENTOS[indice],
             tratamiento=TRATAMIENTOS[indice],
             indicaciones=self.azar.choice(INDICACIONES),
             diagnostico=OBSERVACIONES[indice].split(".")[0],

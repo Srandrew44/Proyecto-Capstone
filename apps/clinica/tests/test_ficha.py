@@ -219,9 +219,27 @@ def test_una_cita_no_activa_no_se_atiende(cita, ficha, estado):
 
 
 def test_exige_observacion_o_tratamiento(cita, ficha):
-    with pytest.raises(ValidationError, match="observación o el tratamiento"):
+    with pytest.raises(ValidationError, match="un procedimiento o el tratamiento"):
         _atender(cita, tratamiento="  ", motivo_consulta="Control")
     assert _atender(cita, tratamiento="", observacion="Piel sana").observacion == "Piel sana"
+
+
+def test_basta_con_marcar_un_procedimiento(cita, ficha):
+    atencion = _atender(cita, tratamiento="", procedimientos=["onicotomia"])
+    assert atencion.procedimientos == ["onicotomia"]
+
+
+def test_los_procedimientos_quedan_sin_repetir_y_en_el_orden_del_papel(cita, ficha):
+    atencion = _atender(
+        cita, procedimientos=["antisepsia_final", "onicotomia", "antisepsia_inicial", "onicotomia"]
+    )
+    atencion.refresh_from_db()
+    assert atencion.procedimientos == ["antisepsia_inicial", "onicotomia", "antisepsia_final"]
+
+
+def test_un_procedimiento_desconocido_no_se_registra(cita, ficha):
+    with pytest.raises(ValidationError, match="Procedimiento no válido"):
+        _atender(cita, procedimientos=["amputacion"])
 
 
 def test_atender_exige_consentimiento_vigente(cita, ficha):
