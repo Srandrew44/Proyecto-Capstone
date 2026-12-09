@@ -114,7 +114,7 @@ Para probar sin esperar una hora: pestaña **Actions → Tareas periódicas → 
 
    **Medido el 08/11/2026:** el valor correcto es **3** (Cloudflare, el balanceador de Render y un proxy interno). Con 3 se guardó la IP real, y una IP inventada en `X-Forwarded-For` se ignoró.
 
-**Panel de administración con verificación en dos pasos.**
+**Panel de administración con verificación en dos pasos.** Está desactivada por ahora para todas las cuentas. Para reactivarla, agrega `DOS_PASOS_ACTIVO=True` en las variables de Render; los dispositivos ya registrados se conservan. Con ella activa:
 
 1. Al entrar a `/admin/` por primera vez, después de la contraseña aparece un código QR.
 2. Escanéalo con una app de autenticación (Google Authenticator, Microsoft Authenticator u otra) y escribe el código de 6 dígitos.

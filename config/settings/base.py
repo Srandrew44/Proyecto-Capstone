@@ -158,7 +158,11 @@ CACHES = {
 # Token de las tareas periódicas por HTTP (config/tareas.py). Vacío: la dirección no existe.
 TAREAS_TOKEN = env("TAREAS_TOKEN", default="")
 
-# Verificación en dos pasos para entrar al panel /admin/ (config/admin.py).
+# Interruptor general de la verificación en dos pasos, para todas las cuentas. Desactivada por
+# ahora (09/12/2026): nadie ve ni escribe códigos, pero los dispositivos registrados se conservan
+# y vuelven a pedirse al ponerla en True. Reactivarla antes de usar datos reales de pacientes.
+DOS_PASOS_ACTIVO = env.bool("DOS_PASOS_ACTIVO", default=False)
+# Con el interruptor en True, si además es obligatoria para entrar a /admin/ (config/admin.py).
 ADMIN_EXIGE_2FA = env.bool("ADMIN_EXIGE_2FA", default=True)
 OTP_TOTP_ISSUER = "MyPodo"
 

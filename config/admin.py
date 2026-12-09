@@ -35,7 +35,8 @@ class SitioAdmin(admin.AdminSite):
     def _falta_2fa(self, request) -> bool:
         usuario = request.user
         return (
-            settings.ADMIN_EXIGE_2FA
+            settings.DOS_PASOS_ACTIVO
+            and settings.ADMIN_EXIGE_2FA
             and usuario.is_authenticated
             and usuario.is_active
             and usuario.is_staff

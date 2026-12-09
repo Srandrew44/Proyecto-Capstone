@@ -21,7 +21,7 @@ un rato sin uso puede tardar cerca de un minuto en despertar).
 
 Seguridad y privacidad: contraseñas con Argon2 (mínimo 10 caracteres), registro que se confirma
 por correo sin revelar quién ya es paciente, recuperación de contraseña con enlace de un solo uso,
-verificación en dos pasos para el panel `/admin/`, sesiones de 8 h, freno de intentos de login,
+verificación en dos pasos (desactivada por ahora: `DOS_PASOS_ACTIVO`), sesiones de 8 h, freno de intentos de login,
 auditoría de solo escritura de cada acceso a datos de salud, política de seguridad de contenido
 (CSP) sin scripts en línea, y ningún dato de identificación enviado al modelo de lenguaje.
 
