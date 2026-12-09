@@ -95,8 +95,9 @@ def _rango_edad(edad: int) -> str:
 # --- conversación ---
 
 
-def puede_usar_fotos(usuario) -> bool:
-    """Triaje con fotos: paciente con el consentimiento `uso_chatbot` vigente."""
+def usa_antecedentes(usuario) -> bool:
+    """Paciente con el consentimiento `uso_chatbot` vigente: la conversación queda en su cuenta
+    y el asistente considera su ficha. Sin él conversa igual, como un visitante."""
     if not (usuario.is_authenticated and hasattr(usuario, "paciente")):
         return False
     return Consentimiento.objects.filter(
@@ -106,7 +107,7 @@ def puede_usar_fotos(usuario) -> bool:
 
 def conversacion_para(usuario, conversacion_id=None) -> ConversacionChatbot:
     """La conversación abierta del usuario (o del visitante, por el id de su sesión)."""
-    paciente = usuario.paciente if puede_usar_fotos(usuario) else None
+    paciente = usuario.paciente if usa_antecedentes(usuario) else None
     if conversacion_id:
         existente = ConversacionChatbot.objects.filter(pk=conversacion_id).first()
         # Un visitante no puede retomar la conversación de un paciente, ni al revés.
@@ -139,7 +140,8 @@ def enviar_mensaje(
 ) -> InteraccionChatbot:
     """Procesa un mensaje y guarda la interacción con su respuesta.
 
-    Las fotos solo se aceptan de un paciente con el consentimiento `uso_chatbot` vigente.
+    Cualquiera puede describir síntomas y enviar fotos, con o sin cuenta. Si la conversación es
+    de un paciente, su consentimiento `uso_chatbot` debe seguir vigente para enviar fotos.
     El texto se guarda y se envía al modelo sin RUT, correos ni teléfonos.
     """
     texto = (texto or "").strip()
@@ -148,12 +150,12 @@ def enviar_mensaje(
     if len(texto) > MENSAJE_MAX:
         raise ValidationError(f"El mensaje no puede superar los {MENSAJE_MAX} caracteres.")
     paciente = conversacion.paciente
-    if foto is not None:
-        if paciente is None:
-            raise ValidationError("Para enviar fotos debes entrar con tu cuenta de paciente.")
+    if foto is not None and paciente is not None:
         exigir_consentimiento(paciente, Consentimiento.Tipo.USO_CHATBOT)
-        foto = limpiar_foto(foto)
+    # Antes de abrir la foto: procesarla es costoso y cualquiera puede enviarla.
     _exigir_limite(usuario, clave_visitante, ip)
+    if foto is not None:
+        foto = limpiar_foto(foto)
 
     consulta = anonimizar(texto)
     contexto = clasificadores.Contexto(

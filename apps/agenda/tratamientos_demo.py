@@ -41,4 +41,33 @@ DESCRIPCIONES_DEMO = {
         "fijarte al elegir calzado. Si encontramos una herida u otro cambio que requiera "
         "evaluación médica, te orientamos para consultar a tu equipo de salud."
     ),
+    "Ortonixia": (
+        "Esta atención está pensada para quienes tienen una uña muy curvada que presiona la "
+        "piel o que se encarna con frecuencia. Primero revisamos la forma de la uña y el "
+        "estado de la piel, y conversamos sobre tus molestias y el calzado que usas.\n\n"
+        "Si la uña es apta, colocamos sobre ella una banda o un bracket que ayuda a corregir "
+        "la curvatura de forma gradual a medida que crece. El valor es por uña y el proceso "
+        "suele requerir controles durante varios meses. Al terminar te explicamos cómo cuidar "
+        "la corrección y qué hacer si se suelta. Si hay signos de infección, primero te "
+        "orientamos sobre cómo tratarla."
+    ),
+    "Helotomía": (
+        "Esta atención está pensada para quienes tienen callos (helomas) que duelen al caminar "
+        "o al usar zapatos, en la planta, sobre los dedos o entre ellos. Primero revisamos "
+        "dónde están y qué presión o roce puede estar causándolos.\n\n"
+        "Luego rebajamos la dureza y retiramos con cuidado el núcleo del callo con "
+        "instrumental podológico. Al terminar te orientamos sobre calzado, protección de la "
+        "zona y cuidado de la piel. Si la presión se mantiene, el callo puede volver a "
+        "aparecer, por lo que a veces conviene un control periódico. Si tienes diabetes o "
+        "problemas de circulación, avísanos antes de comenzar."
+    ),
+    "Curación simple": (
+        "Esta atención está pensada para quienes tienen una herida pequeña o una lesión "
+        "superficial en el pie, o necesitan controlar un dedo después de un tratamiento "
+        "podológico. Primero revisamos la zona y conversamos sobre cómo y cuándo comenzó.\n\n"
+        "Después limpiamos la lesión y la cubrimos con un apósito adecuado. El valor es por "
+        "dedo. Al terminar te explicamos cómo mantenerla limpia y protegida, y cuándo volver a "
+        "control. Si tienes fiebre, pus, una zona negra o morada, o diabetes con una herida, no "
+        "esperes a esta atención: acude hoy a un servicio de urgencia."
+    ),
 }

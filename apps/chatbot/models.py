@@ -1,8 +1,8 @@
 """Asistente virtual (B7): conversaciones, mensajes y fotos de los pies.
 
-Un visitante sin sesión solo hace preguntas frecuentes. Un paciente con el consentimiento
-`uso_chatbot` vigente además puede describir síntomas y adjuntar fotos para recibir una
-orientación preliminar. El asistente nunca diagnostica.
+Cualquiera, con o sin cuenta, puede hacer preguntas, describir síntomas y adjuntar fotos para
+recibir una orientación preliminar. Si un paciente acepta el consentimiento `uso_chatbot`, el
+asistente considera además sus antecedentes. El asistente nunca diagnostica.
 """
 
 import uuid
@@ -12,7 +12,7 @@ from django.db import models
 
 class ConversacionChatbot(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    # Nulo: conversación de un visitante (solo preguntas frecuentes, sin datos de salud).
+    # Nulo: conversación anónima (visitante, o paciente que no autorizó usar sus antecedentes).
     paciente = models.ForeignKey(
         "cuentas.Paciente",
         on_delete=models.PROTECT,
@@ -98,7 +98,7 @@ class InteraccionChatbot(models.Model):
 
 
 class FotoChatbot(models.Model):
-    """Foto de un pie que adjuntó el paciente. Es un dato de salud: se borra a los
+    """Foto de un pie que adjuntó un visitante o paciente. Es un dato de salud: se borra a los
     CHATBOT_RETENCION_FOTOS_DIAS días. Se guarda re-codificada en JPEG, sin metadatos
     (la ubicación GPS de la cámara no queda)."""
 

@@ -14,7 +14,7 @@ un rato sin uso puede tardar cerca de un minuto en despertar).
 
 | Rol | Funcionalidades |
 |---|---|
-| **Visitante** | Portada con tratamientos, precios y equipo; registro de paciente; asistente virtual para preguntas frecuentes. |
+| **Visitante** | Portada con tratamientos, precios y equipo; registro de paciente; **asistente virtual** con preguntas frecuentes y orientación por síntomas y fotos, sin cuenta. |
 | **Paciente** | Consentimiento informado; reserva en tres pasos (podólogo, tratamiento, hora) con **pago en Webpay**; cancelar y reagendar hasta 24 h antes con **reembolso automático**; ficha clínica y derivaciones en PDF; correos de confirmación y recordatorio; **asistente virtual** con orientación por síntomas y fotos; editar su perfil y su contraseña. |
 | **Podólogo** | Agenda del día, atender citas e inasistencias; fichas clínicas con antecedentes, atenciones con corrección enlazada y dibujo de los pies; derivaciones en PDF; horario semanal y bloqueos; informe de gestión con PDF; editar su perfil. |
 | **Administrador** | Panel `/admin/` con el diseño de MyPodo (podólogos, tratamientos, pagos, auditoría); informes de toda la consulta. |
@@ -104,9 +104,11 @@ Para cobrar de verdad, el podólogo debe contratar Webpay Plus y configurar `TRA
 
 ## Asistente virtual
 
-`/asistente/` responde preguntas frecuentes a cualquiera. Un paciente que acepta el consentimiento
-"uso del asistente" puede además describir síntomas y adjuntar fotos de sus pies para recibir una
-**orientación preliminar** (podología, traumatología, dermatología o urgencia). **No diagnostica.**
+`/asistente/` está abierto a cualquiera, con o sin cuenta: responde preguntas frecuentes y, a partir
+de síntomas y fotos de los pies, da una **orientación preliminar** (podología, traumatología,
+dermatología o urgencia). **No diagnostica.** Si un paciente acepta el consentimiento "uso del
+asistente", la orientación considera además los antecedentes de su ficha. Hay un máximo de mensajes
+por hora (`CHATBOT_LIMITE_*`), que también acota el gasto en la API.
 
 - Con `ANTHROPIC_API_KEY` en `.env` responde Claude (multimodal); sin clave, o si Claude falla,
   responde un clasificador por reglas. Las señales de alarma se revisan siempre.

@@ -1,4 +1,4 @@
-"""Asistente virtual: visitantes (preguntas frecuentes) y pacientes (además, fotos y triaje)."""
+"""Asistente virtual con fotos, para visitantes y pacientes."""
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.http import Http404, HttpResponse
@@ -50,7 +50,7 @@ def _contexto(request, conversacion, **extra):
         conversacion=conversacion,
         interacciones=conversacion.interacciones.select_related("foto"),
         es_paciente=es_paciente,
-        con_fotos=chatbot.puede_usar_fotos(usuario),
+        usa_antecedentes=chatbot.usa_antecedentes(usuario),
         base_validada=conocimiento.VALIDADA,
         validada_por=conocimiento.VALIDADA_POR,
         plantilla_base="web/base.html" if es_paciente else "web/asistente_publico.html",
@@ -117,7 +117,7 @@ def aceptar(request):
 
 @require_POST
 def revocar(request):
-    """Retira la autorización `uso_chatbot`: el asistente vuelve a solo preguntas frecuentes."""
+    """Retira la autorización `uso_chatbot`: el asistente deja de usar su ficha."""
     usuario = request.user
     if usuario.is_authenticated and hasattr(usuario, "paciente"):
         vigente = Consentimiento.objects.filter(
@@ -133,9 +133,14 @@ def revocar(request):
 
 @require_GET
 def foto(request, pk):
-    """La foto solo la ve el paciente que la envió."""
+    """La foto solo la ve quien la envió: el paciente o, si es anónima, la misma sesión."""
     foto = get_object_or_404(FotoChatbot.objects.select_related("interaccion__conversacion"), pk=pk)
-    if not foto.interaccion.conversacion.es_de(request.user):
+    conversacion = foto.interaccion.conversacion
+    if conversacion.paciente_id is None:
+        es_suya = request.session.get(SESION) == str(conversacion.pk)
+    else:
+        es_suya = conversacion.es_de(request.user)
+    if not es_suya:
         raise Http404
     respuesta = HttpResponse(bytes(foto.contenido), content_type=foto.media_type)
     respuesta["Cache-Control"] = "no-store"

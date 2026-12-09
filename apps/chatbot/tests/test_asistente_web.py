@@ -22,12 +22,32 @@ def _cliente(usuario=None):
     return cliente
 
 
-def test_el_visitante_ve_el_asistente_sin_fotos():
+def test_el_visitante_ve_el_asistente_con_fotos():
     html = _cliente().get(reverse("web:asistente")).content.decode()
     assert "Asistente virtual" in html
     assert "No es un diagnóstico" in html
-    assert 'name="foto"' not in html
-    assert "Entra con tu cuenta" in html
+    assert 'name="foto"' in html
+    assert "Anthropic" in html  # se le avisa a dónde va la foto antes de enviarla
+    assert "consentimiento-asistente" not in html
+
+
+def test_el_visitante_envia_una_foto_y_solo_su_sesion_la_ve():
+    cliente = _cliente()
+    cliente.get(reverse("web:asistente"))
+    html = cliente.post(
+        reverse("web:asistente-enviar"),
+        {"mensaje": "tengo la uña gruesa", "foto": foto_png()},
+        **HTMX,
+    ).content.decode()
+    url = reverse("web:asistente-foto", args=[FotoChatbot.objects.get().pk])
+    assert url in html
+    assert "Crear cuenta y reservar" in html
+    assert cliente.get(url).status_code == 200
+    otro = _cliente()
+    assert otro.get(url).status_code == 404
+    otro.get(reverse("web:asistente"))  # con su propia conversación tampoco
+    assert otro.get(url).status_code == 404
+    assert _cliente(PacienteFactory().usuario).get(url).status_code == 404
 
 
 def test_el_visitante_pregunta_y_recibe_respuesta():
@@ -43,18 +63,18 @@ def test_el_visitante_pregunta_y_recibe_respuesta():
     assert interaccion.paciente is None
 
 
-def test_el_paciente_acepta_el_consentimiento_y_puede_enviar_fotos():
+def test_el_paciente_envia_fotos_y_puede_autorizar_el_uso_de_su_ficha():
     paciente = PacienteFactory()
     cliente = _cliente(paciente.usuario)
     html = cliente.get(reverse("web:asistente")).content.decode()
-    assert "Activa la orientación con fotos" in html
-    assert 'name="foto"' not in html
+    assert "consentimiento-asistente" in html
+    assert 'name="foto"' in html
     cliente.post(reverse("web:asistente-aceptar"), {"acepto": "si"})
     assert Consentimiento.objects.filter(
         paciente=paciente, tipo=Consentimiento.Tipo.USO_CHATBOT, revocado_en__isnull=True
     ).exists()
     html = cliente.get(reverse("web:asistente")).content.decode()
-    assert 'name="foto"' in html
+    assert "consentimiento-asistente" not in html
     respuesta = cliente.post(
         reverse("web:asistente-enviar"),
         {"mensaje": "tengo la uña gruesa", "foto": foto_png()},
@@ -113,11 +133,11 @@ def test_el_paciente_puede_retirar_la_autorizacion():
     paciente = PacienteFactory()
     ConsentimientoFactory(paciente=paciente, tipo=Consentimiento.Tipo.USO_CHATBOT)
     cliente = _cliente(paciente.usuario)
-    assert 'name="foto"' in cliente.get(reverse("web:asistente")).content.decode()
+    assert "Retirar mi autorización" in cliente.get(reverse("web:asistente")).content.decode()
     cliente.post(reverse("web:asistente-revocar"))
     assert not Consentimiento.objects.filter(
         paciente=paciente, tipo=Consentimiento.Tipo.USO_CHATBOT, revocado_en__isnull=True
     ).exists()
     html = cliente.get(reverse("web:asistente")).content.decode()
-    assert 'name="foto"' not in html
-    assert "Activa la orientación con fotos" in html
+    assert "Retirar mi autorización" not in html
+    assert "consentimiento-asistente" in html

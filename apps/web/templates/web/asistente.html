@@ -2,59 +2,56 @@
 {% load mypodo %}
 {% block titulo %}Asistente virtual{% endblock %}
 {% block encabezado %}Asistente virtual{% endblock %}
-{% block bajada %}{% if con_fotos %}Dudas sobre la consulta y orientación sobre tus pies, también con fotos{% else %}Resuelve tus dudas sobre la consulta{% endif %}{% endblock %}
+{% block bajada %}Dudas sobre la consulta y orientación sobre tus pies, también con fotos{% endblock %}
 {% block acciones %}
   <form method="post" action="{% url 'web:asistente-nueva' %}">{% csrf_token %}<button type="submit" class="btn btn-secondary btn-sm">Nueva conversación</button></form>
 {% endblock %}
 {% block contenido %}
   <div class="mb-4 rounded-md border border-aviso/30 bg-aviso-fondo px-4 py-3 text-sm text-texto" role="note">
     <strong>Importante:</strong> el asistente entrega información general y una orientación preliminar. <strong>No es un diagnóstico</strong> ni reemplaza la evaluación del podólogo o de un médico. Si tienes fiebre, pus, una zona negra o morada, o diabetes con una herida, acude hoy a un servicio de urgencia.
-    {% if con_fotos %}<form method="post" action="{% url 'web:asistente-revocar' %}" class="mt-1">{% csrf_token %}<button type="submit" class="inline-flex min-h-[44px] items-center rounded-sm text-left text-sm text-primario underline hover:text-primario-oscuro">Retirar mi autorización para la orientación con fotos</button></form>{% endif %}
+    {% if usa_antecedentes %}<form method="post" action="{% url 'web:asistente-revocar' %}" class="mt-1">{% csrf_token %}<button type="submit" class="inline-flex min-h-[44px] items-center rounded-sm text-left text-sm text-primario underline hover:text-primario-oscuro">Retirar mi autorización para usar mis antecedentes</button></form>{% endif %}
     {% if base_validada %}<span class="mt-1 block text-xs text-texto-secundario">Contenido validado por {{ validada_por }}.</span>{% else %}<span class="mt-1 block text-xs text-texto-secundario">Base de conocimientos en versión de prueba, pendiente de validación por el podólogo.</span>{% endif %}
   </div>
 
   <div class="card flex flex-col p-0">
     <div id="mensajes" class="flex max-h-[45vh] min-h-[140px] flex-col gap-4 overflow-y-auto p-4 sm:max-h-[60vh] sm:min-h-[320px] sm:p-5" aria-live="polite">
       <div class="burbuja-asistente">
-        ¡Hola! Soy el asistente virtual de {{ consulta.nombre }}. {% if con_fotos %}Cuéntame qué molestia tienes en los pies (puedes adjuntar una foto) o pregúntame sobre la consulta.{% else %}Pregúntame por la dirección, los tratamientos y sus precios, o cómo reservar, pagar o cancelar.{% endif %}
+        ¡Hola! Soy el asistente virtual de {{ consulta.nombre }}. Cuéntame qué molestia tienes en los pies (puedes adjuntar una foto) o pregúntame sobre la consulta.
       </div>
       {% for i in interacciones %}{% include "web/asistente/interaccion.html" %}{% endfor %}
     </div>
     <form id="form-asistente" class="flex flex-col gap-2 border-t border-borde p-4"
           hx-post="{% url 'web:asistente-enviar' %}" hx-target="#mensajes" hx-swap="beforeend" hx-encoding="multipart/form-data">
       <label for="mensaje" class="sr-only">Tu mensaje</label>
-      <textarea id="mensaje" name="mensaje" rows="2" maxlength="1500" class="form-textarea" placeholder="{% if con_fotos %}Ej.: tengo la uña del dedo gordo amarilla y gruesa hace meses{% else %}Ej.: ¿cuánto cuesta la podología básica?{% endif %}"></textarea>
+      <textarea id="mensaje" name="mensaje" rows="2" maxlength="1500" class="form-textarea" placeholder="Ej.: tengo la uña del dedo gordo amarilla y gruesa hace meses"></textarea>
       <div class="flex flex-wrap items-center justify-between gap-3">
-        {% if con_fotos %}
-          <label class="flex min-w-0 max-w-full flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-texto-secundario">{% include "web/parciales/icono.html" with nombre="camara" clase="h-5 w-5 shrink-0" %}Foto (opcional, JPG, PNG o WEBP):
-            <input type="file" name="foto" accept="image/jpeg,image/png,image/webp" class="min-w-0 max-w-full text-sm">
-          </label>
-        {% else %}<span></span>{% endif %}
+        <label class="flex min-w-0 max-w-full flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-texto-secundario">{% include "web/parciales/icono.html" with nombre="camara" clase="h-5 w-5 shrink-0" %}Foto (opcional, JPG, PNG o WEBP):
+          <input type="file" name="foto" accept="image/jpeg,image/png,image/webp" class="min-w-0 max-w-full text-sm">
+        </label>
         <button type="submit" class="btn btn-primary" id="enviar-asistente">Enviar</button>
       </div>
+      <p class="text-xs text-texto-secundario">Al enviar, aceptas que tu mensaje y tu foto se procesen con un servicio de inteligencia artificial (Anthropic) para responderte. Las fotos se borran a los 7 días. No incluyas tu nombre, RUT ni tu rostro. <a href="{% url 'web:privacidad' %}">Política de privacidad</a>.</p>
       <p id="pensando" class="hidden text-sm text-texto-tenue">El asistente está pensando…</p>
     </form>
   </div>
 
-  {# La autorización para fotos va después del chat: así el campo para escribir queda a la vista. #}
-  {% if es_paciente and not con_fotos %}
+  {# Opcional: sin esta autorización el asistente funciona igual, pero no usa la ficha. #}
+  {% if es_paciente and not usa_antecedentes %}
     <div class="card mt-4" id="consentimiento-asistente">
-      <h2 class="mb-2 font-titulo text-lg font-semibold text-primario-oscuro">Activa la orientación con fotos</h2>
-      <p class="text-sm text-texto-secundario">Para que el asistente te oriente según tus síntomas y pueda revisar fotos de tus pies, necesitamos tu autorización:</p>
+      <h2 class="mb-2 font-titulo text-lg font-semibold text-primario-oscuro">Recibe una orientación según tus antecedentes</h2>
+      <p class="text-sm text-texto-secundario">Es opcional: ya puedes conversar y enviar fotos. Si lo autorizas, el asistente también considera tu ficha:</p>
       <ul class="my-3 list-disc pl-5 text-sm text-texto-secundario">
-        <li>Lo que escribas y las fotos se envían a un servicio de inteligencia artificial (Anthropic) solo para responderte. No se envían tu nombre, RUT ni datos de contacto.</li>
         <li>Se usan tus antecedentes registrados (por ejemplo, si tienes diabetes) y tu rango de edad, para orientarte mejor.</li>
-        <li>Las fotos se borran a los 7 días. Las conversaciones quedan registradas para la seguridad del servicio.</li>
+        <li>Esos datos, lo que escribas y las fotos se envían a un servicio de inteligencia artificial (Anthropic) solo para responderte. No se envían tu nombre, RUT ni datos de contacto.</li>
+        <li>Las conversaciones quedan asociadas a tu cuenta. Las fotos se borran a los 7 días.</li>
         <li>Puedes retirar esta autorización cuando quieras, desde esta misma página.</li>
       </ul>
       <form method="post" action="{% url 'web:asistente-aceptar' %}" class="flex flex-wrap items-center gap-3">
         {% csrf_token %}
-        <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="acepto" value="si" required> Leí y acepto el uso del asistente virtual</label>
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="acepto" value="si" required> Leí y acepto que el asistente use mis antecedentes</label>
         <button type="submit" class="btn btn-primary btn-sm">Aceptar</button>
       </form>
     </div>
-  {% elif not es_paciente %}
-    <p class="mt-4 text-sm text-texto-secundario">¿Quieres una orientación sobre una molestia y enviar una foto? <a href="{% url 'web:entrar' %}?next={% url 'web:asistente' %}">Entra con tu cuenta</a> o <a href="{% url 'web:entrar' %}?modo=registro">créala gratis</a>.</p>
   {% endif %}
 {% endblock %}
 {% block scripts %}<script src="{% estatico 'web/js/asistente.js' %}"></script>{% endblock %}
