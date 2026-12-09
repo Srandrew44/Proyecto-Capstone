@@ -47,7 +47,7 @@ def cargar(apps, schema_editor):
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("agenda", "0008_cita_pendiente_pago"),
+        ("agenda", "0010_descripciones_tratamientos_demo"),
     ]
 
     operations = [migrations.RunPython(cargar, migrations.RunPython.noop)]

@@ -7,17 +7,18 @@ from django.core.management import CommandError, call_command
 
 from apps.agenda.management.commands.cargar_datos_demo import TRATAMIENTOS
 from apps.agenda.models import Tratamiento
+from apps.agenda.tratamientos_demo import DESCRIPCIONES_DEMO
 from apps.cuentas.tests.factories import ProfesionalFactory
 
-from .factories import DisponibilidadFactory
+from .factories import DisponibilidadFactory, TratamientoFactory
 
 pytestmark = pytest.mark.django_db
-CATALOGO = import_module("apps.agenda.migrations.0009_catalogo_con_precios_de_mercado")
+CATALOGO = import_module("apps.agenda.migrations.0011_catalogo_con_precios_de_mercado")
 
 
 @pytest.fixture(autouse=True)
 def catalogo_vacio():
-    """Sin los tratamientos que carga la migración agenda/0009."""
+    """Sin los tratamientos que carga la migración agenda/0011."""
     Tratamiento.objects.all().delete()
 
 
@@ -32,17 +33,28 @@ def test_carga_los_tratamientos_de_ejemplo():
     assert Tratamiento.objects.count() == len(TRATAMIENTOS)
     assert Tratamiento.objects.filter(activo=True).count() == len(TRATAMIENTOS)
     assert Tratamiento.objects.get(nombre="Ortonixia").precio == 12000
+    con_detalle = Tratamiento.objects.exclude(descripcion_detallada="")
+    assert set(con_detalle.values_list("nombre", flat=True)) == set(DESCRIPCIONES_DEMO)
+
+
+def test_completa_el_detalle_de_un_tratamiento_existente_si_esta_vacio():
+    tratamiento = TratamientoFactory(nombre="Podología básica", descripcion_detallada="")
+    _ejecutar()
+    tratamiento.refresh_from_db()
+    assert tratamiento.descripcion_detallada
 
 
 def test_repetirlo_no_duplica_ni_pisa_cambios():
     _ejecutar()
     tratamiento = Tratamiento.objects.get(nombre="Podología básica")
     tratamiento.precio = 1
+    tratamiento.descripcion_detallada = "Detalle escrito por el podólogo."
     tratamiento.save()
     _ejecutar()
     assert Tratamiento.objects.count() == len(TRATAMIENTOS)
     tratamiento.refresh_from_db()
     assert tratamiento.precio == 1
+    assert tratamiento.descripcion_detallada == "Detalle escrito por el podólogo."
 
 
 def test_carga_horario_de_lunes_a_viernes_para_el_profesional():

@@ -27,7 +27,7 @@ def test_tratamientos_exige_sesion(api_client):
 
 @pytest.fixture
 def catalogo_vacio():
-    """Sin los tratamientos que carga la migración agenda/0009."""
+    """Sin los tratamientos que carga la migración agenda/0011."""
     Tratamiento.objects.all().delete()
 
 

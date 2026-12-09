@@ -90,8 +90,18 @@
   document.body.addEventListener('cerrarModal', () => modal && modal.open && modal.close());
   document.addEventListener('click', (e) => {
     if (e.target.closest('[data-cerrar-modal]') && modal) modal.close();
+
+    const botonAbrir = e.target.closest('[data-abrir-dialogo]');
+    if (botonAbrir) {
+      const dialogo = document.getElementById(botonAbrir.dataset.abrirDialogo);
+      if (dialogo instanceof HTMLDialogElement && !dialogo.open) dialogo.showModal();
+    }
+
+    const dialogo = e.target.closest('dialog');
     // Clic en el fondo oscuro (fuera del contenido) también cierra.
-    if (e.target === modal) modal.close();
+    if (dialogo?.open && (e.target === dialogo || e.target.closest('[data-cerrar-dialogo]'))) {
+      dialogo.close();
+    }
   });
 
   // ---- Menú lateral en el celular ----
@@ -162,7 +172,7 @@
 
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    if (modal && modal.open) return; // el diálogo se cierra solo con Escape
+    if (document.querySelector('dialog[open]')) return; // Escape cierra el diálogo de forma nativa.
     if (menuAbierto()) {
       cerrarMenu(true);
       return;

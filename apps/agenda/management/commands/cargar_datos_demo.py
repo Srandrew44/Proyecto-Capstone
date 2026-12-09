@@ -6,11 +6,12 @@ from django.core.management.base import BaseCommand, CommandError
 
 from apps.agenda import services
 from apps.agenda.models import Tratamiento
+from apps.agenda.tratamientos_demo import DESCRIPCIONES_DEMO
 from apps.cuentas.models import Profesional
 
 # Precios algo más bajos que el mercado en Chile, como pidió el podólogo (08/12/2026); el
 # administrador los cambia desde su panel. Los mismos que carga la migración
-# agenda/0009_catalogo_con_precios_de_mercado (pesos chilenos).
+# agenda/0011_catalogo_con_precios_de_mercado (pesos chilenos).
 TRATAMIENTOS = [
     ("Podología básica", "Corte y limado de uñas, manejo de callosidades y control.", 45, 20000),
     ("Uña encarnada", "Tratamiento de uña encarnada y cuidado posterior.", 30, 25000),
@@ -55,14 +56,21 @@ class Command(BaseCommand):
     def _cargar_tratamientos(self) -> int:
         nuevos = 0
         for nombre, descripcion, duracion_min, precio in TRATAMIENTOS:
-            _, creado = Tratamiento.objects.get_or_create(
+            # Sin texto detallado, la portada no muestra "Conocer más" en ese tratamiento.
+            detalle = DESCRIPCIONES_DEMO.get(nombre, "")
+            tratamiento, creado = Tratamiento.objects.get_or_create(
                 nombre=nombre,
                 defaults={
                     "descripcion": descripcion,
+                    "descripcion_detallada": detalle,
                     "duracion_min": duracion_min,
                     "precio": precio,
                 },
             )
+            if detalle and not creado and not tratamiento.descripcion_detallada:
+                Tratamiento.objects.filter(pk=tratamiento.pk, descripcion_detallada="").update(
+                    descripcion_detallada=detalle
+                )
             nuevos += creado
         return nuevos
 
