@@ -88,6 +88,16 @@ def test_la_portada_muestra_boton_y_dialogo_para_un_tratamiento_con_detalle():
     assert "<p>Primero revisamos las uñas.</p>\n\n<p>Luego realizamos el corte.</p>" in html
 
 
+def test_la_portada_muestra_todos_los_tratamientos_activos():
+    activos = TratamientoFactory.create_batch(8)
+    oculto = TratamientoFactory(nombre="Tratamiento retirado", activo=False)
+
+    html = Client().get(reverse("web:portada")).content.decode()
+
+    assert all(tratamiento.nombre in html for tratamiento in activos)
+    assert oculto.nombre not in html
+
+
 def test_la_portada_omite_el_boton_cuando_el_tratamiento_no_tiene_detalle():
     tratamiento = TratamientoFactory(descripcion_detallada="")
 

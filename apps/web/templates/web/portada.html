@@ -141,9 +141,10 @@
         <h2 class="titulo-seccion">Nuestros <span class="subrayado">tratamientos</span></h2>
         <p class="mt-4 text-texto-secundario">Los mismos que puedes reservar en línea, con su duración y valor.</p>
       </div>
-      <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      {# Todos los activos; con flex, la última fila queda centrada si no se completa. #}
+      <div class="flex flex-wrap justify-center gap-6">
         {% for t in tratamientos %}
-          <div class="group flex flex-col rounded-lg border border-borde bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:border-primario hover:shadow-lg">
+          <div class="group flex w-full flex-col md:w-[calc(50%-0.75rem)] lg:w-[calc((100%-3rem)/3)] rounded-lg border border-borde bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:border-primario hover:shadow-lg">
             <span class="mb-4 grid h-14 w-14 place-items-center rounded-lg bg-primario-claro text-primario transition group-hover:bg-primario group-hover:text-white">{% include "web/parciales/icono.html" with nombre="pie" clase="h-7 w-7" %}</span>
             <h3 class="mb-2 text-lg font-semibold text-primario-oscuro">{{ t.nombre }}</h3>
             <p class="flex-1 text-sm text-texto-secundario">{{ t.descripcion }}</p>
@@ -178,7 +179,7 @@
             {% endif %}
           </div>
         {% empty %}
-          <div class="estado-vacio md:col-span-2 lg:col-span-3">Pronto publicaremos nuestros tratamientos.</div>
+          <div class="estado-vacio w-full">Pronto publicaremos nuestros tratamientos.</div>
         {% endfor %}
       </div>
     </div>

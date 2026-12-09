@@ -71,7 +71,7 @@ def portada(request):
         caracteristicas=CARACTERISTICAS,
         razones=RAZONES,
         pasos=PASOS,
-        tratamientos=agenda.tratamientos_activos()[:6],
+        tratamientos=agenda.tratamientos_activos(),
         profesionales=agenda.profesionales_activos()[:4],
     )
     return render(request, "web/portada.html", contexto)
