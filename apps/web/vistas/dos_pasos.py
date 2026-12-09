@@ -4,6 +4,9 @@ Activar: QR para la app y un código para confirmarla; se entregan 10 códigos d
 se muestran una sola vez. Desactivar y generar códigos nuevos piden la contraseña.
 """
 
+from functools import wraps
+
+from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.shortcuts import render
 from django.urls import reverse
@@ -16,12 +19,28 @@ from apps.cuentas.services import sitio_de
 
 from .comun import Rol, con_rol, contexto_base, errores_de, redirigir
 
-con_cuenta = con_rol(Rol.PACIENTE, Rol.PROFESIONAL)
 PERFIL_POR_ROL = {Rol.PACIENTE: "web:paciente-perfil", Rol.PROFESIONAL: "web:podologo-perfil"}
 
 
 def _perfil(usuario) -> str:
     return reverse(PERFIL_POR_ROL[usuario.rol]) + "#dos-pasos"
+
+
+def con_cuenta(vista):
+    """Paciente o podólogo, y con la verificación en dos pasos habilitada en el sitio."""
+
+    @wraps(vista)
+    def envoltura(request, *args, **kwargs):
+        if not settings.DOS_PASOS_ACTIVO:
+            return redirigir(
+                request,
+                reverse(PERFIL_POR_ROL[request.user.rol]),
+                "La verificación en dos pasos no está disponible por ahora.",
+                "info",
+            )
+        return vista(request, *args, **kwargs)
+
+    return con_rol(Rol.PACIENTE, Rol.PROFESIONAL)(envoltura)
 
 
 def _codigos(request, codigos, *, nuevos=False):

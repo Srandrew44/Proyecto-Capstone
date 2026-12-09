@@ -3,6 +3,7 @@
 import os
 
 from django import template
+from django.conf import settings
 from django.contrib.staticfiles import finders
 from django.templatetags.static import static
 from django.utils.html import format_html
@@ -118,8 +119,13 @@ def rut(valor) -> str:
 
 @register.simple_tag
 def dos_pasos_estado(usuario) -> dict:
-    """Si la cuenta tiene verificación en dos pasos y cuántos códigos de respaldo le quedan."""
+    """Si la verificación en dos pasos está disponible, si la cuenta la usa y cuántos códigos
+    de respaldo le quedan."""
     from apps.cuentas import dos_pasos
 
     activa = dos_pasos.activa(usuario)
-    return {"activa": activa, "quedan": dos_pasos.codigos_disponibles(usuario) if activa else 0}
+    return {
+        "disponible": settings.DOS_PASOS_ACTIVO,
+        "activa": activa,
+        "quedan": dos_pasos.codigos_disponibles(usuario) if activa else 0,
+    }

@@ -1,8 +1,9 @@
 """Verificación en dos pasos (código de una app de autenticación) para cualquier cuenta.
 
 Obligatoria para entrar al panel /admin/ (config/admin.py) y opcional, desde "Mi perfil", para
-pacientes y podólogos. Usa el dispositivo TOTP de django-otp; además entrega 10 códigos de
-respaldo de un solo uso por si se pierde el teléfono.
+pacientes y podólogos, siempre que settings.DOS_PASOS_ACTIVO esté en True. Usa el dispositivo
+TOTP de django-otp; además entrega 10 códigos de respaldo de un solo uso por si se pierde el
+teléfono.
 """
 
 import base64
@@ -11,6 +12,7 @@ import secrets
 
 import qrcode
 import qrcode.image.svg
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.urls import reverse
@@ -35,7 +37,9 @@ def dispositivo(usuario) -> TOTPDevice | None:
 
 
 def activa(usuario) -> bool:
-    return usuario.is_authenticated and dispositivo(usuario) is not None
+    return (
+        settings.DOS_PASOS_ACTIVO and usuario.is_authenticated and dispositivo(usuario) is not None
+    )
 
 
 def preparar(usuario) -> TOTPDevice:

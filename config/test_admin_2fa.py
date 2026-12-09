@@ -172,3 +172,8 @@ def test_otro_administrador_borra_el_dispositivo_de_quien_perdio_el_telefono(adm
     # La próxima vez que entre se le pide registrar la app de nuevo, con un QR nuevo.
     otro = _entrar(perdido)
     assert "Código QR para registrar" in otro.get(VERIFICAR).content.decode()
+
+
+def test_con_el_interruptor_general_apagado_el_panel_no_pide_codigo(settings, admin_usuario):
+    settings.DOS_PASOS_ACTIVO = False
+    assert _entrar(admin_usuario).get("/admin/").status_code == 200

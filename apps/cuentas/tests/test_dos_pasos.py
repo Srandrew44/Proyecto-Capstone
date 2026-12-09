@@ -226,3 +226,34 @@ def test_el_inicio_del_podologo_recomienda_activarla_hasta_que_lo_hace():
     assert (
         'id="aviso-dos-pasos"' not in cliente.get(reverse("web:podologo-inicio")).content.decode()
     )
+
+
+# --- interruptor general (DOS_PASOS_ACTIVO) ---
+
+
+@pytest.mark.parametrize(
+    ("fabrica", "perfil"),
+    [(PacienteFactory, "web:paciente-perfil"), (ProfesionalFactory, "web:podologo-perfil")],
+)
+def test_desactivada_en_el_sitio_se_entra_solo_con_la_clave(settings, fabrica, perfil):
+    usuario = fabrica().usuario
+    _con_2fa(usuario)
+    settings.DOS_PASOS_ACTIVO = False
+    cliente, respuesta = _entrar(usuario.email)
+    assert respuesta.status_code == 302
+    assert respuesta.url != reverse("web:entrar-codigo")
+    assert cliente.session["_auth_user_id"] == str(usuario.pk)
+    html = cliente.get(reverse(perfil)).content.decode()
+    assert "dos pasos" not in html
+    assert cliente.get(reverse("web:dos-pasos-activar")).url == reverse(perfil)
+    # El dispositivo se conserva: al reactivarla se vuelve a pedir el código.
+    settings.DOS_PASOS_ACTIVO = True
+    assert _entrar(usuario.email)[1].url == reverse("web:entrar-codigo")
+
+
+def test_desactivada_en_el_sitio_no_se_le_sugiere_al_podologo(settings):
+    cliente = Client()
+    cliente.force_login(ProfesionalFactory().usuario)
+    assert "aviso-dos-pasos" in cliente.get(reverse("web:podologo-inicio")).content.decode()
+    settings.DOS_PASOS_ACTIVO = False
+    assert "aviso-dos-pasos" not in cliente.get(reverse("web:podologo-inicio")).content.decode()
