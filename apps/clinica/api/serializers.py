@@ -149,6 +149,7 @@ class AtencionSerializer(serializers.ModelSerializer):
             "termino",
             "motivo_consulta",
             "observacion",
+            "procedimientos",
             "tratamiento",
             "indicaciones",
             "diagnostico",
@@ -251,6 +252,12 @@ def _base_del_dibujo():
 class _AtencionDatosSerializer(serializers.Serializer):
     motivo_consulta = _texto()
     observacion = _texto()
+    # Los procedimientos del papel que se marcan (códigos de AtencionClinica.Procedimiento).
+    procedimientos = serializers.ListField(
+        child=serializers.ChoiceField(choices=AtencionClinica.Procedimiento.choices),
+        required=False,
+        max_length=len(AtencionClinica.Procedimiento.values),
+    )
     tratamiento = _texto()
     indicaciones = _texto()
     diagnostico = _texto()

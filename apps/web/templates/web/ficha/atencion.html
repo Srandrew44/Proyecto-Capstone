@@ -16,6 +16,12 @@
   </div>
   {% if a.corrige_id %}<p class="mb-3 text-sm text-texto-secundario">Corrige la atención N° {{ a.numero_original }}: {{ a.motivo_correccion }}</p>{% endif %}
   {% if not a.vigente %}<p class="mb-3 text-sm text-texto-secundario">Esta atención fue corregida; la versión vigente está en el historial.</p>{% endif %}
+  {% if a.nombres_procedimientos %}
+    <div class="mb-3 text-sm" data-procedimientos>
+      <p class="mb-1.5 font-semibold text-texto-secundario">Procedimientos realizados</p>
+      <ul class="flex flex-wrap gap-1.5">{% for nombre in a.nombres_procedimientos %}<li class="badge badge-neutral">{{ nombre }}</li>{% endfor %}</ul>
+    </div>
+  {% endif %}
   {% if a.campos %}
     <dl class="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[180px_1fr]">
       {% for etiqueta, valor in a.campos %}<dt class="font-semibold text-texto-secundario">{{ etiqueta }}</dt><dd class="whitespace-pre-wrap">{{ valor }}</dd>{% endfor %}

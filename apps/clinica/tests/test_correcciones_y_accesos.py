@@ -107,6 +107,15 @@ def test_la_correccion_mantiene_la_regla_de_observacion_o_tratamiento(atencion):
         _corregir(atencion, tratamiento="", observacion="")
 
 
+def test_la_correccion_copia_los_procedimientos_y_puede_cambiarlos(atencion):
+    con_procedimientos = _corregir(atencion, procedimientos=["onicotomia", "helotomia"])
+    assert con_procedimientos.procedimientos == ["onicotomia", "helotomia"]
+    copia = _corregir(con_procedimientos, indicaciones="Control en 15 días")
+    assert copia.procedimientos == ["onicotomia", "helotomia"]
+    sin_procedimientos = _corregir(copia, procedimientos=[])
+    assert sin_procedimientos.procedimientos == []
+
+
 def test_la_correccion_exige_consentimiento(atencion, cita):
     cita.paciente.consentimientos.update(revocado_en=INICIO_BASE)
     with pytest.raises(ConsentimientoRequerido):

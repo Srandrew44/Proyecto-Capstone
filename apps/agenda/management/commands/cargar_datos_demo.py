@@ -9,12 +9,27 @@ from apps.agenda.models import Tratamiento
 from apps.agenda.tratamientos_demo import DESCRIPCIONES_DEMO
 from apps.cuentas.models import Profesional
 
-# Valores de ejemplo: el precio real lo define el podólogo (pesos chilenos).
+# Precios algo más bajos que el mercado en Chile, como pidió el podólogo (08/12/2026); el
+# administrador los cambia desde su panel. Los mismos que carga la migración
+# agenda/0011_catalogo_con_precios_de_mercado (pesos chilenos).
 TRATAMIENTOS = [
     ("Podología básica", "Corte y limado de uñas, manejo de callosidades y control.", 45, 20000),
     ("Uña encarnada", "Tratamiento de uña encarnada y cuidado posterior.", 30, 25000),
-    ("Tratamiento de hongos", "Limpieza y tratamiento de uñas con hongos.", 45, 30000),
-    ("Control de pie sensible", "Revisión y cuidado preventivo del pie.", 60, 35000),
+    (
+        "Tratamiento de hongos",
+        "Limpieza clínica de uñas con hongos (onicomicosis) y aplicación de alta frecuencia.",
+        45,
+        22000,
+    ),
+    ("Control de pie sensible", "Revisión y cuidado preventivo del pie.", 60, 28000),
+    (
+        "Ortonixia",
+        "Corrección de la curvatura de la uña con banda o bracket. Valor por uña.",
+        30,
+        12000,
+    ),
+    ("Helotomía", "Retiro de helomas (callos) y desbastado de durezas.", 45, 22000),
+    ("Curación simple", "Curación de una herida o lesión del pie. Valor por dedo.", 20, 7000),
 ]
 HORARIO = [(time(9), time(13)), (time(14), time(18))]
 DIAS_HABILES = range(5)  # lunes a viernes
@@ -41,7 +56,8 @@ class Command(BaseCommand):
     def _cargar_tratamientos(self) -> int:
         nuevos = 0
         for nombre, descripcion, duracion_min, precio in TRATAMIENTOS:
-            detalle = DESCRIPCIONES_DEMO[nombre]
+            # Sin texto detallado, la portada no muestra "Conocer más" en ese tratamiento.
+            detalle = DESCRIPCIONES_DEMO.get(nombre, "")
             tratamiento, creado = Tratamiento.objects.get_or_create(
                 nombre=nombre,
                 defaults={
@@ -51,7 +67,7 @@ class Command(BaseCommand):
                     "precio": precio,
                 },
             )
-            if not creado and not tratamiento.descripcion_detallada:
+            if detalle and not creado and not tratamiento.descripcion_detallada:
                 Tratamiento.objects.filter(pk=tratamiento.pk, descripcion_detallada="").update(
                     descripcion_detallada=detalle
                 )

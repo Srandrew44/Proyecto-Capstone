@@ -1,14 +1,25 @@
+from importlib import import_module
 from io import StringIO
 
 import pytest
+from django.apps import apps
 from django.core.management import CommandError, call_command
 
+from apps.agenda.management.commands.cargar_datos_demo import TRATAMIENTOS
 from apps.agenda.models import Tratamiento
+from apps.agenda.tratamientos_demo import DESCRIPCIONES_DEMO
 from apps.cuentas.tests.factories import ProfesionalFactory
 
 from .factories import DisponibilidadFactory, TratamientoFactory
 
 pytestmark = pytest.mark.django_db
+CATALOGO = import_module("apps.agenda.migrations.0011_catalogo_con_precios_de_mercado")
+
+
+@pytest.fixture(autouse=True)
+def catalogo_vacio():
+    """Sin los tratamientos que carga la migración agenda/0011."""
+    Tratamiento.objects.all().delete()
 
 
 def _ejecutar(*args):
@@ -19,9 +30,11 @@ def _ejecutar(*args):
 
 def test_carga_los_tratamientos_de_ejemplo():
     _ejecutar()
-    assert Tratamiento.objects.count() == 4
-    assert Tratamiento.objects.filter(activo=True).count() == 4
-    assert Tratamiento.objects.exclude(descripcion_detallada="").count() == 4
+    assert Tratamiento.objects.count() == len(TRATAMIENTOS)
+    assert Tratamiento.objects.filter(activo=True).count() == len(TRATAMIENTOS)
+    assert Tratamiento.objects.get(nombre="Ortonixia").precio == 12000
+    con_detalle = Tratamiento.objects.exclude(descripcion_detallada="")
+    assert set(con_detalle.values_list("nombre", flat=True)) == set(DESCRIPCIONES_DEMO)
 
 
 def test_completa_el_detalle_de_un_tratamiento_existente_si_esta_vacio():
@@ -38,7 +51,7 @@ def test_repetirlo_no_duplica_ni_pisa_cambios():
     tratamiento.descripcion_detallada = "Detalle escrito por el podólogo."
     tratamiento.save()
     _ejecutar()
-    assert Tratamiento.objects.count() == 4
+    assert Tratamiento.objects.count() == len(TRATAMIENTOS)
     tratamiento.refresh_from_db()
     assert tratamiento.precio == 1
     assert tratamiento.descripcion_detallada == "Detalle escrito por el podólogo."
@@ -68,3 +81,19 @@ def test_no_toca_a_un_profesional_que_ya_tiene_horario():
 def test_un_profesional_inexistente_da_error():
     with pytest.raises(CommandError):
         _ejecutar("--profesional", "nadie@example.com")
+
+
+def test_la_migracion_del_catalogo_baja_los_precios_de_ejemplo_sin_pisar_otros():
+    Tratamiento.objects.create(nombre="Tratamiento de hongos", duracion_min=45, precio=30000)
+    Tratamiento.objects.create(nombre="Control de pie sensible", duracion_min=60, precio=40000)
+    Tratamiento.objects.create(nombre="Ortonixia", duracion_min=40, precio=18000)
+    CATALOGO.cargar(apps, None)
+    CATALOGO.cargar(apps, None)  # repetirla no duplica
+    precios = dict(Tratamiento.objects.values_list("nombre", "precio"))
+    assert precios == {
+        "Tratamiento de hongos": 22000,  # tenía el precio de ejemplo anterior: se baja
+        "Control de pie sensible": 40000,  # el administrador lo cambió: no se toca
+        "Ortonixia": 18000,  # ya existía: no se toca
+        "Helotomía": 22000,
+        "Curación simple": 7000,
+    }

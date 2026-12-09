@@ -48,6 +48,7 @@ from .comun import (
 from .ficha import (
     CAMPOS_ATENCION,
     ESPECIALIDADES,
+    GRUPOS_PROCEDIMIENTOS,
     PULSOS,
     SI_NO,
     TEXTOS,
@@ -257,6 +258,8 @@ def _contexto_ficha_podologo(request, paciente, ficha, **extra):
         if any(str(c.pk) == pedida for c in citas)
         else (str(citas[0].pk) if len(citas) == 1 else ""),
         campos_atencion=CAMPOS_ATENCION,
+        grupos_procedimientos=GRUPOS_PROCEDIMIENTOS,
+        procedimientos_marcados=[],
         valores={},
         # El formulario parte con el dibujo vigente de la ficha.
         marcas_actuales=datos_ficha["marcas_vigentes"],
@@ -451,7 +454,13 @@ def nueva_atencion(request, paciente):
             else:
                 return _contenido_actualizado(request, paciente, "Atención registrada.")
     contexto = _contexto_ficha_podologo(
-        request, paciente, ficha, valores=request.POST, errores=errores, **_dibujo_enviado(request)
+        request,
+        paciente,
+        ficha,
+        valores=request.POST,
+        procedimientos_marcados=request.POST.getlist("procedimientos"),
+        errores=errores,
+        **_dibujo_enviado(request),
     )
     respuesta = render(request, "web/podologo/parciales/form_atencion.html", contexto)
     respuesta["HX-Retarget"] = "#form-atencion"
@@ -487,6 +496,8 @@ def corregir(request, pk):
         "a": atencion,
         "numero": numeros.get(atencion.pk),
         "campos_atencion": CAMPOS_ATENCION,
+        "grupos_procedimientos": GRUPOS_PROCEDIMIENTOS,
+        "procedimientos_marcados": atencion.procedimientos,
         "valores": {campo: getattr(atencion, campo) or "" for campo, _ in CAMPOS_ATENCION}
         | {
             "proxima_revision": atencion.proxima_revision.isoformat()
@@ -507,6 +518,8 @@ def corregir(request, pk):
     if errores_marcas:
         errores = {**(errores or {}), "marcas": ["Hay una marca no válida en el dibujo."]}
     if not errores:
+        # Las casillas son la lista completa: si no viene ninguna, se desmarcaron todas.
+        datos = {**datos, "procedimientos": datos.get("procedimientos", [])}
         cambios = {
             campo: valor
             for campo, valor in datos.items()
@@ -535,7 +548,12 @@ def corregir(request, pk):
             return _contenido_actualizado(
                 request, atencion.ficha.paciente, "Corrección registrada."
             )
-    contexto.update(valores=request.POST, errores=errores, **_dibujo_enviado(request))
+    contexto.update(
+        valores=request.POST,
+        procedimientos_marcados=request.POST.getlist("procedimientos"),
+        errores=errores,
+        **_dibujo_enviado(request),
+    )
     return en_modal(request, plantilla, contexto)
 
 

@@ -13,7 +13,8 @@ DESCRIPCIONES_DEMO = {
     "Uña encarnada": (
         "Esta atención está pensada para quienes sienten presión o molestia porque un borde "
         "de la uña se clava en la piel. Primero revisamos la uña y el dedo, y conversamos "
-        "sobre cuándo empezó la molestia, cómo cortas tus uñas y qué calzado usas habitualmente.\n\n"
+        "sobre cuándo empezó la molestia, cómo cortas tus uñas y qué calzado usas "
+        "habitualmente.\n\n"
         "Si se puede manejar en la consulta, limpiamos la zona y tratamos con cuidado el "
         "borde que presiona la piel. Al terminar te explicamos cómo cuidar el dedo, qué calzado "
         "puede ayudar a evitar el roce y cuándo volver a control. Si vemos signos de infección, "

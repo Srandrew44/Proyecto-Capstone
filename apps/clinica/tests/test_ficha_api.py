@@ -195,6 +195,17 @@ def test_el_profesional_registra_la_atencion_de_la_cita(profesional_cliente, cit
     assert cita.estado == Cita.Estado.REALIZADA
 
 
+def test_la_api_registra_y_devuelve_los_procedimientos(profesional_cliente, cita, ficha):
+    cuerpo = {"procedimientos": ["masaje_podal", "antisepsia_inicial"]}
+    respuesta = profesional_cliente.post(_atenciones_url(cita.paciente), cuerpo, format="json")
+    assert respuesta.status_code == 201
+    assert respuesta.json()["procedimientos"] == ["antisepsia_inicial", "masaje_podal"]
+    cuerpo = {"procedimientos": ["otra_cosa"]}
+    respuesta = profesional_cliente.post(_atenciones_url(cita.paciente), cuerpo, format="json")
+    assert respuesta.status_code == 400
+    assert "procedimientos" in respuesta.json()
+
+
 def test_una_cita_de_otro_profesional_responde_400(profesional_cliente, cita, ficha):
     ajena = CitaFactory(paciente=cita.paciente, inicio=INICIO_BASE)
     cuerpo = {"cita": str(ajena.pk), "tratamiento": "x"}

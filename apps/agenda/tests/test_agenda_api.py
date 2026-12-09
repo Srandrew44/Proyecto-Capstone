@@ -2,6 +2,7 @@ from datetime import time
 
 import pytest
 
+from apps.agenda.models import Tratamiento
 from apps.cuentas.tests.factories import CLAVE, PacienteFactory, ProfesionalFactory
 
 from .factories import DisponibilidadFactory, TratamientoFactory
@@ -24,7 +25,13 @@ def test_tratamientos_exige_sesion(api_client):
     assert api_client.get(TRATAMIENTOS).status_code == 403
 
 
-def test_tratamientos_lista_solo_activos_ordenados(api_client):
+@pytest.fixture
+def catalogo_vacio():
+    """Sin los tratamientos que carga la migración agenda/0011."""
+    Tratamiento.objects.all().delete()
+
+
+def test_tratamientos_lista_solo_activos_ordenados(api_client, catalogo_vacio):
     TratamientoFactory(nombre="Zeta")
     TratamientoFactory(nombre="Alfa")
     TratamientoFactory(nombre="Oculto", activo=False)
@@ -35,7 +42,7 @@ def test_tratamientos_lista_solo_activos_ordenados(api_client):
     assert "activo" not in respuesta.json()[0]
 
 
-def test_el_profesional_tambien_ve_los_tratamientos(api_client):
+def test_el_profesional_tambien_ve_los_tratamientos(api_client, catalogo_vacio):
     TratamientoFactory()
     _entrar(api_client, ProfesionalFactory().usuario)
     assert len(api_client.get(TRATAMIENTOS).json()) == 1
