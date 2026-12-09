@@ -10,8 +10,8 @@ from apps.agenda.tratamientos_demo import DESCRIPCIONES_DEMO
 from apps.cuentas.models import Profesional
 
 # Precios algo más bajos que el mercado en Chile, como pidió el podólogo (08/12/2026); el
-# administrador los cambia desde su panel. Los mismos que carga la migración
-# agenda/0011_catalogo_con_precios_de_mercado (pesos chilenos).
+# administrador los cambia desde su panel. Los mismos que dejan las migraciones agenda/0011 y
+# agenda/0013 (pesos chilenos).
 TRATAMIENTOS = [
     ("Podología básica", "Corte y limado de uñas, manejo de callosidades y control.", 45, 20000),
     ("Uña encarnada", "Tratamiento de uña encarnada y cuidado posterior.", 30, 25000),
@@ -21,12 +21,12 @@ TRATAMIENTOS = [
         45,
         22000,
     ),
-    ("Control de pie sensible", "Revisión y cuidado preventivo del pie.", 60, 28000),
+    ("Control de pie sensible", "Revisión y cuidado preventivo del pie.", 60, 24000),
     (
         "Ortonixia",
         "Corrección de la curvatura de la uña con banda o bracket. Valor por uña.",
         30,
-        12000,
+        15000,
     ),
     ("Helotomía", "Retiro de helomas (callos) y desbastado de durezas.", 45, 22000),
     ("Curación simple", "Curación de una herida o lesión del pie. Valor por dedo.", 20, 7000),

@@ -19,7 +19,6 @@
     <div class="relative mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5">
       <div class="flex shrink-0 items-center gap-1">
         <a href="{% url 'web:portada' %}" class="shrink-0 no-underline" aria-label="MyPodo, inicio">{% include "web/parciales/logo.html" %}</a>
-        {% include "web/parciales/mascota.html" with clase="-my-2 hidden h-14 sm:block" %}
       </div>
       {# En el celular estos enlaces van en un panel que abre el botón "Menú" (sitio.js). #}
       <div id="menu-portada" class="menu-portada font-titulo text-sm font-medium">

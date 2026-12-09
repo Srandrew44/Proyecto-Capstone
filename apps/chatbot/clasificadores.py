@@ -162,16 +162,6 @@ class ClasificadorReglas:
         )
 
     def _orientar(self, categoria, motivo, ctx: Contexto) -> Resultado:
-        if not ctx.es_paciente:
-            return Resultado(
-                respuesta=(
-                    "Para orientarte según tus síntomas (y revisar una foto si quieres), "
-                    "entra con tu cuenta de paciente y abre el asistente. Si notas fiebre, "
-                    "pus, una zona negra o morada, o tienes diabetes y una herida, acude hoy a "
-                    "un servicio de urgencia."
-                ),
-                tipo=Tipo.TRIAJE,
-            )
         if categoria == Categoria.PODOLOGIA:
             respuesta = (
                 "Por lo que describes, podría tratarse de algo que se atiende en podología "
@@ -297,9 +287,10 @@ Reglas para la orientación:
 """
 
 MODO_VISITANTE = """\
-El usuario es un VISITANTE sin sesión: solo respondes preguntas frecuentes. Si describe
-síntomas o quiere enviar una foto, explícale que debe entrar con su cuenta de paciente para
-la orientación. Excepción: si menciona una señal de alarma, igual le indicas urgencia.
+El usuario conversa de forma anónima: puede describir síntomas y enviar fotos igual que un
+paciente, y lo orientas sin pedirle que cree una cuenta. No tienes sus antecedentes: si influyen
+en la orientación (por ejemplo, una herida), pregúntale si tiene diabetes o mala circulación.
+Solo para reservar una hora necesita una cuenta.
 """
 
 MODO_PACIENTE = """\

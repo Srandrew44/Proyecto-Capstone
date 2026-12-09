@@ -29,11 +29,12 @@ from .selectors import (
 )
 
 # Versión vigente del texto de cada consentimiento. Los textos definitivos están por definir
-# (Anexo F, sección 9): mientras tanto todos parten en "v1". La versión la fija el servidor,
+# (Anexo F, sección 9): mientras tanto parten en "v1". La versión la fija el servidor,
 # no el cliente, para que quede registrado qué texto se mostró realmente.
 VERSION_TEXTO = {
     Consentimiento.Tipo.TRATAMIENTO_DATOS: "v1",
-    Consentimiento.Tipo.USO_CHATBOT: "v1",
+    # v2: las fotos ya no dependen de él; autoriza usar los antecedentes de la ficha.
+    Consentimiento.Tipo.USO_CHATBOT: "v2",
 }
 
 

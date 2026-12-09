@@ -8,7 +8,7 @@ from django.core.management import CommandError, call_command
 from django.test import Client
 from django.urls import reverse
 
-from apps.agenda.models import Cita, Notificacion
+from apps.agenda.models import Cita, Notificacion, Tratamiento
 from apps.agenda.tests.factories import TratamientoFactory
 from apps.auditoria.models import RegistroAuditoria
 from apps.clinica.models import AtencionClinica, Derivacion
@@ -99,6 +99,7 @@ def test_la_portada_muestra_todos_los_tratamientos_activos():
 
 
 def test_la_portada_omite_el_boton_cuando_el_tratamiento_no_tiene_detalle():
+    Tratamiento.objects.all().delete()  # los que cargan las migraciones sí tienen detalle
     tratamiento = TratamientoFactory(descripcion_detallada="")
 
     respuesta = Client().get(reverse("web:portada"))

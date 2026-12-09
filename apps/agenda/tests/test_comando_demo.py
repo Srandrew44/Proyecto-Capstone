@@ -14,6 +14,8 @@ from .factories import DisponibilidadFactory, TratamientoFactory
 
 pytestmark = pytest.mark.django_db
 CATALOGO = import_module("apps.agenda.migrations.0011_catalogo_con_precios_de_mercado")
+DETALLES = import_module("apps.agenda.migrations.0012_descripciones_que_faltaban")
+AJUSTE = import_module("apps.agenda.migrations.0013_ajuste_ortonixia_y_pie_sensible")
 
 
 @pytest.fixture(autouse=True)
@@ -32,9 +34,10 @@ def test_carga_los_tratamientos_de_ejemplo():
     _ejecutar()
     assert Tratamiento.objects.count() == len(TRATAMIENTOS)
     assert Tratamiento.objects.filter(activo=True).count() == len(TRATAMIENTOS)
-    assert Tratamiento.objects.get(nombre="Ortonixia").precio == 12000
+    assert Tratamiento.objects.get(nombre="Ortonixia").precio == 15000
     con_detalle = Tratamiento.objects.exclude(descripcion_detallada="")
     assert set(con_detalle.values_list("nombre", flat=True)) == set(DESCRIPCIONES_DEMO)
+    assert con_detalle.count() == len(TRATAMIENTOS)  # todos muestran "Conocer más"
 
 
 def test_completa_el_detalle_de_un_tratamiento_existente_si_esta_vacio():
@@ -97,3 +100,22 @@ def test_la_migracion_del_catalogo_baja_los_precios_de_ejemplo_sin_pisar_otros()
         "Helotomía": 22000,
         "Curación simple": 7000,
     }
+
+
+def test_la_migracion_completa_solo_las_descripciones_vacias():
+    TratamientoFactory(nombre="Helotomía", descripcion_detallada="")
+    TratamientoFactory(nombre="Ortonixia", descripcion_detallada="Texto del podólogo.")
+    DETALLES.completar(apps, None)
+    detalles = dict(Tratamiento.objects.values_list("nombre", "descripcion_detallada"))
+    assert detalles == {
+        "Helotomía": DESCRIPCIONES_DEMO["Helotomía"],
+        "Ortonixia": "Texto del podólogo.",
+    }
+
+
+def test_el_ajuste_de_precios_no_pisa_los_del_administrador():
+    TratamientoFactory(nombre="Ortonixia", precio=12000)
+    TratamientoFactory(nombre="Control de pie sensible", precio=30000)
+    AJUSTE.ajustar(apps, None)
+    precios = dict(Tratamiento.objects.values_list("nombre", "precio"))
+    assert precios == {"Ortonixia": 15000, "Control de pie sensible": 30000}

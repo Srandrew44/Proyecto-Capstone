@@ -56,7 +56,7 @@ def test_aceptar_es_idempotente_y_audita_una_sola_vez():
         accion=RegistroAuditoria.Accion.ACEPTAR_CONSENTIMIENTO
     )
     assert acciones.count() == 1
-    assert acciones.get().detalle == {"tipo": "uso_chatbot", "version": "v1"}
+    assert acciones.get().detalle == {"tipo": "uso_chatbot", "version": "v2"}
 
 
 def test_revocar_registra_fecha_y_auditoria():

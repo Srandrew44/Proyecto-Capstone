@@ -114,6 +114,18 @@ def test_una_foto_demasiado_pesada_se_rechaza(settings):
         limpiar_foto(foto_png())
 
 
+@pytest.mark.parametrize("modulo", ["fotos", "pillow"])
+def test_una_foto_con_demasiados_pixeles_se_rechaza(modulo, monkeypatch):
+    from apps.chatbot import fotos
+
+    if modulo == "fotos":
+        monkeypatch.setattr(fotos, "PIXELES_MAX", 100)
+    else:
+        monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", 100)
+    with pytest.raises(ValidationError, match="demasiado grande"):
+        fotos.limpiar_foto(foto_png())
+
+
 # --- reglas (sin clave de API) ---
 
 
@@ -172,10 +184,10 @@ def test_las_reglas_orientan_sin_diagnosticar(mensaje, categoria):
     assert resultado.tipo == InteraccionChatbot.Tipo.TRIAJE
 
 
-def test_un_visitante_con_sintomas_es_invitado_a_entrar():
+def test_un_visitante_con_sintomas_recibe_la_misma_orientacion():
     resultado = _reglas("tengo la uña gruesa y amarilla", es_paciente=False)
-    assert resultado.categoria == Categoria.SIN_TRIAJE
-    assert "entra con tu cuenta" in resultado.respuesta
+    assert resultado.categoria == Categoria.PODOLOGIA
+    assert resultado.sugerir_reserva
 
 
 def test_las_preguntas_frecuentes_usan_los_datos_reales():
@@ -314,20 +326,35 @@ def test_sin_claude_un_color_oscuro_en_la_una_sigue_siendo_alarma():
 # --- servicios ---
 
 
-def test_un_visitante_no_puede_enviar_fotos(django_user_model):
+def test_un_visitante_puede_enviar_fotos(claude_falso):
     from django.contrib.auth.models import AnonymousUser
 
     conversacion = services.conversacion_para(AnonymousUser())
-    assert conversacion.paciente is None
-    with pytest.raises(ValidationError, match="cuenta de paciente"):
-        _enviar(AnonymousUser(), conversacion, "mira", foto=foto_png())
+    interaccion = _enviar(AnonymousUser(), conversacion, "mira", foto=foto_png())
+    assert interaccion.paciente is None
+    assert FotoChatbot.objects.filter(interaccion=interaccion).exists()
+    llamada = claude_falso["llamadas"][0]
+    assert llamada["mensajes"][-1]["content"][0]["type"] == "image"
 
 
-def test_sin_consentimiento_el_paciente_queda_en_modo_preguntas():
+def test_sin_consentimiento_el_paciente_envia_fotos_pero_no_se_usa_su_ficha(claude_falso):
     paciente = PacienteFactory()
+    FichaClinicaFactory(paciente=paciente, diabetes=True)
     conversacion = services.conversacion_para(paciente.usuario)
     assert conversacion.paciente is None
-    assert not services.puede_usar_fotos(paciente.usuario)
+    interaccion = _enviar(paciente.usuario, conversacion, "mira", foto=foto_png())
+    assert interaccion.con_foto
+    assert "Diabetes: sí" not in str(claude_falso["llamadas"][0])
+
+
+def test_el_limite_se_revisa_antes_de_procesar_la_foto(settings, monkeypatch):
+    from django.contrib.auth.models import AnonymousUser
+
+    settings.CHATBOT_LIMITE_VISITANTE_HORA = 0
+    monkeypatch.setattr(services, "limpiar_foto", lambda _: pytest.fail("no debía procesarla"))
+    conversacion = services.conversacion_para(AnonymousUser())
+    with pytest.raises(services.LimiteAlcanzado):
+        _enviar(AnonymousUser(), conversacion, "mira", foto=foto_png())
 
 
 def test_las_fotos_exigen_el_consentimiento_vigente(paciente_con_asistente):

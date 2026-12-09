@@ -216,7 +216,7 @@ AGENDA_MAX_CITAS_FUTURAS = env.int("AGENDA_MAX_CITAS_FUTURAS", default=3)
 ANTHROPIC_API_KEY = env("ANTHROPIC_API_KEY", default="")
 CHATBOT_MODELO = env("CHATBOT_MODELO", default="claude-haiku-5-5")
 CHATBOT_TIMEOUT_S = env.float("CHATBOT_TIMEOUT_S", default=20.0)
-# Mensajes por hora: pacientes (con fotos) y visitantes (solo preguntas frecuentes).
+# Mensajes por hora, con o sin foto: usuarios con sesión y visitantes.
 CHATBOT_LIMITE_PACIENTE_HORA = env.int("CHATBOT_LIMITE_PACIENTE_HORA", default=40)
 CHATBOT_LIMITE_VISITANTE_HORA = env.int("CHATBOT_LIMITE_VISITANTE_HORA", default=15)
 # Visitantes por IP (una sesión nueva por mensaje no se salta el límite). Más alto que el de
