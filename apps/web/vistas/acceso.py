@@ -66,13 +66,19 @@ PASOS = [
 
 
 def portada(request):
-    """Página pública. Solo muestra datos de presentación de la consulta, nunca de pacientes."""
+    """Página pública. Solo muestra datos de presentación de la consulta, nunca de pacientes.
+
+    El equipo y la cifra "podólogos en la agenda" usan los mismos podólogos que se pueden
+    elegir al reservar (los que tienen horario), todos.
+    """
+    reservables = agenda.profesionales_para_reservar()
     contexto = contexto_base(
         caracteristicas=CARACTERISTICAS,
         razones=RAZONES,
         pasos=PASOS,
         tratamientos=agenda.tratamientos_activos(),
-        profesionales=agenda.profesionales_activos()[:4],
+        profesionales=reservables,
+        total_profesionales=reservables.count(),
     )
     return render(request, "web/portada.html", contexto)
 
