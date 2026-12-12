@@ -1,5 +1,6 @@
 import re
 import uuid
+from datetime import timedelta
 from io import StringIO
 
 import pytest
@@ -7,6 +8,7 @@ from django.contrib.staticfiles import finders
 from django.core.management import CommandError, call_command
 from django.test import Client
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.agenda.models import Cita, Notificacion, Tratamiento
 from apps.agenda.tests.factories import TratamientoFactory
@@ -302,3 +304,30 @@ def test_el_panel_de_administracion_usa_el_diseno_de_mypodo():
     assert "MyPodo" in html and "Administración" in html
     # Sin modo oscuro: el sitio no lo tiene.
     assert "dark_mode.css" not in html
+
+
+def test_cargar_historial_da_citas_pasadas_a_cada_podologo(settings):
+    from apps.web.management.commands.cargar_historial import MARCA
+
+    settings.DEBUG = True
+    call_command("cargar_escenario_demo", stdout=StringIO())
+    sin_consentimiento = PacienteFactory()
+    call_command("cargar_historial", stdout=StringIO())
+    hoy = timezone.localdate()
+    for profesional in Profesional.objects.all():
+        citas = Cita.objects.filter(profesional=profesional, comentarios_paciente=MARCA)
+        assert citas.filter(estado=Cita.Estado.REALIZADA).count() >= 5
+        assert citas.filter(estado=Cita.Estado.CANCELADA).exists()
+        for cita in citas:
+            assert hoy - timedelta(days=14) <= timezone.localdate(cita.inicio) < hoy
+    realizadas = Cita.objects.filter(comentarios_paciente=MARCA, estado=Cita.Estado.REALIZADA)
+    assert not realizadas.filter(atencion__isnull=True).exists()
+    assert not realizadas.filter(paciente=sin_consentimiento).exists()
+    assert RegistroAuditoria.objects.filter(
+        accion=RegistroAuditoria.Accion.REAGENDAR_CITA, recurso_id__in=realizadas.values("pk")
+    ).exists()
+
+    # Otra vez: no duplica.
+    total = Cita.objects.count()
+    call_command("cargar_historial", stdout=StringIO())
+    assert Cita.objects.count() == total
