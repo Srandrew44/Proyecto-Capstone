@@ -23,7 +23,7 @@ from apps.agenda.models import Cita, Tratamiento
 from apps.clinica import services as clinica
 from apps.clinica.models import Consentimiento, FichaClinica, MarcaPie
 from apps.cuentas import services as cuentas
-from apps.cuentas.models import Usuario
+from apps.cuentas.models import Certificacion, Profesional, Usuario
 from apps.cuentas.rut import calcular_dv
 
 CLAVE = "demo-mypodo-2026"
@@ -31,7 +31,98 @@ CLAVE = "demo-mypodo-2026"
 PROFESIONALES = [
     ("podologa.demo@example.com", "Camila", "Rojas", "Podología clínica"),
     ("podologo.demo@example.com", "Tomás", "Fuentes", "Podología geriátrica"),
+    ("valentina.munoz.demo@example.com", "Valentina", "Muñoz", "Pie diabético"),
+    ("javier.contreras.demo@example.com", "Javier", "Contreras", "Podología deportiva"),
+    ("francisca.herrera.demo@example.com", "Francisca", "Herrera", "Uñas y ortonixia"),
 ]
+# Perfil público de cada podólogo ficticio (por correo): verosímil para la demo, pero inventado.
+# Los números de registro llevan DEMO para que nunca se confundan con uno real.
+PERFILES = {
+    "podologa.demo@example.com": {
+        "numero_colegiado": "DEMO-104582",
+        "titulo": "Técnico de Nivel Superior en Podología Clínica",
+        "institucion_titulo": "INACAP",
+        "anio_titulo": 2015,
+        "descripcion": (
+            "Atiende a adultos y personas mayores con uña encarnada, hongos en las uñas y "
+            "durezas. Busca aliviar la molestia desde la primera sesión y explica a cada "
+            "paciente cómo cuidar sus pies en casa."
+        ),
+        "tratamientos": ["Podología básica", "Uña encarnada", "Tratamiento de hongos", "Helotomía"],
+        "certificaciones": [("Curso de onicocriptosis y técnicas de ortonixia", "AIEP", 2019)],
+    },
+    "podologo.demo@example.com": {
+        "numero_colegiado": "DEMO-087316",
+        "titulo": "Técnico de Nivel Superior en Podología Clínica",
+        "institucion_titulo": "CFT Santo Tomás",
+        "anio_titulo": 2012,
+        "descripcion": (
+            "Se dedica a personas mayores: uñas engrosadas, piel frágil y pies que ya no se "
+            "alcanzan con facilidad. Trabaja con calma, adapta la atención a quienes tienen "
+            "movilidad reducida y orienta también a la familia."
+        ),
+        "tratamientos": [
+            "Podología básica",
+            "Control de pie sensible",
+            "Tratamiento de hongos",
+            "Curación simple",
+        ],
+        "certificaciones": [
+            ("Diplomado en atención podológica del adulto mayor", "IP Chile", 2018)
+        ],
+    },
+    "valentina.munoz.demo@example.com": {
+        "numero_colegiado": "DEMO-129047",
+        "titulo": "Técnico de Nivel Superior en Podología Clínica",
+        "institucion_titulo": "AIEP",
+        "anio_titulo": 2017,
+        "descripcion": (
+            "Hace controles preventivos a personas con diabetes o problemas de circulación: "
+            "revisa la sensibilidad, cuida uñas y durezas sin dañar la piel y, si encuentra "
+            "una herida, coordina con el equipo de salud del paciente."
+        ),
+        "tratamientos": [
+            "Control de pie sensible",
+            "Curación simple",
+            "Podología básica",
+            "Helotomía",
+        ],
+        "certificaciones": [
+            ("Curso de prevención y cuidado del pie diabético", "CFT Santo Tomás", 2020)
+        ],
+    },
+    "javier.contreras.demo@example.com": {
+        "numero_colegiado": "DEMO-141263",
+        "titulo": "Técnico de Nivel Superior en Podología Clínica",
+        "institucion_titulo": "IP Chile",
+        "anio_titulo": 2018,
+        "descripcion": (
+            "Atiende a corredores y a quienes pasan muchas horas de pie: ampollas, durezas por "
+            "roce, uñas que se oscurecen tras entrenar y uñas encarnadas. Orienta sobre el "
+            "calzado y el cuidado antes de una competencia."
+        ),
+        "tratamientos": ["Podología básica", "Helotomía", "Uña encarnada", "Curación simple"],
+        "certificaciones": [("Curso de podología aplicada al deporte", "INACAP", 2021)],
+    },
+    "francisca.herrera.demo@example.com": {
+        "numero_colegiado": "DEMO-096728",
+        "titulo": "Técnico de Nivel Superior en Podología Clínica",
+        "institucion_titulo": "INACAP",
+        "anio_titulo": 2014,
+        "descripcion": (
+            "Se enfoca en las uñas: corrige uñas curvas con banda o bracket, trata la uña "
+            "encarnada que vuelve una y otra vez y acompaña el tratamiento de hongos. Atiende "
+            "también a adolescentes."
+        ),
+        "tratamientos": [
+            "Ortonixia",
+            "Uña encarnada",
+            "Tratamiento de hongos",
+            "Podología básica",
+        ],
+        "certificaciones": [("Curso de ortonixia con bracket y banda", "IP Chile", 2016)],
+    },
+}
 # nombre, apellido, cuerpo del RUT, nacimiento, comuna, actividad
 PACIENTES = [
     ("María", "González", 11222333, date(1958, 4, 12), "Providencia", "Profesora jubilada"),
@@ -41,7 +132,7 @@ PACIENTES = [
     ("Carmen", "Díaz", 17666777, date(1992, 6, 15), "Macul", "Diseñadora"),
 ]
 # Qué pacientes atiende cada profesional (por posición en PACIENTES).
-ATIENDE = [[0, 1, 2, 3], [3, 4]]
+ATIENDE = [[0, 1, 2, 3], [3, 4], [2], [1], [4]]
 HORAS = [time(9), time(10, 15), time(11, 30), time(14), time(15, 15), time(16, 30)]
 
 OBSERVACIONES = [
@@ -89,7 +180,13 @@ class Command(BaseCommand):
         if not settings.DEBUG:
             raise CommandError("Solo se puede cargar con DEBUG activo (desarrollo).")
         if Usuario.objects.filter(email=PROFESIONALES[0][0]).exists():
-            self.stdout.write("El escenario de demostración ya estaba cargado: no se modifica.")
+            # Escenario de una versión anterior: solo se suman los podólogos que falten y se
+            # completan sus perfiles; las citas y fichas no se tocan.
+            nuevos = self._completar_profesionales()
+            self.stdout.write(
+                "El escenario de demostración ya estaba cargado: no se modifica"
+                + (f" (se agregaron {nuevos} podólogos)." if nuevos else ".")
+            )
             return
         self.azar = random.Random(2026)
         call_command("cargar_datos_demo", stdout=self.stdout)
@@ -108,20 +205,72 @@ class Command(BaseCommand):
         self.stdout.write(f"  Citas futuras reservadas (con sus correos): {reservadas}")
 
     def _profesionales(self):
-        creados = []
-        for email, nombre, apellido, especialidad in PROFESIONALES:
-            profesional = cuentas.crear_profesional(
-                email=email,
-                password=CLAVE,
-                nombre=nombre,
-                apellido=apellido,
-                especialidad=especialidad,
-                telefono="+56 9 5555 0000",
-                numero_colegiado="DEMO-" + apellido.upper(),
+        return [self._crear_profesional(*datos) for datos in PROFESIONALES]
+
+    def _crear_profesional(self, email, nombre, apellido, especialidad):
+        """Alta con el servicio de siempre, horario de ejemplo y su perfil público."""
+        perfil = PERFILES[email]
+        profesional = cuentas.crear_profesional(
+            email=email,
+            password=CLAVE,
+            nombre=nombre,
+            apellido=apellido,
+            especialidad=especialidad,
+            telefono="+56 9 5555 0000",
+            numero_colegiado=perfil["numero_colegiado"],
+            descripcion=perfil["descripcion"],
+        )
+        self._completar_perfil(profesional)
+        call_command("cargar_datos_demo", profesional=email, stdout=self.stdout)
+        return profesional
+
+    def _completar_perfil(self, profesional):
+        """Llena con PERFILES solo lo que esté vacío: no pisa lo que se editó a mano."""
+        perfil = PERFILES[profesional.usuario.email]
+        cambiados = []
+        for campo in ("titulo", "institucion_titulo", "anio_titulo", "descripcion"):
+            if not getattr(profesional, campo):
+                setattr(profesional, campo, perfil[campo])
+                cambiados.append(campo)
+        if profesional.numero_colegiado.startswith("DEMO-") and not any(
+            c.isdigit() for c in profesional.numero_colegiado
+        ):
+            # Los de la versión anterior eran "DEMO-APELLIDO".
+            profesional.numero_colegiado = perfil["numero_colegiado"]
+            cambiados.append("numero_colegiado")
+        if cambiados:
+            profesional.save(update_fields=cambiados)
+        if not profesional.tratamientos.exists():
+            profesional.tratamientos.set(
+                Tratamiento.objects.filter(nombre__in=perfil["tratamientos"])
             )
-            call_command("cargar_datos_demo", profesional=email, stdout=self.stdout)
-            creados.append(profesional)
-        return creados
+        if profesional.certificaciones.exists():
+            return
+        for nombre_cert, institucion, anio in perfil["certificaciones"]:
+            # Verificada: así se ve en el perfil público, como si la hubiera revisado el admin.
+            Certificacion.objects.create(
+                profesional=profesional,
+                nombre=nombre_cert,
+                institucion=institucion,
+                anio=anio,
+                verificada=True,
+                verificada_en=timezone.now(),
+            )
+
+    def _completar_profesionales(self) -> int:
+        """Crea los podólogos del escenario que aún no existen. Devuelve cuántos creó."""
+        existentes = set(
+            Usuario.objects.filter(email__in=[d[0] for d in PROFESIONALES]).values_list(
+                "email", flat=True
+            )
+        )
+        faltan = [datos for datos in PROFESIONALES if datos[0] not in existentes]
+        with transaction.atomic():
+            for profesional in Profesional.objects.filter(usuario__email__in=existentes):
+                self._completar_perfil(profesional)
+            for datos in faltan:
+                self._crear_profesional(*datos)
+        return len(faltan)
 
     def _pacientes(self):
         creados = []

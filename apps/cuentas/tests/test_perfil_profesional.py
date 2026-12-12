@@ -255,6 +255,21 @@ def test_un_podologo_dado_de_baja_no_tiene_perfil_publico(podologo):
     assert Client().get(reverse("web:profesional-publico", args=[podologo.pk])).status_code == 404
 
 
+def test_la_portada_solo_muestra_y_cuenta_podologos_que_se_pueden_reservar():
+    sin_horario = ProfesionalFactory(usuario__nombre="Sinhorario")
+    con_horario = []
+    for _ in range(5):
+        profesional = ProfesionalFactory()
+        DisponibilidadFactory(profesional=profesional)
+        con_horario.append(profesional)
+    respuesta = Client().get(reverse("web:portada"))
+    html = respuesta.content.decode()
+    assert respuesta.context["total_profesionales"] == 5
+    assert len(respuesta.context["profesionales"]) == 5
+    assert ">5</p>" in html and "podólogos en la agenda" in html
+    assert reverse("web:profesional-publico", args=[sin_horario.pk]) not in html
+
+
 def test_la_portada_y_la_reserva_enlazan_al_perfil(podologo):
     # Al reservar solo aparecen los podólogos con horario semanal.
     DisponibilidadFactory(profesional=podologo)

@@ -120,18 +120,37 @@ def _tratamientos(citas) -> list[dict]:
     ]
 
 
-def _pacientes(citas, profesionales, desde) -> dict:
+def _atenciones_propias(profesionales):
+    """Atenciones de estos profesionales, sin las correcciones (no son atenciones nuevas)."""
+    return AtencionClinica.objects.filter(profesional__in=profesionales, corrige__isnull=True)
+
+
+def _pacientes(citas, profesionales, desde, hasta) -> dict:
+    """Atendido: tuvo una cita realizada o una atención registrada en el período. Las
+    atenciones fuera de agenda (sin cita) también cuentan, así la cifra cuadra con
+    "Atenciones registradas"."""
+    inicio = _inicio_del_dia(desde)
     atendidos = set(
         citas.filter(estado=Estado.REALIZADA).values_list("paciente_id", flat=True).distinct()
+    ) | set(
+        _atenciones_propias(profesionales)
+        .filter(fecha__gte=inicio, fecha__lt=_inicio_del_dia(hasta + timedelta(days=1)))
+        .values_list("ficha__paciente_id", flat=True)
+        .distinct()
     )
-    # Nuevo: no tenía ninguna cita realizada con estos profesionales antes del período.
+    # Nuevo: antes del período no tenía con estos profesionales ni una cita realizada ni una
+    # atención registrada.
     con_historia = set(
         Cita.objects.filter(
             profesional__in=profesionales,
             paciente_id__in=atendidos,
             estado=Estado.REALIZADA,
-            inicio__lt=_inicio_del_dia(desde),
+            inicio__lt=inicio,
         ).values_list("paciente_id", flat=True)
+    ) | set(
+        _atenciones_propias(profesionales)
+        .filter(ficha__paciente_id__in=atendidos, fecha__lt=inicio)
+        .values_list("ficha__paciente_id", flat=True)
     )
     return {
         "atendidos": len(atendidos),
@@ -170,10 +189,9 @@ def _por_semana(citas) -> list[dict]:
 
 def _clinico(profesionales, desde, hasta) -> dict:
     rango = (_inicio_del_dia(desde), _inicio_del_dia(hasta + timedelta(days=1)))
-    # Las correcciones no cuentan como atenciones nuevas.
-    atenciones = AtencionClinica.objects.filter(
-        profesional__in=profesionales, corrige__isnull=True, fecha__gte=rango[0], fecha__lt=rango[1]
-    ).count()
+    atenciones = (
+        _atenciones_propias(profesionales).filter(fecha__gte=rango[0], fecha__lt=rango[1]).count()
+    )
     derivaciones = dict(
         Derivacion.objects.filter(
             atencion__profesional__in=profesionales,
@@ -209,7 +227,7 @@ def calcular_informe(*, profesionales, desde: date, hasta: date) -> dict:
         .exclude(estado=Estado.PENDIENTE_PAGO)
         .exclude(pago__estado__in=Pago.SIN_COBRO)
     )
-    pacientes, atendidos = _pacientes(citas, profesionales, desde)
+    pacientes, atendidos = _pacientes(citas, profesionales, desde, hasta)
     informe = {
         "desde": desde,
         "hasta": hasta,

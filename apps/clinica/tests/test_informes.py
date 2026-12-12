@@ -116,6 +116,34 @@ def test_pacientes_nuevos_y_recurrentes(escenario):
     assert _informe([profesional])["pacientes"] == {"atendidos": 1, "nuevos": 0, "recurrentes": 1}
 
 
+def test_una_atencion_sin_cita_cuenta_como_paciente_atendido(escenario):
+    profesional, _, _ = escenario
+    otro = PacienteFactory()
+    ficha = FichaClinicaFactory(paciente=otro, diabetes=True)
+    atencion = AtencionClinicaFactory(ficha=ficha, profesional=profesional, fecha=_h(15))
+    # Una corrección no suma un paciente aparte ni una atención nueva.
+    AtencionClinicaFactory(
+        ficha=ficha, profesional=profesional, fecha=_h(16), corrige=atencion, motivo_correccion="x"
+    )
+    informe = _informe([profesional])
+    assert informe["pacientes"] == {"atendidos": 2, "nuevos": 2, "recurrentes": 0}
+    assert informe["perfil_clinico"]["con_ficha"] == 1
+    assert informe["perfil_clinico"]["diabetes"]["si"] == 1
+
+
+def test_una_atencion_anterior_sin_cita_hace_recurrente_al_paciente(escenario):
+    profesional, paciente, _ = escenario
+    ficha = FichaClinicaFactory(paciente=paciente)
+    AtencionClinicaFactory(ficha=ficha, profesional=profesional, fecha=_h(9) - timedelta(days=7))
+    assert _informe([profesional])["pacientes"] == {"atendidos": 1, "nuevos": 0, "recurrentes": 1}
+
+
+def test_la_atencion_de_otro_profesional_no_cuenta(escenario):
+    profesional, _, _ = escenario
+    AtencionClinicaFactory(ficha=FichaClinicaFactory(), fecha=_h(15))
+    assert _informe([profesional])["pacientes"]["atendidos"] == 1
+
+
 def test_atenciones_sin_contar_correcciones_y_derivaciones_por_especialidad(escenario):
     profesional, paciente, _ = escenario
     ficha = FichaClinicaFactory(paciente=paciente)

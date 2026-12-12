@@ -4,6 +4,7 @@ import pytest
 from django.test import Client
 from django.urls import reverse
 
+from apps.agenda.tests.factories import DisponibilidadFactory
 from apps.auditoria.models import RegistroAuditoria
 from apps.cuentas.tests.factories import CLAVE, PacienteFactory, ProfesionalFactory
 
@@ -95,6 +96,7 @@ def test_guardar_sin_cambios_no_deja_registro():
 
 def test_el_podologo_edita_su_telefono_y_su_presentacion_que_sale_en_la_portada():
     profesional = ProfesionalFactory()
+    DisponibilidadFactory(profesional=profesional)  # la portada muestra a los que tienen horario
     respuesta = _cliente(profesional.usuario).post(
         reverse("web:podologo-perfil"),
         {"accion": "perfil", "telefono": "+56 2 2222 3333", "descripcion": "Experta en pie"},

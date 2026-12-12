@@ -12,7 +12,7 @@ from apps.agenda.models import Cita, Notificacion, Tratamiento
 from apps.agenda.tests.factories import TratamientoFactory
 from apps.auditoria.models import RegistroAuditoria
 from apps.clinica.models import AtencionClinica, Derivacion
-from apps.cuentas.models import Usuario
+from apps.cuentas.models import Profesional, Usuario
 from apps.cuentas.tests.factories import PacienteFactory, ProfesionalFactory, UsuarioFactory
 
 pytestmark = pytest.mark.django_db
@@ -226,7 +226,15 @@ def test_el_escenario_demo_no_corre_sin_debug(settings):
 def test_el_escenario_demo_carga_datos_y_no_se_duplica(settings):
     settings.DEBUG = True
     call_command("cargar_escenario_demo", stdout=StringIO())
-    assert Usuario.objects.filter(rol=Usuario.Rol.PROFESIONAL).count() == 2
+    assert Usuario.objects.filter(rol=Usuario.Rol.PROFESIONAL).count() == 5
+    # Perfiles completos y visibles en la portada, con formación verificada.
+    portada = Client().get(reverse("web:portada")).content.decode()
+    for profesional in Profesional.objects.select_related("usuario"):
+        assert profesional.titulo and profesional.descripcion
+        assert profesional.tratamientos.exists()
+        assert profesional.certificaciones_publicas().exists()
+        assert profesional.numero_colegiado.startswith("DEMO-")
+        assert profesional.usuario.apellido in portada
     assert Usuario.objects.filter(rol=Usuario.Rol.PACIENTE).count() == 5
     assert Cita.objects.filter(estado=Cita.Estado.REALIZADA).exists()
     assert AtencionClinica.objects.filter(corrige__isnull=False).count() == 1
@@ -244,6 +252,36 @@ def test_el_escenario_demo_carga_datos_y_no_se_duplica(settings):
     salida = StringIO()
     call_command("cargar_escenario_demo", stdout=salida)
     assert "ya estaba cargado" in salida.getvalue()
+    assert Cita.objects.count() == citas
+
+
+def test_el_escenario_demo_suma_los_podologos_que_falten(settings, monkeypatch):
+    """Una base con el escenario anterior recibe los podólogos nuevos sin tocar las citas."""
+    from apps.web.management.commands import cargar_escenario_demo as escenario
+
+    settings.DEBUG = True
+    email = "javier.contreras.demo@example.com"
+    sin_javier = [datos for datos in escenario.PROFESIONALES if datos[0] != email]
+    monkeypatch.setattr(escenario, "PROFESIONALES", sin_javier)
+    monkeypatch.setattr(escenario, "ATIENDE", [[0, 1, 2, 3], [3, 4], [2], [4]])
+    call_command("cargar_escenario_demo", stdout=StringIO())
+    monkeypatch.undo()
+    # Como en la versión anterior: Camila sin perfil público.
+    camila = Profesional.objects.get(usuario__email="podologa.demo@example.com")
+    camila.certificaciones.all().delete()
+    camila.tratamientos.clear()
+    Profesional.objects.filter(pk=camila.pk).update(
+        titulo="", descripcion="Texto propio", numero_colegiado="DEMO-ROJAS"
+    )
+    citas = Cita.objects.count()
+    salida = StringIO()
+    call_command("cargar_escenario_demo", stdout=salida)
+    assert "se agregaron 1 podólogos" in salida.getvalue()
+    assert Profesional.objects.filter(usuario__email=email).exists()
+    camila.refresh_from_db()
+    assert camila.titulo and camila.tratamientos.exists() and camila.certificaciones.exists()
+    assert camila.descripcion == "Texto propio"  # lo editado no se pisa
+    assert camila.numero_colegiado == "DEMO-104582"
     assert Cita.objects.count() == citas
 
 
