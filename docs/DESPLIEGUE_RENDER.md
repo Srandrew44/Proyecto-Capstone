@@ -146,6 +146,12 @@ docker compose run --rm -e DATABASE_URL web python manage.py migrate
 docker compose run --rm -e DATABASE_URL web python manage.py cargar_escenario_demo
 ```
 
+**Historial para presentar:** agrega a cada podólogo con horario 9 citas de las últimas dos semanas con los pacientes registrados: 6 realizadas con su atención en la ficha (2 de ellas reagendadas antes), 2 canceladas y 1 en que el paciente no asistió. Las atenciones solo van a pacientes que ya aceptaron el consentimiento de tratamiento de datos. No envía correos y no duplica si se corre de nuevo:
+
+```powershell
+docker compose run --rm -e DATABASE_URL web python manage.py cargar_historial
+```
+
 **Administrador**, con una contraseña nueva y segura:
 
 ```powershell
