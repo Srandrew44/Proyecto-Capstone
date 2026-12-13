@@ -1,6 +1,6 @@
 {% extends "web/esqueleto.html" %}
 {% block titulo %}Política de privacidad{% endblock %}
-{% block descripcion %}Cómo MyPodo y {{ consulta.nombre }} tratan tus datos personales y de salud.{% endblock %}
+{% block descripcion %}Cómo se tratan tus datos personales y de salud en {{ consulta.nombre }}.{% endblock %}
 {% block cuerpo %}
 <div class="min-h-screen bg-fondo">
   <header class="border-b border-borde bg-white">
@@ -11,7 +11,7 @@
   </header>
   <main id="contenido" class="mx-auto max-w-3xl px-5 py-10">
     <h1 class="titulo-display mb-2">Política de privacidad</h1>
-    <p class="mb-6 text-texto-secundario">{{ consulta.nombre }} · Sistema MyPodo</p>
+    <p class="mb-6 text-texto-secundario">{{ consulta.nombre }}{% if consulta.nombre != "MyPodo" %} · Sistema MyPodo{% endif %}</p>
 
     <div class="alert alert-warning mb-8" role="note">
       <div><strong>Borrador pendiente de validación.</strong> Este texto describe lo que hace el sistema; la consulta y su asesoría legal deben revisarlo y aprobarlo antes de darlo por definitivo.</div>
@@ -20,7 +20,7 @@
     <div class="card space-y-6 text-[0.9375rem] leading-relaxed">
       <section>
         <h2 class="mb-2 text-lg font-semibold">Quién trata tus datos</h2>
-        <p>Tus datos los trata {{ consulta.nombre }}{% if consulta.direccion %}, {{ consulta.direccion }}{% if consulta.comuna %}, {{ consulta.comuna }}{% endif %}{% endif %}, mediante el sistema MyPodo.{% if consulta.correo %} Para cualquier consulta sobre tus datos escribe a <a href="mailto:{{ consulta.correo }}">{{ consulta.correo }}</a>.{% endif %}</p>
+        <p>Tus datos los trata {{ consulta.nombre }}{% if consulta.ubicacion %}, {{ consulta.ubicacion }}{% endif %}{% if consulta.nombre != "MyPodo" %}, mediante el sistema MyPodo{% endif %}.{% if consulta.correo %} Para cualquier consulta sobre tus datos escribe a <a href="mailto:{{ consulta.correo }}">{{ consulta.correo }}</a>.{% endif %}</p>
       </section>
 
       <section>

@@ -7,7 +7,7 @@
   <div class="zona-oscura bg-primario-oscuro text-[0.8125rem] text-white/80">
     <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-2">
       <div class="flex flex-wrap items-center gap-x-5 gap-y-1">
-        {% if consulta.direccion %}<span class="inline-flex items-center gap-1.5">{% include "web/parciales/icono.html" with nombre="ubicacion" clase="h-4 w-4 text-acento-vivo" %}{{ consulta.direccion }}{% if consulta.comuna %}, {{ consulta.comuna }}{% endif %}</span>{% endif %}
+        {% if consulta.ubicacion %}<span class="inline-flex items-center gap-1.5">{% include "web/parciales/icono.html" with nombre="ubicacion" clase="h-4 w-4 text-acento-vivo" %}{{ consulta.ubicacion }}</span>{% endif %}
         <span class="inline-flex items-center gap-1.5">{% include "web/parciales/icono.html" with nombre="reloj" clase="h-4 w-4 text-acento-vivo" %}Reserva en línea las 24 horas</span>
       </div>
       <a href="{% url 'web:entrar' %}?modo=registro" class="hidden rounded-sm bg-acento px-3 py-1 font-titulo text-xs font-semibold text-white no-underline hover:bg-acento-oscuro sm:inline-block">Reservar hora</a>
@@ -262,7 +262,7 @@
     <div class="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:grid-cols-2 lg:grid-cols-4">
       <div class="lg:col-span-2">
         {% include "web/parciales/logo.html" with claro=True %}
-        <p class="mt-4 max-w-sm text-sm">Agenda en línea y ficha podológica digital para {{ consulta.nombre }}.</p>
+        <p class="mt-4 max-w-sm text-sm">Agenda en línea y ficha podológica digital.</p>
       </div>
       <div>
         <h2 class="mb-4 text-base font-semibold text-white">Enlaces</h2>
@@ -279,7 +279,7 @@
       <div>
         <h2 class="mb-4 text-base font-semibold text-white">Contacto</h2>
         <ul class="space-y-3 text-sm">
-          <li class="flex gap-2">{% include "web/parciales/icono.html" with nombre="ubicacion" clase="h-5 w-5 shrink-0 text-acento-vivo" %}<span>{{ consulta.nombre }}{% if consulta.direccion %}<br>{{ consulta.direccion }}{% if consulta.comuna %}, {{ consulta.comuna }}{% endif %}{% endif %}</span></li>
+          <li class="flex gap-2">{% include "web/parciales/icono.html" with nombre="ubicacion" clase="h-5 w-5 shrink-0 text-acento-vivo" %}<span>{{ consulta.nombre }}{% if consulta.ubicacion %}<br>{{ consulta.ubicacion }}{% endif %}</span></li>
           {% if consulta.telefono %}<li class="flex gap-2">{% include "web/parciales/icono.html" with nombre="telefono" clase="h-5 w-5 shrink-0 text-acento-vivo" %}<a href="tel:{{ consulta.telefono|cut:' ' }}" class="text-white/75 no-underline hover:text-acento-vivo">{{ consulta.telefono }}</a></li>{% endif %}
           {% if consulta.correo %}<li class="flex gap-2">{% include "web/parciales/icono.html" with nombre="correo" clase="h-5 w-5 shrink-0 text-acento-vivo" %}<a href="mailto:{{ consulta.correo }}" class="break-all text-white/75 no-underline hover:text-acento-vivo">{{ consulta.correo }}</a></li>{% endif %}
           {% if consulta.horario %}<li class="flex gap-2">{% include "web/parciales/icono.html" with nombre="reloj" clase="h-5 w-5 shrink-0 text-acento-vivo" %}<span>{{ consulta.horario }}</span></li>{% endif %}

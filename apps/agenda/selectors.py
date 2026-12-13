@@ -1,7 +1,7 @@
 """Consultas de lectura de agenda. Todo dato se filtra por el usuario que pregunta."""
 
 from django.conf import settings
-from django.db.models import Q
+from django.db.models import Max, Min, Q
 
 from apps.cuentas.models import Profesional
 
@@ -46,7 +46,10 @@ def citas_de(usuario):
 
 
 def datos_consulta() -> dict:
-    """Consulta fija donde atienden los podólogos. Se configura por entorno."""
+    """Consulta fija donde atienden los podólogos. Se configura por entorno.
+
+    `ubicacion` junta dirección y comuna: mientras no haya local, basta con la comuna."""
+    ubicacion = ", ".join(p for p in (settings.CONSULTA_DIRECCION, settings.CONSULTA_COMUNA) if p)
     return {
         "nombre": settings.CONSULTA_NOMBRE,
         "direccion": settings.CONSULTA_DIRECCION,
@@ -54,8 +57,44 @@ def datos_consulta() -> dict:
         "indicaciones": settings.CONSULTA_INDICACIONES,
         "telefono": settings.CONSULTA_TELEFONO,
         "correo": settings.CONSULTA_CORREO,
-        "horario": settings.CONSULTA_HORARIO,
+        "horario": settings.CONSULTA_HORARIO or horario_atencion(),
+        "ubicacion": ubicacion,
     }
+
+
+def _hora(h) -> str:
+    return f"{h.hour}:{h.minute:02d}"
+
+
+def horario_atencion() -> str:
+    """Horario de la consulta sacado de los tramos activos de los podólogos que atienden.
+
+    Por cada día va de la primera hora de inicio a la última de término, y junta los días
+    seguidos con el mismo horario: "Lunes a viernes de 9:00 a 19:00 · Sábado de 9:00 a 13:00".
+    """
+    dias = (
+        Disponibilidad.objects.filter(activa=True, profesional__usuario__is_active=True)
+        .values("dia_semana")
+        .annotate(inicio=Min("hora_inicio"), fin=Max("hora_fin"))
+        .order_by("dia_semana")
+    )
+    grupos = []  # [primer día, último día, inicio, fin]
+    for d in dias:
+        previo = grupos[-1] if grupos else None
+        if previo and previo[1] == d["dia_semana"] - 1 and previo[2:] == [d["inicio"], d["fin"]]:
+            previo[1] = d["dia_semana"]
+        else:
+            grupos.append([d["dia_semana"], d["dia_semana"], d["inicio"], d["fin"]])
+    nombres = Disponibilidad.DiaSemana
+    partes = []
+    for primero, ultimo, inicio, fin in grupos:
+        dia = nombres(primero).label
+        if ultimo == primero + 1:
+            dia += " y " + nombres(ultimo).label.lower()
+        elif ultimo > primero:
+            dia += " a " + nombres(ultimo).label.lower()
+        partes.append(f"{dia} de {_hora(inicio)} a {_hora(fin)}")
+    return " · ".join(partes)
 
 
 def bloqueos_de(usuario):

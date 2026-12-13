@@ -64,7 +64,7 @@
       <li><span class="detail-label">Podólogo</span><span class="detail-value">{{ profesional.usuario.nombre }} {{ profesional.usuario.apellido }}</span></li>
       <li><span class="detail-label">Tratamiento</span><span class="detail-value">{{ tratamiento.nombre }} ({{ tratamiento.duracion_min }} min)</span></li>
       <li><span class="detail-label">Fecha y hora</span><span class="detail-value">{{ cal.elegido|date:"l j \d\e F" }}, {{ cal.elegido|date:"H:i" }} hrs</span></li>
-      <li><span class="detail-label">Lugar</span><span class="detail-value">{{ consulta.nombre }}{% if consulta.direccion %}, {{ consulta.direccion }}{% endif %}{% if consulta.comuna %}, {{ consulta.comuna }}{% endif %}</span></li>
+      <li><span class="detail-label">Lugar</span><span class="detail-value">{{ consulta.nombre }}{% if consulta.ubicacion %}, {{ consulta.ubicacion }}{% endif %}</span></li>
       <li><span class="detail-label">Valor</span><span class="detail-value">{{ tratamiento.precio|pesos }}</span></li>
     </ul>
     <div class="form-group">
