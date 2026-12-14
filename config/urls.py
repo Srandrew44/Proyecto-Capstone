@@ -1,6 +1,8 @@
 from django.contrib import admin
 from django.db import DatabaseError, connection
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
+from django.shortcuts import redirect
+from django.templatetags.static import static
 from django.urls import include, path
 
 from config import tareas
@@ -25,7 +27,33 @@ def salud_bd(request):
     return JsonResponse({"estado": "ok"})
 
 
+def favicon(request):
+    """Algunos navegadores y lectores piden /favicon.ico aunque la página indique el ícono."""
+    return redirect(static("web/favicon.svg"), permanent=True)
+
+
+ROBOTS = """User-agent: *
+Disallow: /admin/
+Disallow: /api/
+Disallow: /paciente/
+Disallow: /podologo/
+Disallow: /informes/
+Disallow: /tareas/
+Disallow: /cuenta/
+Disallow: /mi-panel/
+Disallow: /notificaciones/
+Disallow: /pagos/
+"""
+
+
+def robots(request):
+    """Los buscadores pueden indexar la portada y los perfiles públicos, no las áreas privadas."""
+    return HttpResponse(ROBOTS, content_type="text/plain; charset=utf-8")
+
+
 urlpatterns = [
+    path("favicon.ico", favicon),
+    path("robots.txt", robots),
     path("admin/", admin.site.urls),
     path("salud/", salud, name="salud"),
     path("salud/bd/", salud_bd, name="salud-bd"),

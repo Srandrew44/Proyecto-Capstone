@@ -385,3 +385,56 @@ def test_cargar_pacientes_crea_seis_con_consentimiento_y_no_duplica():
     call_command("cargar_pacientes", stdout=salida)
     assert pacientes.count() == 6
     assert "Pacientes creados: 0." in salida.getvalue()
+
+
+def test_corregir_perfiles_arregla_a_agustin_y_a_francisca():
+    agustin = ProfesionalFactory(
+        usuario__nombre="Agustin",
+        usuario__apellido="Salina",
+        especialidad="pediatrica",
+        descripcion="si muchas gracias",
+        titulo="tecnico en podlogia",
+        institucion_titulo="DUoc",
+    )
+    francisca = ProfesionalFactory(
+        usuario__nombre="Francisca",
+        usuario__apellido="Herrera",
+        descripcion="e enfoca en las uñas.",
+    )
+    salida = StringIO()
+    call_command("corregir_perfiles", stdout=salida)
+    agustin.refresh_from_db()
+    francisca.refresh_from_db()
+    assert agustin.especialidad == "Podología infantil"
+    assert agustin.institucion_titulo == "Duoc UC" and "Podología" in agustin.titulo
+    assert agustin.descripcion.startswith("Atiende a niños")
+    assert francisca.descripcion == "Se enfoca en las uñas."
+    # Otra vez: no cambia nada.
+    salida = StringIO()
+    call_command("corregir_perfiles", stdout=salida)
+    assert "ya estaba bien" in salida.getvalue()
+
+
+def test_favicon_y_robots():
+    cliente = Client()
+    favicon = cliente.get("/favicon.ico")
+    assert favicon.status_code == 301 and "favicon" in favicon["Location"]
+    robots = cliente.get("/robots.txt")
+    assert robots.status_code == 200 and "Disallow: /paciente/" in robots.content.decode()
+
+
+def test_el_inicio_del_panel_muestra_lo_que_espera_revision():
+    from apps.cuentas import services as cuentas
+    from apps.cuentas.models import Certificacion
+
+    admin = UsuarioFactory(rol=Usuario.Rol.ADMIN, is_staff=True, is_superuser=True)
+    cliente = Client()
+    cliente.force_login(admin)
+    assert "Por revisar" not in cliente.get(reverse("admin:index")).content.decode()
+    podologo = ProfesionalFactory()
+    cuentas.solicitar_cambio_tratamientos(profesional=podologo, tratamientos=[TratamientoFactory()])
+    Certificacion.objects.create(profesional=podologo, nombre="Curso", institucion="X", anio=2020)
+    html = cliente.get(reverse("admin:index")).content.decode()
+    assert "Por revisar" in html
+    assert "cambio de tratamientos por revisar" in html
+    assert "certificación por verificar" in html

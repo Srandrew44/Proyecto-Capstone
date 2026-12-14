@@ -139,3 +139,23 @@ def test_la_reserva_ofrece_solo_lo_aprobado(datos):
     )
     html = pagina.content.decode()
     assert "Básica" in html and "Hongos" not in html
+
+
+def test_el_podologo_recibe_un_correo_con_la_decision(datos):
+    from apps.agenda.models import Notificacion
+
+    podologo, basica, hongos, _ = datos
+    _pedir(podologo, basica, hongos)
+    solicitud = SolicitudTratamientos.objects.get()
+    services.rechazar_solicitud_tratamientos(
+        solicitud=solicitud, admin=_admin(), observacion="Falta el certificado."
+    )
+    aviso = Notificacion.objects.get(destinatario=podologo.usuario, tipo="tratamientos")
+    assert "no aprobado" in aviso.asunto and "Falta el certificado." in aviso.cuerpo
+
+    _pedir(podologo, hongos)
+    services.aprobar_solicitud_tratamientos(
+        solicitud=SolicitudTratamientos.objects.get(estado="pendiente"), admin=_admin()
+    )
+    aprobado = Notificacion.objects.filter(tipo="tratamientos").latest("creada_en")
+    assert "aprobado" in aprobado.asunto and "Hongos" in aprobado.cuerpo

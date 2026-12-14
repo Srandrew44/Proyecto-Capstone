@@ -161,6 +161,9 @@ def publicar_version(*, version, admin, ip=None) -> VersionConsentimiento:
             ip=ip,
             detalle={"tipo": version.tipo, "version": version.version},
         )
+        from apps.agenda.notificaciones import notificar_acta_nueva
+
+        notificar_acta_nueva(version)
     return version
 
 

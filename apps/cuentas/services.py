@@ -595,6 +595,9 @@ def _cerrar_solicitud(solicitud, *, admin, estado, accion, observacion, ip):
     if observacion is not None:
         solicitud.observacion = observacion.strip()
     solicitud.save(update_fields=["estado", "revisada_por", "revisada_en", "observacion"])
+    from apps.agenda.notificaciones import notificar_revision_tratamientos
+
+    notificar_revision_tratamientos(solicitud)
     registrar(
         accion=accion,
         usuario=admin,

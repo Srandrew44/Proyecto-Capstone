@@ -56,6 +56,71 @@ def _texto_paciente(cita, *lineas) -> str:
     return "\n\n".join([saludo, *lineas, profesional, f"Lugar:\n{_lugar()}"])
 
 
+# --- avisos que no son de una cita ---
+
+
+def notificar_acta_nueva(version) -> int:
+    """A cada paciente con un consentimiento vigente de una versión anterior: debe aceptar la
+    nueva para seguir reservando. Devuelve cuántos avisos quedaron en la cola."""
+    from apps.clinica.models import Consentimiento
+
+    pendientes = (
+        Consentimiento.objects.filter(tipo=version.tipo, revocado_en__isnull=True)
+        .exclude(version_texto=version.version)
+        .select_related("paciente__usuario")
+    )
+    motivo = f": {version.motivo}" if version.motivo else ""
+    avisos = 0
+    for consentimiento in pendientes:
+        usuario = consentimiento.paciente.usuario
+        if not usuario.is_active:
+            continue
+        _crear(
+            tipo=Tipo.ACTA,
+            destinatario=usuario,
+            cita=None,
+            asunto="Actualizamos el consentimiento informado",
+            cuerpo="\n\n".join(
+                [
+                    f"Hola {usuario.nombre}:",
+                    f"{settings.CONSULTA_NOMBRE} actualizó el consentimiento informado para el "
+                    f"tratamiento de tus datos (versión {version.version}{motivo}).",
+                    "Para seguir reservando horas, entra a tu cuenta, revísalo en «Consentimiento» "
+                    "y acéptalo. Tus citas ya reservadas y tu ficha se mantienen.",
+                ]
+            ),
+        )
+        avisos += 1
+    return avisos
+
+
+def notificar_revision_tratamientos(solicitud) -> None:
+    """Al podólogo, cuando el administrador aprueba o rechaza su cambio de tratamientos."""
+    usuario = solicitud.profesional.usuario
+    aprobada = solicitud.estado == solicitud.Estado.APROBADA
+    lineas = [f"Hola {usuario.nombre}:"]
+    if aprobada:
+        nombres = ", ".join(t.nombre for t in solicitud.tratamientos.order_by("nombre"))
+        lineas.append(
+            "El administrador aprobó tu cambio de tratamientos. Desde ahora los pacientes ven y "
+            f"pueden reservar contigo: {nombres or 'todo el catálogo'}."
+        )
+    else:
+        lineas.append(
+            "El administrador no aprobó tu último cambio de tratamientos; tu lista sigue igual."
+        )
+        if solicitud.observacion:
+            lineas.append(f"Motivo: {solicitud.observacion}")
+    lineas.append("Puedes revisarlo en «Mi perfil».")
+    _crear(
+        tipo=Tipo.TRATAMIENTOS,
+        destinatario=usuario,
+        cita=None,
+        asunto="Cambio de tratamientos " + ("aprobado" if aprobada else "no aprobado"),
+        cuerpo="\n\n".join(lineas),
+    )
+
+
 # --- programación ---
 
 
@@ -204,7 +269,8 @@ def enviar_pendientes(*, ahora=None, limite=50) -> dict:
 
 # Dominios reservados que nunca reciben correo (RFC 2606 y 6761). Los usan los datos de demo y
 # de pruebas: con un servidor real (Gmail), esos envíos rebotarían en la cuenta que envía.
-DOMINIOS_FICTICIOS = ("example.com", "example.net", "example.org")
+# correodemo.cl no existe: lo usan los pacientes ficticios de cargar_pacientes.
+DOMINIOS_FICTICIOS = ("example.com", "example.net", "example.org", "correodemo.cl")
 TLD_FICTICIOS = (".example", ".test", ".invalid", ".localhost", ".local")
 
 
