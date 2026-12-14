@@ -1,19 +1,21 @@
 import re
 import uuid
-from datetime import timedelta
+from datetime import time
 from io import StringIO
 
 import pytest
 from django.contrib.staticfiles import finders
 from django.core.management import CommandError, call_command
+from django.db.models import Q
 from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
 
 from apps.agenda.models import Cita, Notificacion, Tratamiento
-from apps.agenda.tests.factories import TratamientoFactory
+from apps.agenda.tests.factories import DisponibilidadFactory, TratamientoFactory
 from apps.auditoria.models import RegistroAuditoria
 from apps.clinica.models import AtencionClinica, Derivacion
+from apps.clinica.tests.factories import ConsentimientoFactory
 from apps.cuentas.models import Profesional, Usuario
 from apps.cuentas.tests.factories import PacienteFactory, ProfesionalFactory, UsuarioFactory
 
@@ -307,27 +309,56 @@ def test_el_panel_de_administracion_usa_el_diseno_de_mypodo():
 
 
 def test_cargar_historial_da_citas_pasadas_a_cada_podologo(settings):
-    from apps.web.management.commands.cargar_historial import MARCA
+    from apps.web.management.commands.cargar_historial import MARCA, SEPARACION
 
-    settings.DEBUG = True
-    call_command("cargar_escenario_demo", stdout=StringIO())
+    TratamientoFactory(duracion_min=45)
+    for _ in range(3):
+        profesional = ProfesionalFactory()
+        for dia in range(5):
+            DisponibilidadFactory(
+                profesional=profesional, dia_semana=dia, hora_inicio=time(9), hora_fin=time(18)
+            )
+    for _ in range(8):
+        ConsentimientoFactory()
     sin_consentimiento = PacienteFactory()
-    call_command("cargar_historial", stdout=StringIO())
+    salida = StringIO()
+    call_command("cargar_historial", stdout=salida)
     hoy = timezone.localdate()
+    historial = Cita.objects.filter(comentarios_paciente=MARCA)
     for profesional in Profesional.objects.all():
-        citas = Cita.objects.filter(profesional=profesional, comentarios_paciente=MARCA)
-        assert citas.filter(estado=Cita.Estado.REALIZADA).count() >= 5
+        citas = historial.filter(profesional=profesional)
+        assert citas.filter(estado=Cita.Estado.REALIZADA).count() >= 5, salida.getvalue()
         assert citas.filter(estado=Cita.Estado.CANCELADA).exists()
         for cita in citas:
-            assert hoy - timedelta(days=14) <= timezone.localdate(cita.inicio) < hoy
-    realizadas = Cita.objects.filter(comentarios_paciente=MARCA, estado=Cita.Estado.REALIZADA)
+            assert timezone.localdate(cita.inicio) < hoy
+    realizadas = historial.filter(estado=Cita.Estado.REALIZADA)
     assert not realizadas.filter(atencion__isnull=True).exists()
     assert not realizadas.filter(paciente=sin_consentimiento).exists()
     assert RegistroAuditoria.objects.filter(
         accion=RegistroAuditoria.Accion.REAGENDAR_CITA, recurso_id__in=realizadas.values("pk")
     ).exists()
 
+    # Nadie tiene dos citas (del historial o de antes, salvo canceladas) a menos de 2 semanas.
+    for cita in historial:
+        cerca = (
+            Cita.objects.filter(
+                paciente=cita.paciente,
+                inicio__gt=cita.inicio - SEPARACION,
+                inicio__lt=cita.inicio + SEPARACION,
+            )
+            .exclude(pk=cita.pk)
+            .exclude(Q(estado=Cita.Estado.CANCELADA) & ~Q(comentarios_paciente=MARCA))
+        )
+        assert not cerca.exists(), (cita.inicio, list(cerca.values_list("inicio", flat=True)))
+
     # Otra vez: no duplica.
     total = Cita.objects.count()
     call_command("cargar_historial", stdout=StringIO())
     assert Cita.objects.count() == total
+
+    # Con --rehacer borra el anterior (y sus atenciones) y carga uno nuevo.
+    antes = set(historial.values_list("pk", flat=True))
+    call_command("cargar_historial", "--rehacer", stdout=StringIO())
+    assert not Cita.objects.filter(pk__in=antes).exists()
+    assert not AtencionClinica.objects.filter(cita_id__in=antes).exists()
+    assert historial.filter(estado=Cita.Estado.REALIZADA, atencion__isnull=False).exists()
