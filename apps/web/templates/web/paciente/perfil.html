@@ -63,5 +63,10 @@
   </div>
   <div class="mt-5">{% include "web/parciales/cambiar_clave.html" %}</div>
   <div class="mt-5">{% include "web/parciales/dos_pasos.html" %}</div>
+  <div class="card mt-5" id="cerrar-cuenta">
+    <div class="card-header"><h2>Cerrar mi cuenta</h2></div>
+    <p class="mb-4 text-sm text-texto-secundario">Si ya no quieres usar MyPodo, puedes cerrar tu cuenta. Se cancelan tus citas futuras, te enviamos tu ficha clínica en PDF por correo y ya no podrás iniciar sesión. Tu cuenta no se borra: si quieres volver a atenderte, la consulta puede reactivarla.</p>
+    <div><button type="button" class="btn btn-ghost btn-sm text-peligro" hx-get="{% url 'web:paciente-cerrar-cuenta' %}" hx-target="#modal-contenido">Cerrar mi cuenta</button></div>
+  </div>
   {% endwith %}
 {% endblock %}

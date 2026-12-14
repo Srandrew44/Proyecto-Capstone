@@ -360,3 +360,64 @@ class DispositivoVerificacion(TOTPDevice):
 
     def __str__(self):
         return f"{self.name} de {self.user}"
+
+
+class SolicitudCierre(models.Model):
+    """Un paciente cerró su cuenta desde "Mi perfil" y espera la revisión del administrador.
+
+    Al cerrarla, la cuenta queda inactiva de inmediato (no puede entrar) y sus citas futuras se
+    cancelan. El administrador aprueba el cierre (la cuenta sigue inactiva; nunca se borra:
+    la ficha clínica se conserva por ley) o lo rechaza (la cuenta vuelve a estar activa).
+    """
+
+    class Estado(models.TextChoices):
+        PENDIENTE = "pendiente", "Pendiente"
+        APROBADA = "aprobada", "Aprobada"
+        RECHAZADA = "rechazada", "Rechazada"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="solicitudes_cierre",
+        editable=False,
+    )
+    motivo = models.CharField("motivo del paciente", max_length=300, blank=True, editable=False)
+    estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.PENDIENTE)
+    creada_en = models.DateTimeField(default=timezone.now, editable=False)
+    citas_canceladas = models.PositiveSmallIntegerField(default=0, editable=False)
+    ficha_enviada = models.BooleanField(
+        "ficha enviada por correo",
+        default=False,
+        editable=False,
+        help_text="Si se le envió su ficha clínica en PDF al cerrar la cuenta.",
+    )
+    revisada_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        editable=False,
+    )
+    revisada_en = models.DateTimeField(null=True, blank=True, editable=False)
+    observacion = models.TextField(
+        "observación del administrador",
+        blank=True,
+        help_text="Si la rechazas, la cuenta se reactiva y el paciente recibe este texto.",
+    )
+
+    class Meta:
+        verbose_name = "cierre de cuenta"
+        verbose_name_plural = "cierres de cuenta"
+        ordering = ["-creada_en"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["usuario"],
+                condition=models.Q(estado="pendiente"),
+                name="solicitud_cierre_una_pendiente",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Cierre de cuenta de {self.usuario} ({self.get_estado_display()})"

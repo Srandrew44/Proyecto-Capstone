@@ -1,0 +1,19 @@
+{% extends "web/parciales/modal.html" %}
+{% block titulo %}Cerrar mi cuenta{% endblock %}
+{% block accion %}{% url 'web:paciente-cerrar-cuenta' %}{% endblock %}
+{% block cuerpo %}
+  <p class="mb-3">Al confirmar:</p>
+  <ul class="mb-4 grid list-disc gap-1 pl-5 text-sm">
+    <li>Se cierra tu sesión y ya no podrás entrar con esta cuenta.</li>
+    <li>Se cancelan tus citas futuras; si alguna estaba pagada, se reembolsa.</li>
+    <li>Te enviamos tu ficha clínica en PDF a <strong>{{ user.email }}</strong>. Se abre con tu RUT sin puntos, sin guion y sin dígito verificador.</li>
+    <li>La consulta conserva tu ficha, como exige la ley. Si quieres volver, puede reactivar tu cuenta.</li>
+  </ul>
+  {% include "web/parciales/error_campo.html" with lista=errores.cuenta %}
+  <div class="form-group">
+    <label class="form-label" for="motivo-cierre">¿Por qué te vas? (opcional)</label>
+    <input id="motivo-cierre" name="motivo" class="form-input" maxlength="300" value="{{ request.POST.motivo|default:'' }}">
+    {% include "web/parciales/error_campo.html" with lista=errores.motivo %}
+  </div>
+{% endblock %}
+{% block boton %}<button type="submit" class="btn btn-danger">Sí, cerrar mi cuenta</button>{% endblock %}

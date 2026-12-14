@@ -112,6 +112,9 @@ def _entrar(request):
         return {"general": ["Escribe tu correo y tu contraseña."]}
     try:
         usuario = services.iniciar_sesion(request, **datos)
+    except services.CuentaDesactivada:
+        # Solo con la contraseña correcta: muestra a quién escribir para reactivarla.
+        return {"desactivada": agenda.datos_consulta()}
     except services.AutenticacionFallida:
         # Mensaje único: no revela si el correo existe ni si la cuenta está inactiva.
         return {"general": ["Correo o contraseña incorrectos."]}

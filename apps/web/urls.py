@@ -58,6 +58,7 @@ urlpatterns = [
         name="paciente-revocar",
     ),
     path("paciente/perfil/", paciente.perfil, name="paciente-perfil"),
+    path("paciente/perfil/cerrar-cuenta/", paciente.cerrar_cuenta, name="paciente-cerrar-cuenta"),
     # Podólogo
     path("podologo/", podologo.inicio, name="podologo-inicio"),
     path("podologo/agenda/", podologo.agenda_dia, name="podologo-agenda"),
