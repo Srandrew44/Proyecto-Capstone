@@ -31,6 +31,7 @@ from .models import (
     DispositivoVerificacion,
     Paciente,
     Profesional,
+    SolicitudCierre,
     SolicitudTratamientos,
     Usuario,
 )
@@ -582,4 +583,87 @@ class SolicitudTratamientosAdmin(admin.ModelAdmin):
                 texto = "Cambio aprobado." if aprobar else "Cambio rechazado."
                 self.message_user(request, texto, messages.SUCCESS if aprobar else messages.WARNING)
                 return redirect(reverse("admin:cuentas_solicitudtratamientos_changelist"))
+        return super().response_change(request, obj)
+
+
+@admin.register(SolicitudCierre)
+class SolicitudCierreAdmin(admin.ModelAdmin):
+    """Pacientes que cerraron su cuenta. La cuenta ya está desactivada: aprobar la deja así
+    (nunca se borra); rechazar la reactiva. Para reactivarla después, usa «Reactivar» en
+    Usuarios."""
+
+    list_display = ("paciente", "correo", "estado", "citas_canceladas", "creada_en")
+    list_filter = ("estado",)
+    list_select_related = ("usuario",)
+    search_fields = ("usuario__nombre", "usuario__apellido", "usuario__email")
+    readonly_fields = (
+        "paciente",
+        "correo",
+        "motivo",
+        "estado",
+        "creada_en",
+        "citas_canceladas",
+        "ficha_enviada",
+        "revisada_por",
+        "revisada_en",
+    )
+    fields = readonly_fields + ("observacion",)
+    actions = ["aprobar", "rechazar"]
+    change_form_template = "admin/cuentas/solicitudcierre/change_form.html"
+
+    @admin.display(description="paciente", ordering="usuario__apellido")
+    def paciente(self, obj):
+        return f"{obj.usuario.nombre} {obj.usuario.apellido}"
+
+    @admin.display(description="correo", ordering="usuario__email")
+    def correo(self, obj):
+        return obj.usuario.email
+
+    def has_add_permission(self, request):
+        return False  # las crea el paciente desde «Mi perfil»
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        if obj is not None and obj.estado != SolicitudCierre.Estado.PENDIENTE:
+            return False
+        return super().has_change_permission(request, obj)
+
+    def _decidir(self, request, solicitudes, aprobar, observacion=None):
+        servicio = services.aprobar_cierre if aprobar else services.rechazar_cierre
+        hechas = 0
+        for solicitud in solicitudes.filter(estado=SolicitudCierre.Estado.PENDIENTE):
+            servicio(
+                solicitud=solicitud, admin=request.user, observacion=observacion, ip=ip_de(request)
+            )
+            hechas += 1
+        return hechas
+
+    @admin.action(description="Aprobar cierre (la cuenta queda desactivada)")
+    def aprobar(self, request, queryset):
+        hechas = self._decidir(request, queryset, aprobar=True)
+        self.message_user(request, f"Cierres aprobados: {hechas}.")
+
+    @admin.action(description="Rechazar cierre (la cuenta se reactiva)")
+    def rechazar(self, request, queryset):
+        hechas = self._decidir(request, queryset, aprobar=False)
+        self.message_user(request, f"Cierres rechazados: {hechas}.", messages.WARNING)
+
+    def response_change(self, request, obj):
+        for boton, aprobar in (("_aprobar", True), ("_rechazar", False)):
+            if boton in request.POST:
+                self._decidir(
+                    request,
+                    SolicitudCierre.objects.filter(pk=obj.pk),
+                    aprobar=aprobar,
+                    observacion=request.POST.get("observacion", ""),
+                )
+                texto = (
+                    "Cierre aprobado: la cuenta queda desactivada."
+                    if aprobar
+                    else "Cierre rechazado: la cuenta se reactivó."
+                )
+                self.message_user(request, texto, messages.SUCCESS if aprobar else messages.WARNING)
+                return redirect(reverse("admin:cuentas_solicitudcierre_changelist"))
         return super().response_change(request, obj)

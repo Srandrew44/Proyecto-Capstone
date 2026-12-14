@@ -1,4 +1,5 @@
-"""PDF de la derivación y del informe de gestión. Se generan al pedirlos y no se guardan.
+"""PDF de la derivación, de la ficha clínica y del informe de gestión. Se generan al pedirlos
+y no se guardan.
 
 Derivación: no quedan archivos con datos de salud en el disco, y como no cambia, el documento
 sale siempre igual. Informe: solo cifras agregadas, sin datos que identifiquen pacientes.
@@ -13,6 +14,7 @@ from reportlab.graphics.charts.barcharts import VerticalBarChart
 from reportlab.graphics.shapes import Drawing
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import LETTER
+from reportlab.lib.pdfencrypt import StandardEncryption
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import cm
 from reportlab.platypus import (
@@ -24,7 +26,7 @@ from reportlab.platypus import (
     TableStyle,
 )
 
-from .models import Derivacion
+from .models import AtencionClinica, Derivacion, FichaClinica, MarcaPie
 
 
 def _parrafos(texto: str, estilo) -> list[Paragraph]:
@@ -97,6 +99,153 @@ def generar_pdf_derivacion(derivacion: Derivacion, *, comprimir: bool = True) ->
         bottomMargin=2 * cm,
         invariant=1,
         pageCompression=1 if comprimir else 0,
+    )
+    documento.build(contenido)
+    return salida.getvalue()
+
+
+# --- ficha clínica completa (para el paciente) ---
+
+
+def _si_no(valor) -> str:
+    return "Sin dato" if valor is None else ("Sí" if valor else "No")
+
+
+def generar_pdf_ficha(ficha: FichaClinica, *, clave: str | None = None) -> bytes:
+    """La ficha del paciente con todas sus atenciones vigentes, para entregársela a él.
+
+    Con `clave`, el PDF va cifrado y solo se abre con ella (se envía por correo).
+    """
+    paciente = ficha.paciente
+    usuario = paciente.usuario
+    ahora = timezone.localtime()
+    estilos = getSampleStyleSheet()
+    normal, titulo, seccion = estilos["Normal"], estilos["Title"], estilos["Heading3"]
+    subtitulo, pequeno = estilos["Heading4"], estilos["Italic"]
+
+    def fila(etiqueta, valor):
+        return [Paragraph(f"<b>{escape(etiqueta)}</b>", normal), Paragraph(escape(valor), normal)]
+
+    def tabla(filas):
+        t = Table(filas, colWidths=[5.5 * cm, 11.5 * cm])
+        t.setStyle(
+            TableStyle(
+                [
+                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                    ("LINEBELOW", (0, 0), (-1, -1), 0.25, GRIS),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+                ]
+            )
+        )
+        return t
+
+    contenido = [
+        Paragraph(escape(settings.CONSULTA_NOMBRE or "Consulta podológica"), estilos["Heading2"]),
+        Paragraph(escape("Ficha clínica podológica"), titulo),
+        Paragraph(f"Emitida el {ahora:%d/%m/%Y %H:%M} a pedido del paciente.", normal),
+        Spacer(1, 0.4 * cm),
+        Paragraph("Paciente", seccion),
+        tabla(
+            [
+                fila("Nombre", f"{usuario.nombre} {usuario.apellido}"),
+                fila("RUT", paciente.rut),
+                fila("Fecha de nacimiento", f"{paciente.fecha_nacimiento:%d/%m/%Y}"),
+                fila("Dirección", ", ".join(x for x in (paciente.direccion, paciente.comuna) if x)),
+                fila("Actividad", paciente.actividad or "—"),
+            ]
+        ),
+        Paragraph("Antecedentes", seccion),
+        tabla(
+            [
+                fila("Diabetes", _si_no(ficha.diabetes)),
+                fila("Hipertensión arterial", _si_no(ficha.hta)),
+                fila("Várices", _si_no(ficha.varices)),
+                fila("Úlcera previa", _si_no(ficha.ulcera_previa)),
+                fila("Úlcera actual", _si_no(ficha.ulcera_actual)),
+                fila("Amputaciones", _si_no(ficha.amputaciones)),
+                fila("Otras patologías crónicas", ficha.otras_patologias_cronicas or "—"),
+                fila("Medicamentos", ficha.medicamentos or "—"),
+                fila("Alergias", ficha.alergias or "—"),
+                fila("Presión arterial", ficha.presion_arterial or "—"),
+                fila("Camina con ayuda", _si_no(ficha.camina_con_ayuda)),
+                fila("Calzado adecuado", _si_no(ficha.calzado_adecuado)),
+                fila("Pulso radial", ficha.get_pulso_radial_display() or "—"),
+                fila("Pulso pedio derecho", ficha.get_pulso_pedio_derecho_display() or "—"),
+                fila("Pulso pedio izquierdo", ficha.get_pulso_pedio_izquierdo_display() or "—"),
+                fila("Observaciones", ficha.observaciones or "—"),
+            ]
+        ),
+    ]
+
+    marcas = MarcaPie.objects.filter(ficha=ficha, atencion_baja__isnull=True).order_by("vista")
+    if marcas:
+        contenido.append(Paragraph("Hallazgos marcados en el dibujo de los pies", seccion))
+        contenido += [
+            Paragraph(escape(f"• {m.get_simbolo_display()} ({m.get_vista_display()})"), normal)
+            for m in marcas
+        ]
+
+    procedimientos = dict(AtencionClinica.Procedimiento.choices)
+    atenciones = [
+        a
+        for a in ficha.atenciones.select_related("profesional__usuario", "correccion").order_by(
+            "fecha"
+        )
+        if a.vigente
+    ]
+    titulo_atenciones = Paragraph(f"Atenciones ({len(atenciones)})", seccion)
+    if not atenciones:
+        sin_atenciones = Paragraph("Todavía no hay atenciones registradas.", normal)
+        contenido += [titulo_atenciones, sin_atenciones]
+    for numero, atencion in enumerate(atenciones):
+        profesional = atencion.profesional.usuario
+        filas = [fila("Podólogo", f"{profesional.nombre} {profesional.apellido}")]
+        for etiqueta, valor in (
+            ("Motivo de consulta", atencion.motivo_consulta),
+            ("Observación", atencion.observacion),
+            (
+                "Procedimientos",
+                ", ".join(procedimientos.get(p, p) for p in atencion.procedimientos),
+            ),
+            ("Tratamiento", atencion.tratamiento),
+            ("Indicaciones", atencion.indicaciones),
+            ("Diagnóstico", atencion.diagnostico),
+            ("Pie derecho", atencion.pie_derecho),
+            ("Pie izquierdo", atencion.pie_izquierdo),
+        ):
+            if valor:
+                filas.append(fila(etiqueta, valor))
+        if atencion.proxima_revision:
+            filas.append(fila("Próxima revisión", f"{atencion.proxima_revision:%d/%m/%Y}"))
+        for derivacion in atencion.derivaciones.all():
+            filas.append(
+                fila("Derivación", f"{derivacion.especialidad_nombre}: {derivacion.motivo}")
+            )
+        fecha = timezone.localtime(atencion.fecha)
+        bloque = [Paragraph(f"Atención del {fecha:%d/%m/%Y %H:%M}", subtitulo), tabla(filas)]
+        # El título de la sección va pegado a la primera atención: nunca queda solo al pie.
+        contenido.append(KeepTogether(([titulo_atenciones] if numero == 0 else []) + bloque))
+
+    contenido += [
+        Spacer(1, 0.8 * cm),
+        Paragraph(
+            "Documento confidencial: contiene datos de salud. La consulta conserva la ficha "
+            "original según la normativa de fichas clínicas.",
+            pequeno,
+        ),
+    ]
+
+    salida = BytesIO()
+    documento = SimpleDocTemplate(
+        salida,
+        pagesize=LETTER,
+        title="Ficha clínica podológica",
+        author=settings.CONSULTA_NOMBRE or "Consulta podológica",
+        leftMargin=2.2 * cm,
+        rightMargin=2.2 * cm,
+        topMargin=2 * cm,
+        bottomMargin=2 * cm,
+        encrypt=StandardEncryption(clave, canPrint=1, canCopy=0) if clave else None,
     )
     documento.build(contenido)
     return salida.getvalue()

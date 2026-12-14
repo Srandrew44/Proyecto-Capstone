@@ -22,6 +22,7 @@ from apps.auditoria.services import ip_de
 from apps.clinica import selectors as clinica
 from apps.clinica import services as clinica_servicios
 from apps.clinica.models import Consentimiento
+from apps.cuentas import services as cuentas_servicios
 from apps.cuentas.api.serializers import PerfilPacienteSerializer
 from apps.pagos import services as pagos
 from apps.pagos.models import Pago
@@ -362,6 +363,28 @@ def revocar_consentimiento(request):
     return redirigir(
         request, reverse("web:paciente-consentimiento"), "Consentimiento revocado.", "warning"
     )
+
+
+@solo_paciente
+def cerrar_cuenta(request):
+    """Modal de confirmación (GET) y cierre de la cuenta (POST): queda desactivada, se cancelan
+    sus citas futuras, recibe su ficha en PDF y el administrador revisa la solicitud."""
+    plantilla = "web/paciente/modales/cerrar_cuenta.html"
+    contexto = {"errores": {}}
+    if request.method == "GET":
+        return render(request, plantilla, contexto)
+    try:
+        solicitud = cuentas_servicios.cerrar_cuenta_paciente(
+            usuario=request.user, motivo=request.POST.get("motivo", ""), ip=ip_de(request)
+        )
+    except DjangoValidationError as exc:
+        contexto["errores"] = errores_de(exc)
+        return en_modal(request, plantilla, contexto)
+    cuentas_servicios.cerrar_sesion(request)
+    aviso = "Cerraste tu cuenta."
+    if solicitud.ficha_enviada:
+        aviso += " Te enviamos tu ficha clínica en PDF por correo."
+    return redirigir(request, reverse("web:entrar"), aviso, "info")
 
 
 @solo_paciente

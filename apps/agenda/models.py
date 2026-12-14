@@ -262,6 +262,7 @@ class Notificacion(models.Model):
         RECORDATORIO = "recordatorio", "Recordatorio de cita"
         ACTA = "acta", "Consentimiento actualizado"
         TRATAMIENTOS = "tratamientos", "Revisión de tus tratamientos"
+        CIERRE_CUENTA = "cierre_cuenta", "Cierre de cuenta"
 
     class Canal(models.TextChoices):
         EMAIL = "email", "Correo electrónico"

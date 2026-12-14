@@ -1,0 +1,17 @@
+{% comment %}
+En "Entrar", a quien escribe bien la contraseña de una cuenta desactivada (por ejemplo, porque
+la cerró): a quién contactar para revisar su caso y reactivarla. Recibe `consulta`.
+{% endcomment %}
+<div class="alert alert-warning" role="alert" data-cuenta-desactivada>
+  {% include "web/parciales/icono.html" with nombre="alerta" clase="h-5 w-5 shrink-0" %}
+  <div>
+    <p class="font-semibold">Tu cuenta está desactivada</p>
+    <p class="mt-1 text-sm">Si quieres volver a atenderte, contacta a {{ consulta.nombre|default:"la consulta" }} para revisar tu caso y reactivar tu cuenta{% if consulta.correo or consulta.telefono %}:{% else %}.{% endif %}</p>
+    {% if consulta.correo or consulta.telefono %}
+      <ul class="mt-2 grid gap-1 text-sm">
+        {% if consulta.correo %}<li>Correo: <a class="font-semibold underline" href="mailto:{{ consulta.correo }}">{{ consulta.correo }}</a></li>{% endif %}
+        {% if consulta.telefono %}<li>Teléfono: <a class="font-semibold underline" href="tel:{{ consulta.telefono|cut:' ' }}">{{ consulta.telefono }}</a></li>{% endif %}
+      </ul>
+    {% endif %}
+  </div>
+</div>

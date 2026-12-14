@@ -17,6 +17,7 @@
           <input type="hidden" name="accion" value="entrar">
           {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
           {% include "web/parciales/errores.html" %}
+          {% if errores.desactivada %}{% include "web/parciales/cuenta_desactivada.html" with consulta=errores.desactivada %}{% endif %}
           <div class="form-group">
             <label class="form-label" for="entrar-email">Correo electrónico</label>
             <input type="email" id="entrar-email" name="email" class="form-input" placeholder="tu@correo.cl" autocomplete="username" value="{{ valores.email|default:'' }}" required>

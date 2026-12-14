@@ -29,6 +29,7 @@ from .models import (
     Paciente,
     Profesional,
     RegistroPendiente,
+    SolicitudCierre,
     SolicitudTratamientos,
     Usuario,
 )
@@ -43,6 +44,12 @@ class AutenticacionFallida(Exception):
 
 class DemasiadosIntentos(Exception):
     """El correo o la IP superaron los intentos fallidos permitidos (ver bloqueo.py)."""
+
+
+class CuentaDesactivada(AutenticacionFallida):
+    """La contraseña es correcta, pero la cuenta está desactivada. Solo se dice con la contraseña
+    correcta: así nadie puede averiguar qué correos tienen una cuenta cerrada. Es una
+    AutenticacionFallida: quien no la distingue (la API) responde lo mismo de siempre."""
 
 
 class RegistroInvalido(Exception):
@@ -394,6 +401,9 @@ def iniciar_sesion(request, *, email, password, codigo=None) -> Usuario:
         raise DemasiadosIntentos
     usuario = authenticate(request, username=email, password=password)
     if usuario is None:
+        inactivo = Usuario.objects.filter(email__iexact=email, is_active=False).first()
+        if inactivo is not None and inactivo.check_password(password):
+            raise CuentaDesactivada
         # El fallo ya quedó en la auditoría, sin usuario (Anexo F, sección 4.5): lo registra
         # la señal user_login_failed (backends.py), que también cubre el panel /admin/.
         raise AutenticacionFallida
@@ -714,3 +724,159 @@ def reactivar(*, usuario, admin, ip=None) -> None:
             recurso_id=usuario.pk,
             ip=ip,
         )
+
+
+# --- cierre de la cuenta por el propio paciente ---
+#
+# Un clic en "Mi perfil": la cuenta queda inactiva al tiro, se cancelan sus citas futuras, se le
+# envía su ficha en PDF y el administrador recibe la solicitud. Nada se borra: la ficha clínica
+# se conserva por ley y el administrador puede reactivar la cuenta.
+
+MOTIVO_CIERRE_MAX = 300
+
+
+def clave_pdf_ficha(rut: str) -> str:
+    """El RUT sin puntos, sin guion y sin dígito verificador: 12.345.678-5 → 12345678."""
+    return rut.split("-")[0].replace(".", "").strip()
+
+
+def enviar_ficha_por_correo(*, usuario, citas_canceladas=0, ip=None) -> bool:
+    """Le envía al paciente su ficha clínica en PDF, cifrada con su RUT. Devuelve si la ficha
+    salió (False también si no tiene ficha: entonces el correo lo explica)."""
+    from apps.agenda.selectors import datos_consulta
+    from apps.clinica.models import FichaClinica
+    from apps.clinica.pdf import generar_pdf_ficha
+
+    paciente = usuario.paciente
+    ficha = FichaClinica.objects.filter(paciente=paciente).first()
+    adjunto = None
+    if ficha is not None:
+        pdf = generar_pdf_ficha(ficha, clave=clave_pdf_ficha(paciente.rut))
+        adjunto = ("ficha-clinica.pdf", pdf, "application/pdf")
+    consulta = datos_consulta()
+    enviado = correos.enviar_con_adjunto(
+        usuario.email,
+        f"Cerraste tu cuenta en {settings.CONSULTA_NOMBRE}",
+        "cuenta_cerrada",
+        {
+            "nombre": usuario.nombre,
+            "citas_canceladas": citas_canceladas,
+            "con_ficha": ficha is not None,
+            "correo_consulta": consulta["correo"],
+            "telefono_consulta": consulta["telefono"],
+        },
+        adjunto,
+    )
+    if enviado and ficha is not None:
+        registrar(
+            accion=RegistroAuditoria.Accion.ENVIAR_FICHA,
+            usuario=usuario,
+            recurso_tipo="ficha",
+            recurso_id=ficha.pk,
+            ip=ip,
+        )
+    return enviado and ficha is not None
+
+
+def _cancelar_citas_por_cierre(usuario, *, ip, ahora) -> int:
+    from apps.agenda import services as agenda_services
+    from apps.agenda.models import Cita
+
+    futuras = Cita.objects.filter(paciente=usuario.paciente, inicio__gt=ahora)
+    horas = settings.AGENDA_CANCELACION_MIN_HORAS
+    cancelables = futuras.filter(estado__in=(Cita.Estado.AGENDADA, Cita.Estado.CONFIRMADA))
+    cercana = cancelables.filter(inicio__lte=ahora + timedelta(hours=horas)).order_by("inicio")
+    if cercana.exists():
+        inicio = timezone.localtime(cercana.first().inicio)
+        raise ValidationError(
+            {
+                "cuenta": [
+                    f"Tienes una cita el {inicio:%d/%m/%Y} a las {inicio:%H:%M}, y faltan menos "
+                    f"de {horas} horas: ya no se puede cancelar. Podrás cerrar tu cuenta después "
+                    "de esa cita, o comunícate con la consulta."
+                ]
+            }
+        )
+    canceladas = 0
+    for cita in cancelables.order_by("inicio"):
+        agenda_services.cancelar_cita(
+            cita=cita, usuario=usuario, motivo="Cierre de cuenta", ip=ip, ahora=ahora
+        )
+        canceladas += 1
+    # Reservas sin pagar: se liberan. Si el pago llegara después, se reembolsa solo.
+    canceladas += futuras.filter(estado=Cita.Estado.PENDIENTE_PAGO).update(
+        estado=Cita.Estado.CANCELADA, cancelada_en=ahora, motivo_cancelacion="Cierre de cuenta"
+    )
+    return canceladas
+
+
+def cerrar_cuenta_paciente(*, usuario, motivo="", ip=None, ahora=None) -> SolicitudCierre:
+    """El paciente cierra su propia cuenta. La vista cierra además su sesión."""
+    if usuario.rol != Usuario.Rol.PACIENTE or not usuario.is_active:
+        raise PermissionDenied("Solo un paciente con la cuenta activa puede cerrarla.")
+    motivo = (motivo or "").strip()
+    if len(motivo) > MOTIVO_CIERRE_MAX:
+        raise ValidationError({"motivo": [f"No puede superar los {MOTIVO_CIERRE_MAX} caracteres."]})
+    ahora = ahora or timezone.now()
+    canceladas = _cancelar_citas_por_cierre(usuario, ip=ip, ahora=ahora)
+    with transaction.atomic():
+        usuario.is_active = False
+        usuario.save(update_fields=["is_active"])
+        solicitud = SolicitudCierre.objects.create(
+            usuario=usuario, motivo=motivo, citas_canceladas=canceladas, creada_en=ahora
+        )
+        registrar(
+            accion=RegistroAuditoria.Accion.CERRAR_CUENTA,
+            usuario=usuario,
+            recurso_tipo="usuario",
+            recurso_id=usuario.pk,
+            ip=ip,
+            detalle={"citas_canceladas": canceladas},
+        )
+        from apps.agenda.notificaciones import notificar_cierre_cuenta
+
+        notificar_cierre_cuenta(solicitud)
+    solicitud.ficha_enviada = enviar_ficha_por_correo(
+        usuario=usuario, citas_canceladas=canceladas, ip=ip
+    )
+    solicitud.save(update_fields=["ficha_enviada"])
+    return solicitud
+
+
+def _revisar_cierre(solicitud, *, admin, aprobar, observacion, ip) -> None:
+    with transaction.atomic():
+        solicitud = SolicitudCierre.objects.select_for_update().get(pk=solicitud.pk)
+        if solicitud.estado != SolicitudCierre.Estado.PENDIENTE:
+            raise ValidationError("Esta solicitud ya fue revisada.")
+        solicitud.estado = (
+            SolicitudCierre.Estado.APROBADA if aprobar else SolicitudCierre.Estado.RECHAZADA
+        )
+        solicitud.revisada_por = admin
+        solicitud.revisada_en = timezone.now()
+        if observacion is not None:
+            solicitud.observacion = observacion.strip()
+        solicitud.save(update_fields=["estado", "revisada_por", "revisada_en", "observacion"])
+        usuario = solicitud.usuario
+        # Aprobar: la cuenta sigue desactivada (nunca se borra). Rechazar: vuelve a estar activa.
+        usuario.is_active = not aprobar
+        usuario.save(update_fields=["is_active"])
+        registrar(
+            accion=RegistroAuditoria.Accion.APROBAR_CIERRE
+            if aprobar
+            else RegistroAuditoria.Accion.RECHAZAR_CIERRE,
+            usuario=admin,
+            recurso_tipo="usuario",
+            recurso_id=usuario.pk,
+            ip=ip,
+        )
+        from apps.agenda.notificaciones import notificar_revision_cierre
+
+        notificar_revision_cierre(solicitud)
+
+
+def aprobar_cierre(*, solicitud, admin, observacion=None, ip=None) -> None:
+    _revisar_cierre(solicitud, admin=admin, aprobar=True, observacion=observacion, ip=ip)
+
+
+def rechazar_cierre(*, solicitud, admin, observacion=None, ip=None) -> None:
+    _revisar_cierre(solicitud, admin=admin, aprobar=False, observacion=observacion, ip=ip)

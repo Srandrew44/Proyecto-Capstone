@@ -47,6 +47,10 @@ class RegistroAuditoria(models.Model):
         APROBAR_TRATAMIENTOS = "aprobar_tratamientos", "Aprobación de cambio de tratamientos"
         RECHAZAR_TRATAMIENTOS = "rechazar_tratamientos", "Rechazo de cambio de tratamientos"
         PUBLICAR_CONSENTIMIENTO = "publicar_consentimiento", "Publicación de una versión del acta"
+        CERRAR_CUENTA = "cerrar_cuenta", "Cierre de la propia cuenta"
+        ENVIAR_FICHA = "enviar_ficha", "Envío de la ficha clínica en PDF al paciente"
+        APROBAR_CIERRE = "aprobar_cierre", "Aprobación del cierre de una cuenta"
+        RECHAZAR_CIERRE = "rechazar_cierre", "Rechazo del cierre de una cuenta"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     usuario = models.ForeignKey(

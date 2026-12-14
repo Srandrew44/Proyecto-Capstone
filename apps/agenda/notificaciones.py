@@ -121,6 +121,64 @@ def notificar_revision_tratamientos(solicitud) -> None:
     )
 
 
+def notificar_cierre_cuenta(solicitud) -> None:
+    """A cada administrador activo: un paciente cerró su cuenta y espera la revisión."""
+    from apps.cuentas.models import Usuario
+
+    paciente = solicitud.usuario
+    cuando = timezone.localtime(solicitud.creada_en)
+    admins = Usuario.objects.filter(rol=Usuario.Rol.ADMIN, is_active=True)
+    for admin in admins:
+        _crear(
+            tipo=Tipo.CIERRE_CUENTA,
+            destinatario=admin,
+            cita=None,
+            asunto="Un paciente cerró su cuenta",
+            cuerpo="\n\n".join(
+                [
+                    f"Hola {admin.nombre}:",
+                    f"{_nombre(paciente)} cerró su cuenta el {cuando:%d/%m/%Y} a las "
+                    f"{cuando:%H:%M}. La cuenta ya está desactivada y sus citas futuras se "
+                    "cancelaron.",
+                    "Revisa la solicitud en el panel de administración, en «Cierres de cuenta»: "
+                    "apruébala para dejar la cuenta desactivada o recházala para reactivarla.",
+                ]
+            ),
+        )
+
+
+def notificar_revision_cierre(solicitud) -> None:
+    """Al paciente, cuando el administrador revisa el cierre de su cuenta."""
+    usuario = solicitud.usuario
+    lineas = [f"Hola {usuario.nombre}:"]
+    if solicitud.estado == solicitud.Estado.APROBADA:
+        asunto = "Tu cuenta quedó cerrada"
+        lineas.append(
+            f"El administrador confirmó el cierre de tu cuenta en {settings.CONSULTA_NOMBRE}. "
+            "Tu cuenta queda desactivada; la consulta conserva tu ficha clínica como exige la ley."
+        )
+        contacto = " o ".join(
+            x for x in (settings.CONSULTA_CORREO, settings.CONSULTA_TELEFONO) if x
+        )
+        if contacto:
+            lineas.append(f"Si quieres volver a atenderte, escríbenos a {contacto}.")
+    else:
+        asunto = "Tu cuenta sigue activa"
+        lineas.append(
+            "El administrador no aprobó el cierre de tu cuenta y la reactivó: puedes volver a "
+            "iniciar sesión. Las citas que se cancelaron al cerrarla no se recuperan."
+        )
+        if solicitud.observacion:
+            lineas.append(f"Motivo: {solicitud.observacion}")
+    _crear(
+        tipo=Tipo.CIERRE_CUENTA,
+        destinatario=usuario,
+        cita=None,
+        asunto=asunto,
+        cuerpo="\n\n".join(lineas),
+    )
+
+
 # --- programación ---
 
 

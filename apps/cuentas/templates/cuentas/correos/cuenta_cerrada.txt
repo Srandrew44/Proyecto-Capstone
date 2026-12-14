@@ -1,0 +1,12 @@
+Hola {{ nombre }}:
+
+Cerraste tu cuenta en {{ consulta }}. Ya no puedes iniciar sesión.{% if citas_canceladas %} Cancelamos tus {{ citas_canceladas }} cita{{ citas_canceladas|pluralize }} futura{{ citas_canceladas|pluralize }}; si alguna estaba pagada, el reembolso llega al mismo medio de pago.{% endif %}
+
+{% if con_ficha %}Te adjuntamos tu ficha clínica en PDF. Para abrirla, usa como clave tu RUT sin puntos, sin guion y sin el dígito verificador (por ejemplo, si tu RUT es 12.345.678-5, la clave es 12345678). Guárdala en un lugar seguro: contiene datos de salud.
+{% else %}No tienes atenciones registradas, así que no hay ficha clínica que enviarte.
+{% endif %}
+La consulta conserva tu ficha clínica como exige la ley; tu cuenta no se borra, queda desactivada.
+
+Si quieres volver a atenderte, escríbenos{% if correo_consulta %} a {{ correo_consulta }}{% endif %}{% if telefono_consulta %} o llámanos al {{ telefono_consulta }}{% endif %} y revisaremos tu caso para reactivar tu cuenta.
+
+Si no fuiste tú quien cerró la cuenta, avísanos de inmediato.
