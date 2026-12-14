@@ -87,6 +87,25 @@
 
   <div class="card mt-5" id="mis-tratamientos">
     <div class="card-header"><h2>Tratamientos que realizas</h2></div>
+    <p class="mb-3 text-sm text-texto-secundario">
+      Los pacientes ven y pueden reservar contigo solo los tratamientos aprobados por el administrador.
+      Si cambias la lista, queda pendiente hasta que la revise.
+    </p>
+    <p class="mb-4 text-sm"><span class="font-medium">Aprobados hoy:</span>
+      {% for t in tratamientos_aprobados %}{{ t.nombre }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="text-texto-tenue">ninguno todavía (al reservar se ofrece todo el catálogo)</span>{% endfor %}
+    </p>
+    {% if solicitud_pendiente %}
+      <div class="alert alert-warning mb-4" data-solicitud-pendiente>{% include "web/parciales/icono.html" with nombre="reloj" clase="h-5 w-5 shrink-0" %}<div>
+        <strong>Cambio pendiente de aprobación</strong> (enviado el {{ solicitud_pendiente.creada_en|date:"j/m/Y" }}).
+        {% if solicitud_agrega %}Agrega: {% for t in solicitud_agrega %}{{ t.nombre }}{% if not forloop.last %}, {% endif %}{% endfor %}.{% endif %}
+        {% if solicitud_quita %}Quita: {% for t in solicitud_quita %}{{ t.nombre }}{% if not forloop.last %}, {% endif %}{% endfor %}.{% endif %}
+      </div></div>
+    {% elif solicitud_rechazada %}
+      <div class="alert alert-danger mb-4" data-solicitud-rechazada>{% include "web/parciales/icono.html" with nombre="info" clase="h-5 w-5 shrink-0" %}<div>
+        <strong>El administrador no aprobó tu último cambio</strong> ({{ solicitud_rechazada.revisada_en|date:"j/m/Y" }}).
+        {% if solicitud_rechazada.observacion %}Motivo: {{ solicitud_rechazada.observacion }}{% endif %}
+      </div></div>
+    {% endif %}
     <form method="post" action="{% url 'web:podologo-mis-tratamientos' %}">
       {% csrf_token %}
       <div class="flex flex-wrap gap-x-6 gap-y-2">
@@ -94,7 +113,7 @@
           <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="tratamientos" value="{{ t.pk }}" {% if t.pk in tratamientos_propios %}checked{% endif %}> {{ t.nombre }}</label>
         {% empty %}<p class="text-sm text-texto-tenue">No hay tratamientos activos.</p>{% endfor %}
       </div>
-      <button type="submit" class="btn btn-secondary btn-sm mt-4">Guardar tratamientos</button>
+      <button type="submit" class="btn btn-secondary btn-sm mt-4">Enviar cambio al administrador</button>
     </form>
   </div>
 

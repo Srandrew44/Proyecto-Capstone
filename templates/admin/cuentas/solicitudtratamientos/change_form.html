@@ -1,0 +1,10 @@
+{% extends "admin/change_form.html" %}
+{% block submit_buttons_bottom %}
+  {% if original and original.estado == "pendiente" %}
+    <div class="submit-row">
+      <input type="submit" value="Aprobar cambio" class="default" name="_aprobar">
+      <input type="submit" value="Rechazar cambio" name="_rechazar">
+      <input type="submit" value="Guardar observación" name="_save">
+    </div>
+  {% else %}{{ block.super }}{% endif %}
+{% endblock %}

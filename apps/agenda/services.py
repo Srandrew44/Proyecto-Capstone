@@ -15,7 +15,7 @@ from apps.clinica.services import exigir_consentimiento
 from apps.cuentas.models import Paciente, Profesional
 from apps.pagos import services as pagos
 
-from . import notificaciones
+from . import notificaciones, selectors
 from .horarios import horarios_libres
 from .models import BloqueoHorario, Cita, Disponibilidad
 
@@ -151,11 +151,13 @@ def reservar_cita(
     if timezone.is_naive(inicio):
         raise ValueError("`inicio` debe incluir la zona horaria.")
 
-    exigir_consentimiento(paciente, Consentimiento.Tipo.TRATAMIENTO_DATOS)
+    exigir_consentimiento(paciente, Consentimiento.Tipo.TRATAMIENTO_DATOS, al_dia=True)
     if not tratamiento.activo:
         raise ValidationError({"tratamiento": ["El tratamiento no está disponible."]})
     if not profesional.usuario.is_active:
         raise ValidationError({"profesional": ["El profesional no está disponible."]})
+    if not selectors.realiza(profesional, tratamiento):
+        raise ValidationError({"tratamiento": ["Este podólogo no realiza ese tratamiento."]})
 
     con_pago = not sin_cobro and pagos.requiere_pago(tratamiento)
     with transaction.atomic():

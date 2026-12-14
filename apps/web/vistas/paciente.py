@@ -55,6 +55,20 @@ def _consentimiento_vigente(usuario):
     )
 
 
+def _estado_consentimiento(usuario) -> dict:
+    """Para las páginas: `consentimiento` es el vigente solo si es de la versión publicada hoy;
+    si aceptó una anterior, `consentimiento_desactualizado` lo dice (debe aceptar la nueva
+    para reservar)."""
+    vigente = _consentimiento_vigente(usuario)
+    al_dia = vigente is not None and vigente.version_texto == clinica.version_texto_vigente(
+        TRATAMIENTO_DATOS
+    )
+    return {
+        "consentimiento": vigente if al_dia else None,
+        "consentimiento_desactualizado": vigente is not None and not al_dia,
+    }
+
+
 def _mi_ficha(usuario):
     return ficha_completa(clinica.fichas_visibles(usuario)).first()
 
@@ -67,7 +81,7 @@ def inicio(request):
     vigentes = [a for a in ficha.atenciones.all() if a.vigente] if ficha else []
     contexto = contexto_base(
         "inicio",
-        consentimiento=_consentimiento_vigente(usuario),
+        **_estado_consentimiento(usuario),
         proxima=agenda.citas_de(usuario)
         .filter(estado__in=PENDIENTES, inicio__gt=ahora)
         .order_by("inicio")
@@ -94,11 +108,17 @@ def reservar(request):
         return _confirmar_reserva(request)
     # Solo los que tienen horario: con los demás no habría horas que elegir.
     profesionales = list(agenda.profesionales_para_reservar())
-    tratamientos = list(agenda.tratamientos_activos())
     elegido_p = _buscar(profesionales, request.GET.get("profesional"))
     if elegido_p is None and len(profesionales) == 1:
         elegido_p = profesionales[0]
+    # Solo lo que el administrador aprobó: con un podólogo elegido, sus tratamientos; con un
+    # tratamiento elegido, los podólogos que lo realizan.
+    tratamientos = list(
+        agenda.tratamientos_de(elegido_p) if elegido_p else agenda.tratamientos_activos()
+    )
     elegido_t = _buscar(tratamientos, request.GET.get("tratamiento"))
+    if elegido_t:
+        profesionales = [p for p in profesionales if agenda.realiza(p, elegido_t)]
     cal = None
     if elegido_p and elegido_t:
         cal = calendario(
@@ -121,7 +141,7 @@ def reservar(request):
                 "tratamiento": elegido_t.pk if elegido_t else "",
             }
         ),
-        consentimiento=_consentimiento_vigente(request.user),
+        **_estado_consentimiento(request.user),
         paga_en_linea=bool(elegido_t and pagos.requiere_pago(elegido_t)),
         errores={},
     )
@@ -142,6 +162,9 @@ def _confirmar_reserva(request):
             cita = agenda_servicios.reservar_cita(
                 paciente=request.user.paciente, ip=ip_de(request), **datos
             )
+        except clinica_servicios.ConsentimientoDesactualizado as exc:
+            sin_consentimiento = True
+            errores = {"general": [str(exc)]}
         except clinica_servicios.ConsentimientoRequerido:
             sin_consentimiento = True
             errores = {"general": ["Debes aceptar el consentimiento de datos para reservar."]}
@@ -281,16 +304,34 @@ def ficha(request):
     return render(request, "web/paciente/ficha.html", contexto)
 
 
+def _acta(usuario) -> dict:
+    """La versión vigente del acta y sus cláusulas listas para dibujar."""
+    version = clinica.version_vigente(TRATAMIENTO_DATOS)
+    consulta = agenda.datos_consulta()
+    responsable = ", ".join(x for x in (consulta["nombre"], consulta["ubicacion"]) if x)
+    clausulas = (
+        [(c.titulo, c.bloques(responsable)) for c in version.clausulas.all()] if version else []
+    )
+    anterior = _consentimiento_vigente(usuario)
+    return {
+        "acta": version,
+        "clausulas": clausulas,
+        "version_anterior": anterior.version_texto if anterior else None,
+        **_estado_consentimiento(usuario),
+    }
+
+
 @solo_paciente
 def consentimiento(request):
     if request.method == "POST":
         if request.POST.get("leido") != "si":
             contexto = contexto_base(
                 "consentimiento",
-                consentimiento=None,
+                **_acta(request.user),
                 error="Marca la casilla para aceptar.",
                 next=destino_seguro(request),
             )
+            contexto["consentimiento"] = None
             return render(request, "web/paciente/consentimiento.html", contexto, status=400)
         clinica_servicios.aceptar_consentimiento(
             paciente=request.user.paciente, tipo=TRATAMIENTO_DATOS, ip=ip_de(request)
@@ -303,7 +344,7 @@ def consentimiento(request):
         )
     contexto = contexto_base(
         "consentimiento",
-        consentimiento=_consentimiento_vigente(request.user),
+        **_acta(request.user),
         nuevo=bool(request.GET.get("nuevo")),
         next=destino_seguro(request),
     )

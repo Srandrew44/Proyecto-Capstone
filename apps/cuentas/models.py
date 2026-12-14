@@ -229,6 +229,69 @@ class Certificacion(models.Model):
         return usuario.is_authenticated and self.profesional_id == usuario.pk
 
 
+class SolicitudTratamientos(models.Model):
+    """Cambio de los tratamientos que el podólogo dice realizar, a la espera del administrador.
+
+    El podólogo elige la lista completa en "Mi perfil"; los pacientes siguen viendo la lista
+    aprobada (`Profesional.tratamientos`) hasta que el administrador la aprueba. Hay a lo más
+    una pendiente por podólogo: si vuelve a cambiar la lista antes, se reemplaza.
+    """
+
+    class Estado(models.TextChoices):
+        PENDIENTE = "pendiente", "Pendiente"
+        APROBADA = "aprobada", "Aprobada"
+        RECHAZADA = "rechazada", "Rechazada"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    profesional = models.ForeignKey(
+        Profesional, on_delete=models.CASCADE, related_name="solicitudes_tratamientos"
+    )
+    tratamientos = models.ManyToManyField(
+        "agenda.Tratamiento",
+        blank=True,
+        related_name="+",
+        verbose_name="tratamientos que pide realizar",
+    )
+    estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.PENDIENTE)
+    creada_en = models.DateTimeField(default=timezone.now, editable=False)
+    revisada_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        editable=False,
+    )
+    revisada_en = models.DateTimeField(null=True, blank=True, editable=False)
+    observacion = models.TextField(
+        "observación del administrador",
+        blank=True,
+        help_text="Si la rechazas, explícale al podólogo por qué (la ve en su perfil).",
+    )
+
+    class Meta:
+        verbose_name = "cambio de tratamientos"
+        verbose_name_plural = "cambios de tratamientos"
+        ordering = ["-creada_en"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["profesional"],
+                condition=models.Q(estado="pendiente"),
+                name="solicitud_tratamientos_una_pendiente",
+            )
+        ]
+
+    def __str__(self):
+        return f"Tratamientos de {self.profesional} ({self.get_estado_display().lower()})"
+
+    def diferencia(self) -> tuple[list, list]:
+        """(los que agrega, los que quita) respecto de la lista aprobada hoy."""
+        pedidos = set(self.tratamientos.all())
+        actuales = set(self.profesional.tratamientos.all())
+        orden = lambda ts: sorted(ts, key=lambda t: t.nombre)  # noqa: E731
+        return orden(pedidos - actuales), orden(actuales - pedidos)
+
+
 class RegistroPendiente(models.Model):
     """Registro de paciente que espera la confirmación del correo.
 

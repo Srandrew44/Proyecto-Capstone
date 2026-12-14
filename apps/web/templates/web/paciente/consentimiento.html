@@ -10,6 +10,12 @@
       </div></div>
     {% endif %}
     <div id="estado">
+      {% if consentimiento_desactualizado %}
+        <div class="alert alert-warning" data-acta-nueva>{% include "web/parciales/icono.html" with nombre="balanza" clase="h-5 w-5 shrink-0" %}<div>
+          <strong>Actualizamos el consentimiento informado</strong> (aceptaste la versión {{ version_anterior }}; la vigente es la {{ acta.version }}{% if acta.motivo %}: {{ acta.motivo }}{% endif %}).
+          Léelo y acéptalo al final para seguir reservando horas. Tus citas ya reservadas y tu ficha se mantienen.
+        </div></div>
+      {% endif %}
       {% if consentimiento %}
         <div class="alert alert-success">{% include "web/parciales/icono.html" with nombre="check" clase="h-5 w-5 shrink-0" %}<div class="flex-1">
           Aceptaste el consentimiento (versión {{ consentimiento.version_texto }}) el {{ consentimiento.aceptado_en|date:"j/m/Y" }}.
@@ -27,25 +33,16 @@
         Puedes revocarlo cuando quieras desde esta misma página.
       </div></div>
 
-      <div class="space-y-3 text-sm leading-relaxed [&_h3]:mt-5 [&_h3]:text-base">
-        <h3>1. Responsable</h3>
-        <p>{{ consulta.nombre }}{% if consulta.ubicacion %}, {{ consulta.ubicacion }}{% endif %}. Los podólogos que te atienden son responsables de tu ficha clínica.</p>
-        <h3>2. Para qué usamos tus datos</h3>
-        <ul class="list-disc pl-5">
-          <li>Gestionar tus citas en la consulta.</li>
-          <li>Llevar tu ficha podológica y el registro de tus atenciones.</li>
-          <li>Enviarte correos sobre tus citas (confirmación, cambios y recordatorios).</li>
-          <li>Emitir documentos clínicos, como derivaciones a otros especialistas.</li>
-        </ul>
-        <h3>3. Qué datos tratamos</h3>
-        <p>Identificación y contacto (nombre, RUT, fecha de nacimiento, teléfono, correo, dirección), antecedentes de salud relevantes para la podología y el registro de cada atención.</p>
-        <h3>4. Quién puede verlos</h3>
-        <p>Solo los podólogos con los que tienes o tuviste citas. Cada acceso a tu ficha queda registrado. Los informes de gestión de la consulta no contienen datos que te identifiquen.</p>
-        <h3>5. Tus derechos</h3>
-        <p>Puedes pedir acceso, rectificación o eliminación de tus datos y revocar este consentimiento (Ley N° 19.628). La ficha clínica ya registrada se conserva durante el plazo que exige la Ley N° 20.584.</p>
-        <h3>6. Seguridad</h3>
-        <p>Conexión cifrada, acceso por rol, contraseñas protegidas y registro de auditoría.</p>
-        <p class="pt-2 text-xs text-texto-tenue">Versión v1 · Texto provisional: el definitivo debe revisarlo el cliente antes de la puesta en marcha.</p>
+      <div class="space-y-3 text-sm leading-relaxed [&_h3]:mt-5 [&_h3]:text-base" id="acta">
+        {% for titulo, bloques in clausulas %}
+          <h3>{{ forloop.counter }}. {{ titulo }}</h3>
+          {% for tipo, contenido in bloques %}
+            {% if tipo == "ul" %}<ul class="list-disc pl-5">{% for item in contenido %}<li>{{ item }}</li>{% endfor %}</ul>{% else %}<p>{{ contenido }}</p>{% endif %}
+          {% endfor %}
+        {% empty %}
+          <p class="text-texto-tenue">El acta no está disponible en este momento. Inténtalo más tarde.</p>
+        {% endfor %}
+        {% if acta %}<p class="pt-2 text-xs text-texto-tenue">Versión {{ acta.version }}{% if acta.publicada_en %} · vigente desde el {{ acta.publicada_en|date:"j/m/Y" }}{% endif %}{% if acta.motivo %} · {{ acta.motivo }}{% endif %}</p>{% endif %}
       </div>
 
       {% if not consentimiento %}
@@ -56,7 +53,7 @@
             <span>He leído el documento y autorizo el tratamiento de mis datos personales y de salud para las finalidades descritas.</span>
           </label>
           {% if error %}<div class="alert alert-danger" role="alert" data-error>{{ error }}</div>{% endif %}
-          <button type="submit" class="btn btn-primary px-7 py-3 text-base">Aceptar consentimiento</button>
+          <button type="submit" class="btn btn-primary px-7 py-3 text-base">{% if consentimiento_desactualizado %}Aceptar la nueva versión{% else %}Aceptar consentimiento{% endif %}</button>
         </form>
       {% endif %}
     </div>

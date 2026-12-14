@@ -10,7 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 from PIL import Image
 
-from apps.agenda.tests.factories import CitaFactory, DisponibilidadFactory, TratamientoFactory
+from apps.agenda.tests.factories import CitaFactory, DisponibilidadFactory
 from apps.auditoria.models import RegistroAuditoria
 from apps.cuentas.models import Certificacion, Profesional, Usuario
 from apps.cuentas.tests.factories import PacienteFactory, ProfesionalFactory, UsuarioFactory
@@ -170,15 +170,6 @@ def test_el_podologo_sube_y_quita_su_foto(podologo):
     cliente.post(reverse("web:podologo-foto"), {"accion": "quitar"})
     podologo.refresh_from_db()
     assert podologo.foto is None and podologo.foto_actualizada_en is None
-
-
-def test_el_podologo_elige_sus_tratamientos(podologo):
-    uno, otro = TratamientoFactory(), TratamientoFactory()
-    _cliente(podologo.usuario).post(
-        reverse("web:podologo-mis-tratamientos"), {"tratamientos": [str(uno.pk)]}
-    )
-    assert list(podologo.tratamientos.all()) == [uno]
-    assert otro not in podologo.tratamientos.all()
 
 
 def test_una_certificacion_subida_queda_en_revision_y_no_es_publica(podologo):

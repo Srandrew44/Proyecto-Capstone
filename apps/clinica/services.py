@@ -18,56 +18,65 @@ from .models import (
     Derivacion,
     FichaClinica,
     MarcaPie,
+    VersionConsentimiento,
     clave_marca,
 )
 from .selectors import (
+    VERSION_TEXTO,
     atenciones_visibles,
     atiende_a,
+    consentimiento_al_dia,
     derivaciones_visibles,
     fichas_visibles,
     tiene_consentimiento_vigente,
+    version_texto_vigente,
+    version_vigente,
 )
-
-# Versión vigente del texto de cada consentimiento. Los textos definitivos están por definir
-# (Anexo F, sección 9): mientras tanto parten en "v1". La versión la fija el servidor,
-# no el cliente, para que quede registrado qué texto se mostró realmente.
-VERSION_TEXTO = {
-    Consentimiento.Tipo.TRATAMIENTO_DATOS: "v1",
-    # v2: las fotos ya no dependen de él; autoriza usar los antecedentes de la ficha.
-    Consentimiento.Tipo.USO_CHATBOT: "v2",
-}
 
 
 class ConsentimientoRequerido(PermissionDenied):
     """Falta un consentimiento vigente para realizar la acción."""
 
 
+class ConsentimientoDesactualizado(ConsentimientoRequerido):
+    """Lo aceptó, pero se publicó una versión nueva del acta que aún no acepta."""
+
+
 def aceptar_consentimiento(*, paciente, tipo, ip=None) -> tuple[Consentimiento, bool]:
-    """Registra la aceptación. Si ya hay uno vigente del mismo tipo lo devuelve sin duplicar.
+    """Registra la aceptación de la versión vigente del texto. Si ya aceptó esa versión, la
+    devuelve sin duplicar; si aceptó una anterior, esa queda cerrada (con la fecha de hoy) y la
+    reemplaza la nueva, así el historial muestra qué versión rigió en cada momento.
 
     Devuelve (consentimiento, creado).
     """
     if tipo not in VERSION_TEXTO:
         raise ValidationError({"tipo": ["Tipo de consentimiento no válido."]})
+    version = version_texto_vigente(tipo)
     vigentes = Consentimiento.objects.filter(paciente=paciente, tipo=tipo, revocado_en__isnull=True)
     existente = vigentes.first()
-    if existente is not None:
+    if existente is not None and existente.version_texto == version:
         return existente, False
     try:
         with transaction.atomic():
+            if existente is not None:
+                existente.revocado_en = timezone.now()
+                existente.save(update_fields=["revocado_en"])
             consentimiento = Consentimiento.objects.create(
-                paciente=paciente, tipo=tipo, version_texto=VERSION_TEXTO[tipo]
+                paciente=paciente, tipo=tipo, version_texto=version
             )
     except IntegrityError:
         # Otra solicitud simultánea lo creó primero: la restricción única evitó el duplicado.
         return vigentes.get(), False
+    detalle = {"tipo": tipo, "version": version}
+    if existente is not None:
+        detalle["reemplaza"] = existente.version_texto
     registrar(
         accion=RegistroAuditoria.Accion.ACEPTAR_CONSENTIMIENTO,
         usuario=paciente.usuario,
         recurso_tipo="consentimiento",
         recurso_id=consentimiento.pk,
         ip=ip,
-        detalle={"tipo": tipo, "version": consentimiento.version_texto},
+        detalle=detalle,
     )
     return consentimiento, True
 
@@ -90,10 +99,69 @@ def revocar_consentimiento(*, consentimiento, ip=None) -> Consentimiento:
     return consentimiento
 
 
-def exigir_consentimiento(paciente, tipo) -> None:
-    """Para usar antes de crear la ficha (tratamiento_datos) o usar el chatbot (uso_chatbot)."""
+def exigir_consentimiento(paciente, tipo, *, al_dia=False) -> None:
+    """Para usar antes de crear la ficha (tratamiento_datos) o usar el chatbot (uso_chatbot).
+
+    Con `al_dia=True` (reservar) exige además la versión publicada hoy. Lo ya reservado y la
+    ficha siguen con la versión que el paciente aceptó: el podólogo puede seguir atendiéndolo.
+    """
     if not tiene_consentimiento_vigente(paciente.pk, tipo):
         raise ConsentimientoRequerido("Falta un consentimiento vigente para esta acción.")
+    if al_dia and not consentimiento_al_dia(paciente.pk, tipo):
+        raise ConsentimientoDesactualizado(
+            "Actualizamos el consentimiento informado: revísalo y acéptalo para reservar."
+        )
+
+
+# --- versiones del acta (las publica el administrador) ---
+
+
+def siguiente_version(tipo) -> str:
+    """v1, v2, …: una más que la mayor que exista (publicada o en borrador)."""
+    numeros = [
+        int(v[1:])
+        for v in VersionConsentimiento.objects.filter(tipo=tipo).values_list("version", flat=True)
+        if v[:1] == "v" and v[1:].isdigit()
+    ]
+    return f"v{max(numeros, default=0) + 1}"
+
+
+def nuevo_borrador(*, tipo=Consentimiento.Tipo.TRATAMIENTO_DATOS) -> VersionConsentimiento:
+    """Borrador con las cláusulas de la versión vigente, para editar solo lo que cambia."""
+    vigente = version_vigente(tipo)
+    with transaction.atomic():
+        borrador = VersionConsentimiento.objects.create(tipo=tipo, version=siguiente_version(tipo))
+        if vigente is not None:
+            for clausula in vigente.clausulas.all():
+                borrador.clausulas.create(
+                    orden=clausula.orden, titulo=clausula.titulo, texto=clausula.texto
+                )
+    return borrador
+
+
+def publicar_version(*, version, admin, ip=None) -> VersionConsentimiento:
+    """Publica el borrador: pasa a ser el texto vigente y ya no se puede editar. Quienes
+    aceptaron una versión anterior deberán aceptar esta para volver a reservar."""
+    if version.publicada:
+        raise ValidationError("Esta versión ya está publicada.")
+    if not version.clausulas.exists():
+        raise ValidationError("Agrega al menos una cláusula antes de publicar.")
+    if not version.motivo.strip():
+        raise ValidationError("Indica el motivo del cambio: los pacientes lo verán.")
+    with transaction.atomic():
+        version.estado = VersionConsentimiento.Estado.PUBLICADA
+        version.publicada_en = timezone.now()
+        version.publicada_por = admin
+        version.save(update_fields=["estado", "publicada_en", "publicada_por"])
+        registrar(
+            accion=RegistroAuditoria.Accion.PUBLICAR_CONSENTIMIENTO,
+            usuario=admin,
+            recurso_tipo="version_consentimiento",
+            recurso_id=version.pk,
+            ip=ip,
+            detalle={"tipo": version.tipo, "version": version.version},
+        )
+    return version
 
 
 # --- ficha, atenciones y derivaciones ---

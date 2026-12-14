@@ -1,0 +1,18 @@
+{% extends "admin/change_form.html" %}
+{% block form_top %}
+  {% if original and not original.publicada %}
+    <p class="help">Borrador: edita las cláusulas y guarda. En el texto, una línea en blanco separa párrafos, las líneas que empiezan con «- » forman una lista y «{consulta}» se reemplaza por el nombre y la ubicación de la consulta. Al publicar, esta versión pasa a ser la vigente y quienes aceptaron una anterior deberán aceptarla para volver a reservar.</p>
+  {% elif original %}
+    <p class="help">Versión publicada: no se puede modificar. Para cambiar una cláusula, crea una versión nueva desde «Añadir».</p>
+  {% else %}
+    <p class="help">La versión nueva parte como copia de la vigente; después de guardar podrás editar sus cláusulas.</p>
+  {% endif %}
+{% endblock %}
+{% block submit_buttons_bottom %}
+  {{ block.super }}
+  {% if original and not original.publicada %}
+    <div class="submit-row">
+      <input type="submit" value="Guardar y publicar esta versión" name="_publicar" class="default">
+    </div>
+  {% endif %}
+{% endblock %}
