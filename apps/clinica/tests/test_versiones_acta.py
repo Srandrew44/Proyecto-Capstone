@@ -152,3 +152,17 @@ def test_el_admin_crea_edita_y_publica_desde_el_panel():
     assert "Guardar y publicar" not in html and "no se puede modificar" in html
     borrar = reverse("admin:clinica_versionconsentimiento_delete", args=[borrador.pk])
     assert cliente.get(borrar).status_code == 403
+
+
+def test_al_publicar_se_avisa_por_correo_a_quien_tiene_una_version_anterior():
+    from apps.agenda.models import Notificacion
+
+    antiguo = ConsentimientoFactory(version_texto="v1").paciente
+    revocado = ConsentimientoFactory(version_texto="v1").paciente
+    Consentimiento.objects.filter(paciente=revocado).update(revocado_en="2030-01-01T00:00Z")
+    _publicar_v2()
+    avisos = Notificacion.objects.filter(tipo="acta")
+    assert list(avisos.values_list("destinatario", flat=True)) == [antiguo.pk]
+    aviso = avisos.get()
+    assert "v2" in aviso.cuerpo and "Ley N° 21.719" in aviso.cuerpo
+    assert aviso.cita is None

@@ -658,6 +658,12 @@ input.vTextField { width: min(100%, 480px); }
 .mp-dash .mp-quick--ghost { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.3); }
 .mp-dash .mp-quick--ghost:hover { background: rgba(255,255,255,.18); }
 .mp-dash .mp-quick:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.mp-dash .mp-pendientes { margin: 20px 0 4px; padding: 16px 20px; border-radius: 12px; background: #FFF7ED; border: 1px solid #FED7AA; }
+.mp-dash #content .mp-pendientes h2 { margin: 0 0 8px; padding: 0; background: none; border: 0; font-family: Figtree, var(--font-family-primary); font-size: 1rem; font-weight: 600; color: #9A3412; text-transform: none; }
+.mp-dash .mp-pendientes ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.mp-dash .mp-pendientes li { list-style: none; margin: 0; padding: 0; }
+.mp-dash .mp-pendientes a { color: #9A3412; text-decoration: underline; font-size: .9rem; }
+.mp-dash .mp-pendientes a:hover { color: #7C2D12; }
 .mp-dash .mp-app { background: none; border: 0; box-shadow: none; }
 .mp-dash .mp-app-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .mp-dash .mp-app-icon { width: 36px; height: 36px; flex-shrink: 0; border-radius: 10px; background: #E6F2F0; color: #0F766E; display: flex; align-items: center; justify-content: center; }

@@ -260,6 +260,8 @@ class Notificacion(models.Model):
         CANCELACION = "cancelacion", "Cita cancelada"
         REAGENDAMIENTO = "reagendamiento", "Cita reagendada"
         RECORDATORIO = "recordatorio", "Recordatorio de cita"
+        ACTA = "acta", "Consentimiento actualizado"
+        TRATAMIENTOS = "tratamientos", "Revisión de tus tratamientos"
 
     class Canal(models.TextChoices):
         EMAIL = "email", "Correo electrónico"

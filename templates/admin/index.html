@@ -1,5 +1,5 @@
 {% extends "admin/base_site.html" %}
-{% load i18n static %}
+{% load i18n static panel %}
 
 {% block bodyclass %}{{ block.super }} dashboard mp-dash{% endblock %}
 {% block coltype %}colMS{% endblock %}
@@ -32,6 +32,17 @@
       <a class="mp-quick mp-quick--ghost" href="/mi-panel/">Ver el sitio</a>
     </div>
   </section>
+  {% pendientes_admin as pendientes %}
+  {% if pendientes %}
+    <section class="mp-pendientes" aria-labelledby="mp-pendientes-titulo">
+      <h2 id="mp-pendientes-titulo">Por revisar</h2>
+      <ul>
+        {% for p in pendientes %}
+          <li><a href="{{ p.url }}"><strong>{{ p.cantidad }}</strong> {{ p.texto }}</a></li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
   {% if app_list %}
     {% for app in app_list %}
       <section class="mp-app" aria-labelledby="mp-app-{{ app.app_label }}">
