@@ -16,7 +16,7 @@ from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.forms import UserChangeForm, UserCreationForm
 from django.contrib.auth.password_validation import validate_password
 from django.http import Http404, HttpResponse
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, redirect
 from django.urls import path, reverse
 from django.utils.html import format_html
 from django_otp.plugins.otp_totp.admin import TOTPDeviceAdmin
@@ -26,7 +26,14 @@ from apps.agenda.models import Disponibilidad
 from apps.auditoria.services import ip_de
 
 from . import services
-from .models import Certificacion, DispositivoVerificacion, Paciente, Profesional, Usuario
+from .models import (
+    Certificacion,
+    DispositivoVerificacion,
+    Paciente,
+    Profesional,
+    SolicitudTratamientos,
+    Usuario,
+)
 
 
 class UsuarioCreationForm(UserCreationForm):
@@ -480,3 +487,99 @@ class DispositivoVerificacionAdmin(TOTPDeviceAdmin):
     def get_form(self, request, obj=None, change=False, **kwargs):
         kwargs["labels"] = {**_ETIQUETAS_DISPOSITIVO, **kwargs.get("labels", {})}
         return super().get_form(request, obj, change=change, **kwargs)
+
+
+def _nombres(tratamientos) -> str:
+    return ", ".join(t.nombre for t in tratamientos) or "—"
+
+
+@admin.register(SolicitudTratamientos)
+class SolicitudTratamientosAdmin(admin.ModelAdmin):
+    """Cambios de tratamientos que piden los podólogos. Hasta que se aprueban, los pacientes
+    ven la lista anterior y la reserva ofrece solo esa."""
+
+    list_display = ("podologo", "agrega", "quita", "estado", "creada_en", "revisada_en")
+    list_filter = ("estado",)
+    list_select_related = ("profesional__usuario",)
+    search_fields = ("profesional__usuario__nombre", "profesional__usuario__apellido")
+    readonly_fields = (
+        "podologo",
+        "aprobados_hoy",
+        "agrega",
+        "quita",
+        "estado",
+        "creada_en",
+        "revisada_por",
+        "revisada_en",
+    )
+    fields = readonly_fields + ("observacion",)
+    actions = ["aprobar", "rechazar"]
+    change_form_template = "admin/cuentas/solicitudtratamientos/change_form.html"
+
+    @admin.display(description="podólogo", ordering="profesional__usuario__apellido")
+    def podologo(self, obj):
+        usuario = obj.profesional.usuario
+        return f"{usuario.nombre} {usuario.apellido}"
+
+    @admin.display(description="aprobados hoy")
+    def aprobados_hoy(self, obj):
+        return _nombres(obj.profesional.tratamientos.order_by("nombre"))
+
+    @admin.display(description="agrega")
+    def agrega(self, obj):
+        return _nombres(obj.diferencia()[0]) if obj.estado == obj.Estado.PENDIENTE else "—"
+
+    @admin.display(description="quita")
+    def quita(self, obj):
+        return _nombres(obj.diferencia()[1]) if obj.estado == obj.Estado.PENDIENTE else "—"
+
+    def has_add_permission(self, request):
+        return False  # las envía el podólogo desde «Mi perfil»
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        # Solo la observación, y mientras está pendiente.
+        if obj is not None and obj.estado != SolicitudTratamientos.Estado.PENDIENTE:
+            return False
+        return super().has_change_permission(request, obj)
+
+    def _decidir(self, request, solicitudes, aprobar, observacion=None):
+        servicio = (
+            services.aprobar_solicitud_tratamientos
+            if aprobar
+            else services.rechazar_solicitud_tratamientos
+        )
+        hechas = 0
+        for solicitud in solicitudes.filter(estado=SolicitudTratamientos.Estado.PENDIENTE):
+            servicio(
+                solicitud=solicitud, admin=request.user, observacion=observacion, ip=ip_de(request)
+            )
+            hechas += 1
+        return hechas
+
+    @admin.action(description="Aprobar (los pacientes ven la lista nueva)")
+    def aprobar(self, request, queryset):
+        hechas = self._decidir(request, queryset, aprobar=True)
+        self.message_user(request, f"Cambios aprobados: {hechas}.")
+
+    @admin.action(description="Rechazar (se mantiene la lista aprobada)")
+    def rechazar(self, request, queryset):
+        hechas = self._decidir(request, queryset, aprobar=False)
+        self.message_user(request, f"Cambios rechazados: {hechas}.", messages.WARNING)
+
+    def response_change(self, request, obj):
+        for boton, aprobar in (("_aprobar", True), ("_rechazar", False)):
+            if boton in request.POST:
+                obj.refresh_from_db()
+                self._decidir(
+                    request,
+                    SolicitudTratamientos.objects.filter(pk=obj.pk),
+                    aprobar=aprobar,
+                    observacion=request.POST.get("observacion", ""),
+                )
+                texto = "Cambio aprobado." if aprobar else "Cambio rechazado."
+                self.message_user(request, texto, messages.SUCCESS if aprobar else messages.WARNING)
+                return redirect(reverse("admin:cuentas_solicitudtratamientos_changelist"))
+        return super().response_change(request, obj)

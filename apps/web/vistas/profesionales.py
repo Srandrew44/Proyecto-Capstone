@@ -9,8 +9,9 @@ from django.views.decorators.http import require_GET, require_POST
 
 from apps.agenda import selectors as agenda
 from apps.agenda.models import Tratamiento
+from apps.auditoria.services import ip_de
 from apps.cuentas import services as cuentas
-from apps.cuentas.models import Certificacion, Profesional
+from apps.cuentas.models import Certificacion, Profesional, SolicitudTratamientos
 
 from .comun import Rol, con_rol, contexto_base, errores_de, redirigir
 
@@ -21,10 +22,27 @@ URL_REGISTRO_PRESTADORES = "https://rnpi.superdesalud.gob.cl/"
 
 
 def contexto_perfil_profesional(profesional) -> dict:
+    pendiente = cuentas.solicitud_pendiente(profesional)
+    revisada = (
+        profesional.solicitudes_tratamientos.exclude(estado=SolicitudTratamientos.Estado.PENDIENTE)
+        .order_by("-revisada_en")
+        .first()
+    )
+    aprobados = profesional.tratamientos.filter(activo=True)
+    marcados = pendiente.tratamientos.all() if pendiente else aprobados
+    agrega, quita = pendiente.diferencia() if pendiente else ([], [])
     return {
         "profesional": profesional,
         "tratamientos_disponibles": agenda.tratamientos_activos(),
-        "tratamientos_propios": set(profesional.tratamientos.values_list("pk", flat=True)),
+        "tratamientos_aprobados": aprobados,
+        "tratamientos_propios": set(marcados.values_list("pk", flat=True)),
+        "solicitud_pendiente": pendiente,
+        "solicitud_agrega": agrega,
+        "solicitud_quita": quita,
+        # El último rechazo solo se muestra mientras no haya otra solicitud en curso.
+        "solicitud_rechazada": revisada
+        if revisada and revisada.estado == SolicitudTratamientos.Estado.RECHAZADA and not pendiente
+        else None,
         "certificaciones": profesional.certificaciones.all(),
     }
 
@@ -58,8 +76,15 @@ def foto(request):
 def tratamientos(request):
     ids = request.POST.getlist("tratamientos")
     elegidos = Tratamiento.objects.filter(activo=True, pk__in=ids)
-    cuentas.cambiar_tratamientos(profesional=request.user.profesional, tratamientos=elegidos)
-    return _volver(request, "Tratamientos actualizados.")
+    solicitud = cuentas.solicitar_cambio_tratamientos(
+        profesional=request.user.profesional, tratamientos=elegidos, ip=ip_de(request)
+    )
+    if solicitud is None:
+        return _volver(request, "Tu lista de tratamientos no cambió.", "info")
+    return _volver(
+        request,
+        "Cambio enviado. Los pacientes verán tu nueva lista cuando el administrador la apruebe.",
+    )
 
 
 @solo_profesional

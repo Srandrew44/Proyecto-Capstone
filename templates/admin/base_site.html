@@ -1,7 +1,7 @@
 {% extends "admin/base.html" %}
 {% load static %}
-{# Panel de administración con el diseño de MyPodo: mismos colores, fuentes y logo que el sitio.
-   Se reemplaza solo la apariencia; las pantallas y permisos son los del admin de Django. #}
+{% comment %}Panel de administración con el diseño de MyPodo: mismos colores, fuentes y logo que el sitio.
+   Se reemplaza solo la apariencia; las pantallas y permisos son los del admin de Django.{% endcomment %}
 
 {% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | MyPodo{% endblock %}
 

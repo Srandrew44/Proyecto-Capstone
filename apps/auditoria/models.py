@@ -43,6 +43,10 @@ class RegistroAuditoria(models.Model):
         DAR_DE_BAJA = "dar_de_baja", "Baja de una cuenta"
         REACTIVAR = "reactivar", "Reactivación de una cuenta"
         VERIFICAR_CERTIFICACION = "verificar_certificacion", "Verificación de una certificación"
+        SOLICITAR_TRATAMIENTOS = "solicitar_tratamientos", "Solicitud de cambio de tratamientos"
+        APROBAR_TRATAMIENTOS = "aprobar_tratamientos", "Aprobación de cambio de tratamientos"
+        RECHAZAR_TRATAMIENTOS = "rechazar_tratamientos", "Rechazo de cambio de tratamientos"
+        PUBLICAR_CONSENTIMIENTO = "publicar_consentimiento", "Publicación de una versión del acta"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     usuario = models.ForeignKey(

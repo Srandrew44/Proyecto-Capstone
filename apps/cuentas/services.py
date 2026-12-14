@@ -24,7 +24,14 @@ from apps.auditoria.services import ip_de, registrar
 from . import correos, dos_pasos
 from .bloqueo import esta_bloqueado, registrar_fallo
 from .documentos import limpiar_documento, limpiar_foto
-from .models import Certificacion, Paciente, Profesional, RegistroPendiente, Usuario
+from .models import (
+    Certificacion,
+    Paciente,
+    Profesional,
+    RegistroPendiente,
+    SolicitudTratamientos,
+    Usuario,
+)
 from .rut import normalizar_rut
 
 BACKEND = "apps.cuentas.backends.ModelBackendConFreno"
@@ -539,8 +546,90 @@ def quitar_foto(*, profesional) -> None:
 
 
 def cambiar_tratamientos(*, profesional, tratamientos) -> None:
-    """Los tratamientos que el podólogo dice realizar (se muestran en su perfil público)."""
+    """Fija la lista aprobada de tratamientos (la que ven los pacientes y ofrece la reserva).
+    La usan el administrador y el escenario de demo; el podólogo pide el cambio con
+    `solicitar_cambio_tratamientos`."""
     profesional.tratamientos.set(tratamientos)
+
+
+def solicitud_pendiente(profesional):
+    return profesional.solicitudes_tratamientos.filter(
+        estado=SolicitudTratamientos.Estado.PENDIENTE
+    ).first()
+
+
+def solicitar_cambio_tratamientos(*, profesional, tratamientos, ip=None):
+    """El podólogo propone su lista completa. Queda pendiente hasta que el administrador la
+    apruebe; mientras, los pacientes ven la lista aprobada. Si propone lo mismo que ya tiene
+    aprobado, se descarta la pendiente. Devuelve la solicitud, o None si no hay cambio."""
+    pedidos = {t.pk for t in tratamientos}
+    with transaction.atomic():
+        pendiente = solicitud_pendiente(profesional)
+        if pedidos == set(profesional.tratamientos.values_list("pk", flat=True)):
+            if pendiente is not None:
+                pendiente.delete()
+            return None
+        if pendiente is None:
+            pendiente = SolicitudTratamientos.objects.create(profesional=profesional)
+        else:
+            pendiente.creada_en = timezone.now()
+            pendiente.save(update_fields=["creada_en"])
+        pendiente.tratamientos.set(tratamientos)
+        registrar(
+            accion=RegistroAuditoria.Accion.SOLICITAR_TRATAMIENTOS,
+            usuario=profesional.usuario,
+            recurso_tipo="solicitud_tratamientos",
+            recurso_id=pendiente.pk,
+            ip=ip,
+        )
+    return pendiente
+
+
+def _cerrar_solicitud(solicitud, *, admin, estado, accion, observacion, ip):
+    if solicitud.estado != SolicitudTratamientos.Estado.PENDIENTE:
+        raise ValidationError("Esta solicitud ya fue revisada.")
+    agrega, quita = solicitud.diferencia()
+    solicitud.estado = estado
+    solicitud.revisada_por = admin
+    solicitud.revisada_en = timezone.now()
+    if observacion is not None:
+        solicitud.observacion = observacion.strip()
+    solicitud.save(update_fields=["estado", "revisada_por", "revisada_en", "observacion"])
+    registrar(
+        accion=accion,
+        usuario=admin,
+        recurso_tipo="solicitud_tratamientos",
+        recurso_id=solicitud.pk,
+        ip=ip,
+        detalle={"agrega": [t.nombre for t in agrega], "quita": [t.nombre for t in quita]},
+    )
+
+
+def aprobar_solicitud_tratamientos(*, solicitud, admin, observacion=None, ip=None) -> None:
+    """Desde ahora los pacientes ven la lista nueva y la reserva ofrece solo esos."""
+    with transaction.atomic():
+        _cerrar_solicitud(
+            solicitud,
+            admin=admin,
+            estado=SolicitudTratamientos.Estado.APROBADA,
+            accion=RegistroAuditoria.Accion.APROBAR_TRATAMIENTOS,
+            observacion=observacion,
+            ip=ip,
+        )
+        solicitud.profesional.tratamientos.set(solicitud.tratamientos.all())
+
+
+def rechazar_solicitud_tratamientos(*, solicitud, admin, observacion=None, ip=None) -> None:
+    """La lista aprobada no cambia; el podólogo ve el rechazo y la observación en su perfil."""
+    with transaction.atomic():
+        _cerrar_solicitud(
+            solicitud,
+            admin=admin,
+            estado=SolicitudTratamientos.Estado.RECHAZADA,
+            accion=RegistroAuditoria.Accion.RECHAZAR_TRATAMIENTOS,
+            observacion=observacion,
+            ip=ip,
+        )
 
 
 def agregar_certificacion(*, profesional, nombre, institucion, anio, archivo) -> Certificacion:

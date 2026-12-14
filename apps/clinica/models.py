@@ -52,6 +52,100 @@ class Consentimiento(models.Model):
         return usuario.is_authenticated and self.paciente_id == usuario.pk
 
 
+class VersionConsentimiento(models.Model):
+    """Texto de un consentimiento, por versiones. El administrador lo redacta como borrador
+    (cláusula por cláusula) y lo publica; desde ese momento no cambia, porque cada aceptación
+    guarda el número de la versión que el paciente leyó. Para cambiar una cláusula (por
+    ejemplo, por una ley nueva) se publica una versión nueva, y quienes aceptaron una anterior
+    deben aceptar la nueva para volver a reservar."""
+
+    class Estado(models.TextChoices):
+        BORRADOR = "borrador", "Borrador"
+        PUBLICADA = "publicada", "Publicada"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    tipo = models.CharField(
+        max_length=40,
+        choices=Consentimiento.Tipo.choices,
+        default=Consentimiento.Tipo.TRATAMIENTO_DATOS,
+    )
+    version = models.CharField("versión", max_length=20, help_text="Por ejemplo, v2.")
+    motivo = models.CharField(
+        max_length=200,
+        blank=True,
+        help_text="Por qué cambia. Lo ven los pacientes, p. ej. «Adecuación a la Ley N° 21.719».",
+    )
+    estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.BORRADOR)
+    creada_en = models.DateTimeField(default=timezone.now, editable=False)
+    publicada_en = models.DateTimeField(null=True, blank=True, editable=False)
+    publicada_por = models.ForeignKey(
+        "cuentas.Usuario",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        editable=False,
+    )
+
+    class Meta:
+        verbose_name = "versión del acta de consentimiento"
+        verbose_name_plural = "versiones del acta de consentimiento"
+        ordering = ["tipo", "-creada_en"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tipo", "version"], name="version_consentimiento_unica"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(estado="borrador", publicada_en__isnull=True)
+                | models.Q(estado="publicada", publicada_en__isnull=False),
+                name="version_consentimiento_publicacion_valida",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.get_tipo_display()} {self.version} ({self.get_estado_display().lower()})"
+
+    @property
+    def publicada(self) -> bool:
+        return self.estado == self.Estado.PUBLICADA
+
+
+class ClausulaConsentimiento(models.Model):
+    """Una cláusula del acta. En el texto, una línea en blanco separa párrafos, las líneas que
+    empiezan con «- » forman una lista y «{consulta}» se reemplaza por el nombre y la ubicación
+    de la consulta."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    version = models.ForeignKey(
+        VersionConsentimiento, on_delete=models.CASCADE, related_name="clausulas"
+    )
+    orden = models.PositiveSmallIntegerField(default=1)
+    titulo = models.CharField("título", max_length=120)
+    texto = models.TextField()
+
+    class Meta:
+        verbose_name = "cláusula"
+        verbose_name_plural = "cláusulas"
+        ordering = ["orden", "titulo"]
+
+    def __str__(self):
+        return f"{self.orden}. {self.titulo}"
+
+    def bloques(self, consulta: str = "") -> list[tuple[str, object]]:
+        """[("p", texto) | ("ul", [ítems])] para dibujar la cláusula sin HTML del administrador."""
+        texto = self.texto.replace("{consulta}", consulta).replace("\r\n", "\n")
+        bloques = []
+        for parrafo in (p.strip() for p in texto.split("\n\n")):
+            if not parrafo:
+                continue
+            lineas = [linea.strip() for linea in parrafo.splitlines() if linea.strip()]
+            if all(linea.startswith("- ") for linea in lineas):
+                bloques.append(("ul", [linea[2:].strip() for linea in lineas]))
+            else:
+                bloques.append(("p", " ".join(lineas)))
+        return bloques
+
+
 class FichaClinica(models.Model):
     """Ficha podológica del paciente: una por paciente, compartida por quienes lo atienden.
 

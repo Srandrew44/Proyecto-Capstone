@@ -5,7 +5,7 @@
 {% block contenido %}
   {% if not consentimiento %}
     <div class="alert alert-warning" id="aviso-consentimiento">{% include "web/parciales/icono.html" with nombre="balanza" clase="h-5 w-5 shrink-0" %}<div>
-      Para confirmar una reserva primero debes aceptar el <a href="{% url 'web:paciente-consentimiento' %}">consentimiento informado</a>.
+      {% if consentimiento_desactualizado %}Actualizamos el consentimiento informado: para confirmar una reserva primero debes <a href="{% url 'web:paciente-consentimiento' %}">revisar y aceptar la nueva versión</a>.{% else %}Para confirmar una reserva primero debes aceptar el <a href="{% url 'web:paciente-consentimiento' %}">consentimiento informado</a>.{% endif %}
     </div></div>
   {% endif %}
   <div id="flujo-reserva">{% include "web/paciente/parciales/flujo_reserva.html" %}</div>

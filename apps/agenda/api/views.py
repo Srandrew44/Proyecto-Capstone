@@ -9,7 +9,7 @@ from rest_framework.views import APIView
 from apps.agenda import selectors, services
 from apps.agenda.horarios import horarios_libres
 from apps.auditoria.services import ip_de
-from apps.clinica.services import ConsentimientoRequerido
+from apps.clinica.services import ConsentimientoDesactualizado, ConsentimientoRequerido
 from apps.cuentas.api.views import a_error_drf
 from apps.cuentas.permissions import EsDuenoDelRecurso, EsPaciente, EsProfesional
 
@@ -93,6 +93,8 @@ class CitasView(APIView):
             cita = services.reservar_cita(
                 paciente=request.user.paciente, ip=ip_de(request), **serializer.validated_data
             )
+        except ConsentimientoDesactualizado as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_403_FORBIDDEN)
         except ConsentimientoRequerido:
             return Response(
                 {"detail": "Debes aceptar el consentimiento de datos para reservar."},

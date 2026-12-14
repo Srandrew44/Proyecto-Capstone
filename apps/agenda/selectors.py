@@ -29,6 +29,17 @@ def profesionales_para_reservar():
     return profesionales_activos().filter(disponibilidades__activa=True).distinct()
 
 
+def tratamientos_de(profesional):
+    """Lo que se le puede reservar: los tratamientos aprobados por el administrador. Un podólogo
+    sin lista aprobada (recién creado, por ejemplo) ofrece todo el catálogo."""
+    aprobados = tratamientos_activos().filter(profesionales=profesional)
+    return aprobados if aprobados.exists() else tratamientos_activos()
+
+
+def realiza(profesional, tratamiento) -> bool:
+    return tratamientos_de(profesional).filter(pk=tratamiento.pk).exists()
+
+
 def tiene_horario(profesional) -> bool:
     return profesional.disponibilidades.filter(activa=True).exists()
 

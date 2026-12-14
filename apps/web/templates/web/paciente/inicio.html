@@ -4,13 +4,17 @@
 {% block encabezado %}Hola, {{ user.nombre }}{% endblock %}
 {% block bajada %}Tu panel de paciente{% endblock %}
 {% block acciones %}
-  {% if consentimiento %}<span class="badge badge-success">Consentimiento vigente</span>{% else %}<span class="badge badge-warning">Falta consentimiento</span>{% endif %}
+  {% if consentimiento %}<span class="badge badge-success">Consentimiento vigente</span>{% elif consentimiento_desactualizado %}<span class="badge badge-warning">Consentimiento por actualizar</span>{% else %}<span class="badge badge-warning">Falta consentimiento</span>{% endif %}
   <a href="{% url 'web:paciente-reservar' %}" class="btn btn-primary btn-sm">+ Reservar hora</a>
 {% endblock %}
 {% block contenido %}
   {% if not consentimiento %}
     <div class="alert alert-warning">{% include "web/parciales/icono.html" with nombre="balanza" clase="h-5 w-5 shrink-0" %}<div>
-      <strong>Antes de reservar</strong> necesitas aceptar el consentimiento para el tratamiento de tus datos de salud.
+      {% if consentimiento_desactualizado %}
+        <strong>Actualizamos el consentimiento informado.</strong> Revísalo y acéptalo para seguir reservando horas; tus citas ya reservadas se mantienen.
+      {% else %}
+        <strong>Antes de reservar</strong> necesitas aceptar el consentimiento para el tratamiento de tus datos de salud.
+      {% endif %}
       <a href="{% url 'web:paciente-consentimiento' %}">Revisarlo ahora</a>.
     </div></div>
   {% endif %}

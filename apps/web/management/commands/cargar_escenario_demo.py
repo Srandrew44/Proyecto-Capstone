@@ -17,6 +17,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
+from apps.agenda import selectors as agenda_selectors
 from apps.agenda import services as agenda
 from apps.agenda.horarios import horarios_libres
 from apps.agenda.models import Cita, Tratamiento
@@ -423,12 +424,13 @@ class Command(BaseCommand):
     def _futuras(self, profesionales, pacientes) -> int:
         """Reserva con el servicio real: valida el horario y programa los correos."""
         hoy = timezone.localdate()
-        tratamientos = list(Tratamiento.objects.all())
         reservadas = 0
         for profesional, indices in zip(profesionales, ATIENDE, strict=True):
+            # Uno de los que realiza: la reserva solo acepta tratamientos aprobados.
+            tratamiento = agenda_selectors.tratamientos_de(profesional).order_by("nombre").first()
             libres = horarios_libres(
                 profesional=profesional,
-                tratamiento=tratamientos[0],
+                tratamiento=tratamiento,
                 desde=hoy + timedelta(days=2),
                 hasta=hoy + timedelta(days=12),
             )
@@ -436,7 +438,7 @@ class Command(BaseCommand):
                 agenda.reservar_cita(
                     paciente=paciente,
                     profesional=profesional,
-                    tratamiento=tratamientos[0],
+                    tratamiento=tratamiento,
                     inicio=inicio,
                     comentarios_paciente="Cita de demostración.",
                     # Confirmadas: nadie pagará estas citas en Webpay (si no, vencerían).

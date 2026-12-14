@@ -1,7 +1,7 @@
 {% extends plantilla_base %}
 {% load mypodo %}
-{# Perfil público del podólogo: solo datos profesionales y lo que el administrador verificó.
-   Nunca RUT, teléfono, correo ni los documentos de respaldo. #}
+{% comment %}Perfil público del podólogo: solo datos profesionales y lo que el administrador verificó.
+   Nunca RUT, teléfono, correo ni los documentos de respaldo.{% endcomment %}
 {% block titulo %}{{ profesional.usuario.nombre }} {{ profesional.usuario.apellido }}{% endblock %}
 {% block descripcion %}{{ profesional.usuario.nombre }} {{ profesional.usuario.apellido }}{% if profesional.especialidad %}, {{ profesional.especialidad }}{% endif %}: formación, certificaciones verificadas y tratamientos que realiza en {{ consulta.nombre }}. Reserva tu hora en línea con MyPodo.{% endblock %}
 {% block encabezado %}Perfil profesional{% endblock %}

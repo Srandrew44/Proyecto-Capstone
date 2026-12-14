@@ -9,7 +9,24 @@ from django.db.models import Exists, OuterRef
 from apps.agenda.models import Cita
 from apps.cuentas.models import Paciente, Usuario
 
-from .models import AtencionClinica, Consentimiento, Derivacion, FichaClinica, clave_marca
+from .models import (
+    AtencionClinica,
+    Consentimiento,
+    Derivacion,
+    FichaClinica,
+    VersionConsentimiento,
+    clave_marca,
+)
+
+# Versión del texto cuando no hay ninguna publicada en la base. El acta de tratamiento de datos
+# se publica desde el panel de administración (VersionConsentimiento); la del asistente vive
+# en el código. La versión la fija el servidor, no el cliente, para que quede registrado qué
+# texto se mostró realmente.
+VERSION_TEXTO = {
+    Consentimiento.Tipo.TRATAMIENTO_DATOS: "v1",
+    # v2: las fotos ya no dependen de él; autoriza usar los antecedentes de la ficha.
+    Consentimiento.Tipo.USO_CHATBOT: "v2",
+}
 
 
 def consentimientos_de(usuario):
@@ -18,8 +35,35 @@ def consentimientos_de(usuario):
 
 
 def tiene_consentimiento_vigente(paciente_id, tipo) -> bool:
+    """Aceptado y no revocado, de cualquier versión. Basta para atender y llevar la ficha."""
     return Consentimiento.objects.filter(
         paciente_id=paciente_id, tipo=tipo, revocado_en__isnull=True
+    ).exists()
+
+
+def version_vigente(tipo):
+    """La última versión publicada del acta, con sus cláusulas; None si no hay en la base."""
+    return (
+        VersionConsentimiento.objects.filter(
+            tipo=tipo, estado=VersionConsentimiento.Estado.PUBLICADA
+        )
+        .order_by("-publicada_en")
+        .first()
+    )
+
+
+def version_texto_vigente(tipo) -> str:
+    vigente = version_vigente(tipo)
+    return vigente.version if vigente else VERSION_TEXTO[tipo]
+
+
+def consentimiento_al_dia(paciente_id, tipo) -> bool:
+    """Vigente y de la versión publicada hoy. Se exige para reservar horas nuevas."""
+    return Consentimiento.objects.filter(
+        paciente_id=paciente_id,
+        tipo=tipo,
+        revocado_en__isnull=True,
+        version_texto=version_texto_vigente(tipo),
     ).exists()
 
 
