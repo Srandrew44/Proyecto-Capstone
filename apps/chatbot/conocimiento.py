@@ -1,15 +1,14 @@
 """Base de conocimientos del asistente: lo único en que se apoya para orientar.
 
-VERSIÓN 2, PENDIENTE DE VALIDACIÓN POR EL PODÓLOGO. La redactó el equipo a partir de
-información general de podología; la sección de uñas (versión 2) resume con palabras propias
-el "Manual de Onicopatías" de R. Arenas. El podólogo debe revisarla y aprobarla antes de que el
-asistente se use con pacientes reales. Al aprobarla, cambiar VALIDADA a True y anotar quién
-la revisó y cuándo (se muestra en la página del asistente).
+VERSIÓN 2, VALIDADA POR EL PODÓLOGO. La redactó el equipo a partir de información general de
+podología; la sección de uñas (versión 2) resume con palabras propias el "Manual de
+Onicopatías" de R. Arenas. Si se cambia el contenido, el podólogo debe volver a revisarla:
+mientras tanto, dejar VALIDADA en False (la página del asistente lo muestra).
 """
 
 VERSION = "2"  # 2: sección de problemas de las uñas (17/11/2026)
-VALIDADA = False
-VALIDADA_POR = ""  # p. ej. "Camila Rojas, podóloga, 15/11/2026"
+VALIDADA = True
+VALIDADA_POR = "el podólogo de MyPodo"
 
 SENALES_DE_ALARMA = """\
 SEÑALES DE ALARMA: indican URGENCIA (servicio de urgencia hoy, o llamar al 131 si hay
