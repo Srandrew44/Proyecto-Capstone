@@ -27,7 +27,7 @@
       <div class="mt-4 flex flex-wrap gap-8 border-t border-borde pt-4">
         <div><p class="text-sm text-texto-tenue">Tratamiento</p><p class="font-medium">{{ proxima.tratamiento.nombre }}</p></div>
         <div><p class="text-sm text-texto-tenue">Profesional</p><p class="font-medium">{{ proxima.profesional.usuario.nombre }} {{ proxima.profesional.usuario.apellido }}</p></div>
-        <div><p class="text-sm text-texto-tenue">Lugar</p><p class="font-medium">{{ consulta.nombre }}{% if consulta.direccion %}<br>{{ consulta.direccion }}{% if consulta.comuna %}, {{ consulta.comuna }}{% endif %}{% endif %}</p></div>
+        <div><p class="text-sm text-texto-tenue">Lugar</p><p class="font-medium">{{ consulta.nombre }}{% if consulta.ubicacion %}<br>{{ consulta.ubicacion }}{% endif %}</p></div>
         <div><p class="text-sm text-texto-tenue">Valor</p><p class="font-medium">{{ proxima.precio|pesos }}</p></div>
       </div>
       {% if consulta.indicaciones %}<p class="mt-3 text-sm text-texto-secundario">{{ consulta.indicaciones }}</p>{% endif %}

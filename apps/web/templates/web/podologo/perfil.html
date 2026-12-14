@@ -20,7 +20,7 @@
         <h3 class="mb-2 font-titulo text-sm font-semibold text-primario-oscuro">Consulta</h3>
         <ul class="detail-list">
           <li><span class="detail-label">Nombre</span><span class="detail-value">{{ consulta.nombre }}</span></li>
-          <li><span class="detail-label">Dirección</span><span class="detail-value">{{ consulta.direccion|default:"Sin configurar" }}{% if consulta.comuna %}, {{ consulta.comuna }}{% endif %}</span></li>
+          <li><span class="detail-label">Dirección</span><span class="detail-value">{{ consulta.ubicacion|default:"Sin configurar" }}</span></li>
           <li><span class="detail-label">Indicaciones</span><span class="detail-value">{{ consulta.indicaciones|default:"—" }}</span></li>
         </ul>
       </div>

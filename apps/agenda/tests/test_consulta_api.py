@@ -1,5 +1,9 @@
+from datetime import time
+
 import pytest
 
+from apps.agenda.selectors import datos_consulta, horario_atencion
+from apps.agenda.tests.factories import DisponibilidadFactory
 from apps.cuentas.tests.factories import CLAVE, PacienteFactory, ProfesionalFactory
 
 pytestmark = pytest.mark.django_db
@@ -34,4 +38,49 @@ def test_cualquier_usuario_con_sesion_ve_la_consulta(api_client, settings, fabri
         "telefono": "+56 2 2345 6789",
         "correo": "contacto@consulta.example",
         "horario": "Lunes a viernes de 9:00 a 18:00",
+        "ubicacion": "Av. Siempre Viva 742, Ñuñoa",
     }
+
+
+def _tramo(profesional, dia, inicio, fin, **extra):
+    DisponibilidadFactory(
+        profesional=profesional,
+        dia_semana=dia,
+        hora_inicio=time(*inicio),
+        hora_fin=time(*fin),
+        **extra,
+    )
+
+
+def test_sin_horario_configurado_se_calcula_desde_los_podologos(settings):
+    settings.CONSULTA_HORARIO = ""
+    uno, otro = ProfesionalFactory(), ProfesionalFactory()
+    for dia in range(5):
+        _tramo(uno, dia, (9, 0), (14, 0))
+        _tramo(otro, dia, (13, 0), (19, 30))
+    _tramo(uno, 5, (9, 0), (13, 0))
+    _tramo(otro, 6, (10, 0), (12, 0), activa=False)  # inactivo: no cuenta
+    assert datos_consulta()["horario"] == (
+        "Lunes a viernes de 9:00 a 19:30 · Sábado de 9:00 a 13:00"
+    )
+
+
+def test_el_horario_calculado_separa_dias_con_horas_distintas(settings):
+    settings.CONSULTA_HORARIO = ""
+    podologo = ProfesionalFactory()
+    _tramo(podologo, 0, (9, 0), (18, 0))
+    _tramo(podologo, 1, (9, 0), (18, 0))
+    _tramo(podologo, 3, (9, 0), (18, 0))
+    assert horario_atencion() == "Lunes y martes de 9:00 a 18:00 · Jueves de 9:00 a 18:00"
+
+
+def test_el_horario_configurado_manda_sobre_el_calculado(settings):
+    settings.CONSULTA_HORARIO = "Previa reserva"
+    _tramo(ProfesionalFactory(), 0, (9, 0), (18, 0))
+    assert datos_consulta()["horario"] == "Previa reserva"
+
+
+def test_sin_direccion_la_ubicacion_es_la_comuna(settings):
+    settings.CONSULTA_DIRECCION = ""
+    settings.CONSULTA_COMUNA = "Providencia, Santiago"
+    assert datos_consulta()["ubicacion"] == "Providencia, Santiago"
