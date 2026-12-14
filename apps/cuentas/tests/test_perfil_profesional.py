@@ -269,3 +269,11 @@ def test_la_portada_y_la_reserva_enlazan_al_perfil(podologo):
     paciente = PacienteFactory()
     html = _cliente(paciente.usuario).get(reverse("web:paciente-reservar")).content.decode()
     assert url in html
+
+
+def test_el_panel_no_muestra_los_grupos_que_no_se_usan():
+    cliente = _cliente(_admin())
+    assert "Grupos" not in cliente.get(reverse("admin:index")).content.decode()
+    usuario = UsuarioFactory()
+    ficha = cliente.get(reverse("admin:cuentas_usuario_change", args=[usuario.pk]))
+    assert ficha.status_code == 200 and 'name="groups"' not in ficha.content.decode()

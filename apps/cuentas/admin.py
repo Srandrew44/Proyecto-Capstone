@@ -14,6 +14,7 @@ from django.contrib import admin, messages
 from django.contrib.admin.exceptions import NotRegistered
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.forms import UserChangeForm, UserCreationForm
+from django.contrib.auth.models import Group
 from django.contrib.auth.password_validation import validate_password
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
@@ -123,7 +124,7 @@ class UsuarioAdmin(UserAdmin):
         ("Datos personales", {"fields": ("nombre", "apellido", "telefono", "rol")}),
         (
             "Permisos",
-            {"fields": ("is_active", "is_staff", "is_superuser", "groups", "user_permissions")},
+            {"fields": ("is_active", "is_staff", "is_superuser")},
         ),
         ("Fechas", {"fields": ("last_login", "fecha_registro")}),
     )
@@ -429,6 +430,13 @@ class CertificacionAdmin(admin.ModelAdmin):
 # el proxy DispositivoVerificacion, con el mismo admin del plugin pero con nombres en español.
 try:
     admin.site.unregister(TOTPDevice)
+except NotRegistered:
+    pass
+
+# Los grupos de Django no se usan: lo que puede hacer cada cuenta lo decide su rol (paciente,
+# podólogo o administrador) y el panel lo usan administradores con acceso total.
+try:
+    admin.site.unregister(Group)
 except NotRegistered:
     pass
 
