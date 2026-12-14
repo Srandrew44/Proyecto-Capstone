@@ -362,3 +362,26 @@ def test_cargar_historial_da_citas_pasadas_a_cada_podologo(settings):
     assert not Cita.objects.filter(pk__in=antes).exists()
     assert not AtencionClinica.objects.filter(cita_id__in=antes).exists()
     assert historial.filter(estado=Cita.Estado.REALIZADA, atencion__isnull=False).exists()
+
+
+def test_cargar_pacientes_crea_seis_con_consentimiento_y_no_duplica():
+    from apps.cuentas.models import Paciente
+    from apps.web.management.commands.cargar_pacientes import DOMINIO
+
+    salida = StringIO()
+    call_command("cargar_pacientes", stdout=salida)
+    pacientes = Paciente.objects.filter(usuario__email__endswith="@" + DOMINIO)
+    assert pacientes.count() == 6
+    assert "rosa.valenzuela@correodemo.cl" in salida.getvalue()
+    for paciente in pacientes:
+        assert paciente.consentimientos.filter(
+            tipo="tratamiento_datos", revocado_en__isnull=True
+        ).exists()
+    # La contraseña mostrada sirve para entrar.
+    linea = next(x for x in salida.getvalue().splitlines() if "rosa.valenzuela" in x)
+    assert Client().login(email="rosa.valenzuela@correodemo.cl", password=linea.split()[-1])
+
+    salida = StringIO()
+    call_command("cargar_pacientes", stdout=salida)
+    assert pacientes.count() == 6
+    assert "Pacientes creados: 0." in salida.getvalue()
