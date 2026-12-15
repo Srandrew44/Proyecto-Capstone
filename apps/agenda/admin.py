@@ -91,7 +91,13 @@ class CitaAdmin(admin.ModelAdmin):
     list_select_related = ("paciente__usuario", "profesional__usuario", "tratamiento")
     date_hierarchy = "inicio"
     ordering = ("-inicio",)
-    search_fields = ("paciente__usuario__email", "paciente__usuario__apellido")
+    search_fields = (
+        "paciente__usuario__nombre",
+        "paciente__usuario__apellido",
+        "paciente__usuario__email",
+        "profesional__usuario__nombre",
+        "profesional__usuario__apellido",
+    )
 
     def has_add_permission(self, request):
         return False

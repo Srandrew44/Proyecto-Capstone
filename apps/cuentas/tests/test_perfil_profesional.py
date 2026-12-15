@@ -277,3 +277,19 @@ def test_el_panel_no_muestra_los_grupos_que_no_se_usan():
     usuario = UsuarioFactory()
     ficha = cliente.get(reverse("admin:cuentas_usuario_change", args=[usuario.pk]))
     assert ficha.status_code == 200 and 'name="groups"' not in ficha.content.decode()
+
+
+def test_el_panel_muestra_nombres_y_no_correos():
+    profesional = ProfesionalFactory(
+        usuario__nombre="Agustín", usuario__apellido="Salinas", usuario__email="ag@ejemplo.cl"
+    )
+    paciente = PacienteFactory(
+        usuario__nombre="Rosa", usuario__apellido="Valenzuela", usuario__email="rosa@ejemplo.cl"
+    )
+    assert str(profesional) == "Agustín Salinas" and str(paciente) == "Rosa Valenzuela"
+    CitaFactory(profesional=profesional, paciente=paciente)
+    html = _cliente(_admin()).get(reverse("admin:agenda_cita_changelist")).content.decode()
+    assert "Agustín Salinas" in html and "Rosa Valenzuela" in html
+    assert "ag@ejemplo.cl" not in html and "rosa@ejemplo.cl" not in html
+    # Una cuenta sin nombre se sigue reconociendo por su correo.
+    assert str(UsuarioFactory(nombre="", apellido="", email="sin@ejemplo.cl")) == "sin@ejemplo.cl"
