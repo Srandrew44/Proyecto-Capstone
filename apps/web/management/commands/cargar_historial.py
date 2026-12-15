@@ -14,7 +14,12 @@ salta, así que se puede correr más de una vez. Con --rehacer se borra antes el
 cargado (citas, atenciones, derivaciones y marcas del dibujo que agregaron); la auditoría es de
 solo escritura y conserva lo que registró.
 
+Con --agregar N se suman N citas más a cada podólogo aunque ya tenga historial: cada una en un
+día en que ese podólogo no tiene otra cita, con realizadas (algunas reagendadas), una cancelada
+y una inasistencia.
+
     docker compose run --rm -e DATABASE_URL web python manage.py cargar_historial --rehacer
+    docker compose run --rm -e DATABASE_URL web python manage.py cargar_historial --agregar 6
 """
 
 import math
@@ -39,6 +44,7 @@ MARCA = "Historial de presentación."
 SEPARACION = timedelta(days=14)  # mínimo entre dos citas del mismo paciente
 SEMANAS_MIN = 8
 SEMANAS_MAX = 26
+SEMANAS_MAX_AGREGAR = 52
 REALIZADAS = 6
 REAGENDADAS = 2  # de las realizadas
 CANCELADAS = 2
@@ -61,6 +67,12 @@ class Command(Escenario):
         parser.add_argument(
             "--semanas", type=int, help="Semanas hacia atrás (por defecto, según los pacientes)."
         )
+        parser.add_argument(
+            "--agregar",
+            type=int,
+            metavar="N",
+            help="Suma N citas más a cada podólogo, aunque ya tenga historial (mínimo 3).",
+        )
 
     def handle(self, *args, **opciones):
         self.azar = random.Random()
@@ -77,6 +89,11 @@ class Command(Escenario):
                 "Ningún paciente aceptó el consentimiento de tratamiento de datos: solo se "
                 "crean citas canceladas y de inasistencia, sin atenciones."
             )
+        self.agregar = opciones.get("agregar")
+        if self.agregar is not None and self.agregar < 3:
+            raise CommandError("--agregar necesita al menos 3 citas por podólogo.")
+        if self.agregar and opciones["rehacer"]:
+            raise CommandError("Usa --agregar o --rehacer, no ambos.")
         with transaction.atomic():
             if opciones["rehacer"]:
                 borradas = self._borrar_historial()
@@ -85,7 +102,9 @@ class Command(Escenario):
             profesionales = []
             for profesional in agenda.profesionales_para_reservar():
                 nombre = f"{profesional.usuario.nombre} {profesional.usuario.apellido}"
-                if historial.filter(profesional=profesional).exists():
+                if self.agregar:
+                    profesionales.append(profesional)
+                elif historial.filter(profesional=profesional).exists():
                     self.stdout.write(f"  {nombre}: ya tenía su historial, no se modifica.")
                 else:
                     profesionales.append(profesional)
@@ -93,7 +112,7 @@ class Command(Escenario):
                 self.stdout.write(self.style.SUCCESS("No hay podólogos sin historial."))
                 return
             semanas = opciones["semanas"] or self._semanas(
-                len(profesionales), len(pacientes), len(con_consentimiento)
+                len(profesionales), len(pacientes), len(con_consentimiento), self.agregar
             )
             self.stdout.write(
                 f"{len(pacientes)} pacientes ({len(con_consentimiento)} con consentimiento), "
@@ -101,24 +120,57 @@ class Command(Escenario):
             )
             planes = self._planificar(profesionales, semanas, pacientes, con_consentimiento)
             self._crear(planes)
+        faltan = False
         for profesional in profesionales:
             nombre = f"{profesional.usuario.nombre} {profesional.usuario.apellido}"
             suyas = [p for p in planes if p[0] == profesional]
             hechas = sum(1 for p in suyas if p[4] == Cita.Estado.REALIZADA)
-            self.stdout.write(f"  {nombre}: {len(suyas)} citas, {hechas} realizadas.")
+            canceladas = sum(1 for p in suyas if p[4] == Cita.Estado.CANCELADA)
+            self.stdout.write(
+                f"  {nombre}: {len(suyas)} citas (realizadas: {hechas}, canceladas: {canceladas})."
+            )
+            faltan = faltan or (self.agregar and len(suyas) < self.agregar)
+        if faltan:
+            self.stdout.write(
+                self.style.WARNING(
+                    "A algunos podólogos les faltaron citas por falta de pacientes libres: "
+                    "vuelve a correrlo con --semanas mayor."
+                )
+            )
         self.stdout.write(self.style.SUCCESS(f"Historial cargado: {len(planes)} citas."))
 
     # --- planificación ---
 
     @staticmethod
-    def _semanas(profesionales, pacientes, con_consentimiento) -> int:
+    def _rondas(agregar, con_consentimiento):
+        """Estados a repartir por podólogo: realizadas, canceladas e inasistencias."""
+        if agregar:
+            realizadas, canceladas, no_asistio = agregar - 2, 1, 1
+        else:
+            realizadas, canceladas, no_asistio = REALIZADAS, CANCELADAS, NO_ASISTIO
+        rondas = [Cita.Estado.REALIZADA] * realizadas if con_consentimiento else []
+        return rondas + [Cita.Estado.CANCELADA] * canceladas + [Cita.Estado.NO_ASISTIO] * no_asistio
+
+    @staticmethod
+    def _semanas(profesionales, pacientes, con_consentimiento, agregar=None) -> int:
         """Ventana para que cada paciente quepa con SEPARACION entre citas. Las fechas salen al
-        azar y no quedan apretadas, así que se deja la mitad más de lo justo."""
-        por_paciente = profesionales * (REALIZADAS + CANCELADAS + NO_ASISTIO) / pacientes
+        azar y no quedan apretadas, así que se deja la mitad más de lo justo. Al agregar se
+        cuentan también las citas que los pacientes ya tienen."""
+        por_cita = (agregar or REALIZADAS + CANCELADAS + NO_ASISTIO) * profesionales
+        realizadas = (agregar - 2 if agregar else REALIZADAS) * profesionales
+        previas = 0
+        if agregar:
+            previas = (
+                Cita.objects.filter(inicio__lt=timezone.now())
+                .exclude(estado=Cita.Estado.CANCELADA)
+                .count()
+            )
+        por_paciente = (por_cita + previas) / pacientes
         if con_consentimiento:
-            por_paciente = max(por_paciente, profesionales * REALIZADAS / con_consentimiento)
+            por_paciente = max(por_paciente, (realizadas + previas) / con_consentimiento)
         semanas = math.ceil(por_paciente * SEPARACION.days * 1.5 / 7)
-        return min(SEMANAS_MAX, max(SEMANAS_MIN, semanas))
+        tope = SEMANAS_MAX_AGREGAR if agregar else SEMANAS_MAX
+        return min(tope, max(SEMANAS_MIN, semanas))
 
     def _planificar(self, profesionales, semanas, pacientes, con_consentimiento):
         """Primero las realizadas de todos (por turnos, para repartir a los pacientes con
@@ -129,8 +181,7 @@ class Command(Escenario):
         for lista in espacios.values():
             self.azar.shuffle(lista)
         ocupados = {p.pk: [] for p in profesionales}
-        rondas = [Cita.Estado.REALIZADA] * REALIZADAS if con_consentimiento else []
-        rondas += [Cita.Estado.CANCELADA] * CANCELADAS + [Cita.Estado.NO_ASISTIO] * NO_ASISTIO
+        rondas = self._rondas(self.agregar, con_consentimiento)
         planes = []
         for estado in rondas:
             candidatos = con_consentimiento if estado == Cita.Estado.REALIZADA else pacientes
@@ -186,6 +237,8 @@ class Command(Escenario):
             # Las canceladas también cuentan: el plan aún no sabe cuál quedará cancelada.
             if any(i < fin + pausa and f > inicio - pausa for i, f in ocupados):
                 continue
+            if self.agregar and self._dia_ocupado(profesional, inicio, ocupados):
+                continue
             if Cita.objects.filter(
                 profesional=profesional, inicio__lt=fin + pausa, fin__gt=inicio - pausa
             ).exists():
@@ -198,6 +251,15 @@ class Command(Escenario):
             ocupados.append((inicio, fin))
             return inicio, tratamiento, paciente
         return None
+
+    @staticmethod
+    def _dia_ocupado(profesional, inicio, ocupados) -> bool:
+        """Al agregar, una cita por día: nada más ese día para el podólogo (en el plan o en la
+        base, incluso canceladas, para que el historial no se vea amontonado)."""
+        dia = timezone.localdate(inicio)
+        if any(timezone.localdate(i) == dia for i, _ in ocupados):
+            return True
+        return Cita.objects.filter(profesional=profesional, inicio__date=dia).exists()
 
     # --- escritura ---
 
@@ -227,6 +289,23 @@ class Command(Escenario):
             else:
                 cita.estado = estado
                 cita.save()
+
+    def _atender(self, cita):
+        self._cita_actual = cita
+        return super()._atender(cita)
+
+    def _dibujo(self, paciente):
+        # Una atención agregada antes de otras ya registradas no cambia el dibujo de los pies:
+        # el dibujo actual es el que dejó la última atención.
+        cita = getattr(self, "_cita_actual", None)
+        if (
+            cita is not None
+            and AtencionClinica.objects.filter(
+                ficha__paciente=paciente, cita__inicio__gt=cita.inicio
+            ).exists()
+        ):
+            return None
+        return super()._dibujo(paciente)
 
     def _registrar_reagendamiento(self, cita):
         """Como lo deja reagendar_cita: auditoría con la hora anterior (unos días antes)."""
