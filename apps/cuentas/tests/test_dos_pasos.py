@@ -228,6 +228,21 @@ def test_el_inicio_del_podologo_recomienda_activarla_hasta_que_lo_hace():
     )
 
 
+def test_el_inicio_del_paciente_recomienda_activarla_hasta_que_lo_hace(settings):
+    paciente = PacienteFactory()
+    cliente = Client()
+    cliente.force_login(paciente.usuario)
+    inicio = reverse("web:paciente-inicio")
+    html = cliente.get(inicio).content.decode()
+    assert 'id="aviso-dos-pasos"' in html and "Te recomendamos activar" in html
+    assert "Recomendado:" in cliente.get(reverse("web:paciente-perfil")).content.decode()
+    _con_2fa(paciente.usuario)
+    assert 'id="aviso-dos-pasos"' not in cliente.get(inicio).content.decode()
+    settings.DOS_PASOS_ACTIVO = False
+    cliente.force_login(PacienteFactory().usuario)
+    assert 'id="aviso-dos-pasos"' not in cliente.get(inicio).content.decode()
+
+
 # --- interruptor general (DOS_PASOS_ACTIVO) ---
 
 

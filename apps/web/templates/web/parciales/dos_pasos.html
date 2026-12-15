@@ -19,7 +19,7 @@
       </form>
     </div>
   {% else %}
-    <p class="mb-4 text-sm text-texto-secundario">{% if user.rol == 'profesional' %}<strong>Recomendado para podólogos:</strong> tienes acceso a las fichas clínicas de tus pacientes. {% endif %}Además de la contraseña, al entrar se te pedirá un código de una app en tu teléfono. Así, aunque alguien conozca tu contraseña, no puede entrar.</p>
+    <p class="mb-4 text-sm text-texto-secundario">{% if user.rol == 'profesional' %}<strong>Recomendado para podólogos:</strong> tienes acceso a las fichas clínicas de tus pacientes. {% elif user.rol == 'paciente' %}<strong>Recomendado:</strong> tu cuenta guarda tu ficha clínica. {% endif %}Además de la contraseña, al entrar se te pedirá un código de una app en tu teléfono. Así, aunque alguien conozca tu contraseña, no puede entrar.</p>
     <a href="{% url 'web:dos-pasos-activar' %}" class="btn btn-primary btn-sm">Activar</a>
   {% endif %}
 </div>{% endif %}
