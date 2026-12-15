@@ -18,6 +18,9 @@
       <a href="{% url 'web:paciente-consentimiento' %}">Revisarlo ahora</a>.
     </div></div>
   {% endif %}
+  {% dos_pasos_estado user as dp %}{% if not dp.activa %}
+  <div class="alert alert-info mb-6" id="aviso-dos-pasos">{% include "web/parciales/icono.html" with nombre="candado" clase="h-5 w-5 shrink-0" %}<div class="flex-1"><strong>Te recomendamos activar la verificación en dos pasos.</strong> Tu cuenta guarda tu ficha clínica: con la verificación, aunque alguien conozca tu contraseña, no podrá entrar sin el código de tu teléfono.</div>{% if dp.disponible %}<a href="{% url 'web:dos-pasos-activar' %}" class="btn btn-primary btn-sm shrink-0">Activar</a>{% else %}<span class="badge badge-neutral shrink-0">Disponible pronto</span>{% endif %}</div>
+  {% endif %}
 
   <div class="card mb-6 border-l-4 border-l-primario" id="proxima-cita">
     {% if proxima %}

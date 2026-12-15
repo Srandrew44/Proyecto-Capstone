@@ -228,6 +228,22 @@ def test_el_inicio_del_podologo_recomienda_activarla_hasta_que_lo_hace():
     )
 
 
+def test_el_inicio_del_paciente_recomienda_activarla_hasta_que_lo_hace(settings):
+    paciente = PacienteFactory()
+    cliente = Client()
+    cliente.force_login(paciente.usuario)
+    inicio = reverse("web:paciente-inicio")
+    html = cliente.get(inicio).content.decode()
+    assert 'id="aviso-dos-pasos"' in html and "Te recomendamos activar" in html
+    assert "Recomendado:" in cliente.get(reverse("web:paciente-perfil")).content.decode()
+    _con_2fa(paciente.usuario)
+    assert 'id="aviso-dos-pasos"' not in cliente.get(inicio).content.decode()
+    settings.DOS_PASOS_ACTIVO = False
+    cliente.force_login(PacienteFactory().usuario)
+    html = cliente.get(inicio).content.decode()
+    assert 'id="aviso-dos-pasos"' in html and "Disponible pronto" in html
+
+
 # --- interruptor general (DOS_PASOS_ACTIVO) ---
 
 
@@ -244,16 +260,20 @@ def test_desactivada_en_el_sitio_se_entra_solo_con_la_clave(settings, fabrica, p
     assert respuesta.url != reverse("web:entrar-codigo")
     assert cliente.session["_auth_user_id"] == str(usuario.pk)
     html = cliente.get(reverse(perfil)).content.decode()
-    assert "dos pasos" not in html
+    # Se sigue recomendando, pero sin botón para activarla.
+    assert "Disponible pronto" in html and reverse("web:dos-pasos-activar") not in html
     assert cliente.get(reverse("web:dos-pasos-activar")).url == reverse(perfil)
     # El dispositivo se conserva: al reactivarla se vuelve a pedir el código.
     settings.DOS_PASOS_ACTIVO = True
     assert _entrar(usuario.email)[1].url == reverse("web:entrar-codigo")
 
 
-def test_desactivada_en_el_sitio_no_se_le_sugiere_al_podologo(settings):
+def test_desactivada_en_el_sitio_se_recomienda_sin_boton_para_activarla(settings):
     cliente = Client()
     cliente.force_login(ProfesionalFactory().usuario)
-    assert "aviso-dos-pasos" in cliente.get(reverse("web:podologo-inicio")).content.decode()
+    html = cliente.get(reverse("web:podologo-inicio")).content.decode()
+    assert "aviso-dos-pasos" in html and reverse("web:dos-pasos-activar") in html
     settings.DOS_PASOS_ACTIVO = False
-    assert "aviso-dos-pasos" not in cliente.get(reverse("web:podologo-inicio")).content.decode()
+    html = cliente.get(reverse("web:podologo-inicio")).content.decode()
+    assert "aviso-dos-pasos" in html and "Disponible pronto" in html
+    assert reverse("web:dos-pasos-activar") not in html

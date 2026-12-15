@@ -1,8 +1,8 @@
 {% load mypodo %}{% dos_pasos_estado user as dp %}
 {# Sección de "Mi perfil": activar, desactivar o renovar los códigos de la verificación en dos pasos. #}
-{% if dp.disponible %}<div class="card" id="dos-pasos">
-  <div class="card-header"><h2>Verificación en dos pasos</h2>{% if dp.activa %}<span class="badge badge-success">Activa</span>{% else %}<span class="badge badge-neutral">Desactivada</span>{% endif %}</div>
-  {% if dp.activa %}
+<div class="card" id="dos-pasos">
+  <div class="card-header"><h2>Verificación en dos pasos</h2>{% if not dp.disponible %}<span class="badge badge-neutral">Disponible pronto</span>{% elif dp.activa %}<span class="badge badge-success">Activa</span>{% else %}<span class="badge badge-neutral">Desactivada</span>{% endif %}</div>
+  {% if dp.disponible and dp.activa %}
     <p class="mb-4 text-sm text-texto-secundario">Al iniciar sesión se te pide, además de la contraseña, el código de tu app de autenticación. Te quedan <strong>{{ dp.quedan }}</strong> código{{ dp.quedan|pluralize }} de respaldo.</p>
     <div class="grid gap-5 sm:grid-cols-2">
       <form method="post" action="{% url 'web:dos-pasos-codigos' %}" class="grid gap-2">
@@ -19,7 +19,7 @@
       </form>
     </div>
   {% else %}
-    <p class="mb-4 text-sm text-texto-secundario">{% if user.rol == 'profesional' %}<strong>Recomendado para podólogos:</strong> tienes acceso a las fichas clínicas de tus pacientes. {% endif %}Además de la contraseña, al entrar se te pedirá un código de una app en tu teléfono. Así, aunque alguien conozca tu contraseña, no puede entrar.</p>
-    <a href="{% url 'web:dos-pasos-activar' %}" class="btn btn-primary btn-sm">Activar</a>
+    <p class="mb-4 text-sm text-texto-secundario">{% if user.rol == 'profesional' %}<strong>Recomendado para podólogos:</strong> tienes acceso a las fichas clínicas de tus pacientes. {% elif user.rol == 'paciente' %}<strong>Recomendado:</strong> tu cuenta guarda tu ficha clínica. {% endif %}Además de la contraseña, al entrar se te pedirá un código de una app en tu teléfono. Así, aunque alguien conozca tu contraseña, no puede entrar.</p>
+    {% if dp.disponible %}<a href="{% url 'web:dos-pasos-activar' %}" class="btn btn-primary btn-sm">Activar</a>{% else %}<p class="text-sm text-texto-tenue">Pronto podrás activarla desde aquí.</p>{% endif %}
   {% endif %}
-</div>{% endif %}
+</div>
