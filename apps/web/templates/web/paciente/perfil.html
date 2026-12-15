@@ -2,7 +2,7 @@
 {% load mypodo %}
 {% block titulo %}Mi perfil{% endblock %}
 {% block encabezado %}Mi perfil{% endblock %}
-{% block bajada %}{% dos_pasos_estado user as dp %}{% if dp.disponible %}Tus datos de contacto, tu contraseña y la verificación en dos pasos{% else %}Tus datos de contacto y tu contraseña{% endif %}{% endblock %}
+{% block bajada %}Tus datos de contacto, tu contraseña y la verificación en dos pasos{% endblock %}
 {% block contenido %}
   {% with paciente=user.paciente %}
   <div class="grid gap-5 lg:grid-cols-2">
