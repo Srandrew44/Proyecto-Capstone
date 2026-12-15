@@ -172,6 +172,29 @@ def test_el_podologo_sube_y_quita_su_foto(podologo):
     assert podologo.foto is None and podologo.foto_actualizada_en is None
 
 
+def test_el_admin_ve_y_quita_la_foto_de_un_podologo(podologo):
+    from apps.cuentas import services
+
+    services.cambiar_foto(profesional=podologo, archivo=_imagen())
+    cliente = _cliente(_admin())
+    url = reverse("admin:cuentas_profesional_change", args=[podologo.pk])
+    html = cliente.get(url).content.decode()
+    assert reverse("web:profesional-foto", args=[podologo.pk]) in html and "Quitar foto" in html
+
+    respuesta = cliente.post(url, {"_quitar_foto": "1"})
+    assert respuesta.status_code == 302
+    podologo.refresh_from_db()
+    assert podologo.foto is None and podologo.foto_actualizada_en is None
+    assert "Sin foto" in cliente.get(url).content.decode()
+
+    # También como acción desde la lista.
+    services.cambiar_foto(profesional=podologo, archivo=_imagen())
+    lista = reverse("admin:cuentas_profesional_changelist")
+    cliente.post(lista, {"action": "quitar_foto", "_selected_action": [str(podologo.pk)]})
+    podologo.refresh_from_db()
+    assert podologo.foto_actualizada_en is None
+
+
 def test_una_certificacion_subida_queda_en_revision_y_no_es_publica(podologo):
     cliente = _cliente(podologo.usuario)
     datos = {"nombre": "Diplomado en pie diabético", "institucion": "UC", "anio": "2021"}

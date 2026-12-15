@@ -80,6 +80,16 @@ def dar_de_baja(modeladmin, request, queryset):
         )
 
 
+@admin.action(description="Quitar la foto de perfil")
+def quitar_foto(modeladmin, request, queryset):
+    quitadas = 0
+    for profesional in queryset:
+        if profesional.foto_actualizada_en is not None or profesional.foto:
+            services.quitar_foto(profesional=profesional)
+            quitadas += 1
+    modeladmin.message_user(request, f"Fotos quitadas: {quitadas}.")
+
+
 @admin.action(description="Reactivar")
 def reactivar(modeladmin, request, queryset):
     total = 0
@@ -276,22 +286,54 @@ class ProfesionalAdmin(admin.ModelAdmin):
         "titulo",
         "activo",
         "con_horario",
+        "con_foto",
     )
     list_filter = ("usuario__is_active",)
     search_fields = ("usuario__email", "usuario__apellido", "numero_colegiado")
     list_select_related = ("usuario",)
     filter_horizontal = ("tratamientos",)
     inlines = [DisponibilidadInline, CertificacionInline]
-    actions = [dar_de_baja, reactivar]
+    actions = [dar_de_baja, reactivar, quitar_foto]
     fieldsets = (
         (None, {"fields": ("usuario", "especialidad", "pausa_entre_citas_min", "descripcion")}),
+        ("Foto de perfil (la ve el paciente)", {"fields": ("foto_actual",)}),
         (
             "Formación (la ve el paciente)",
             {"fields": ("titulo", "institucion_titulo", "anio_titulo", "numero_colegiado")},
         ),
         ("Tratamientos que realiza", {"fields": ("tratamientos",)}),
     )
-    readonly_fields = ("usuario",)
+    readonly_fields = ("usuario", "foto_actual")
+
+    @admin.display(boolean=True, description="con foto")
+    def con_foto(self, obj):
+        return obj.foto_actualizada_en is not None
+
+    @admin.display(description="foto")
+    def foto_actual(self, obj):
+        if obj is None or obj.foto_actualizada_en is None:
+            return "Sin foto: el paciente ve sus iniciales."
+        url = reverse("web:profesional-foto", args=[obj.pk])
+        return format_html(
+            '<img src="{}?v={}" alt="Foto de {}" width="120" height="120" '
+            'style="object-fit:cover;border-radius:12px;display:block;margin-bottom:8px">'
+            '<button type="submit" name="_quitar_foto" class="button" '
+            "onclick=\"return confirm('¿Quitar la foto de perfil?')\">Quitar foto</button>",
+            url,
+            int(obj.foto_actualizada_en.timestamp()),
+            obj.usuario,
+        )
+
+    def change_view(self, request, object_id, form_url="", extra_context=None):
+        # «Quitar foto» actúa solo sobre la foto, sin guardar el resto del formulario.
+        if request.method == "POST" and "_quitar_foto" in request.POST:
+            obj = self.get_object(request, object_id)
+            if obj is None or not self.has_change_permission(request, obj):
+                raise Http404
+            services.quitar_foto(profesional=obj)
+            self.message_user(request, f"Foto de {obj.usuario} quitada.")
+            return redirect(request.path)
+        return super().change_view(request, object_id, form_url, extra_context)
 
     @admin.display(boolean=True, description="activo")
     def activo(self, obj):
