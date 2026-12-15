@@ -364,6 +364,56 @@ def test_cargar_historial_da_citas_pasadas_a_cada_podologo(settings):
     assert historial.filter(estado=Cita.Estado.REALIZADA, atencion__isnull=False).exists()
 
 
+def test_cargar_historial_agregar_suma_citas_en_dias_distintos(settings):
+    from apps.web.management.commands.cargar_historial import MARCA, SEPARACION
+
+    TratamientoFactory(duracion_min=45)
+    for _ in range(3):
+        profesional = ProfesionalFactory()
+        for dia in range(5):
+            DisponibilidadFactory(
+                profesional=profesional, dia_semana=dia, hora_inicio=time(9), hora_fin=time(18)
+            )
+    for _ in range(12):
+        ConsentimientoFactory()
+    call_command("cargar_historial", stdout=StringIO())
+    historial = Cita.objects.filter(comentarios_paciente=MARCA)
+    antes = {p.pk: historial.filter(profesional=p).count() for p in Profesional.objects.all()}
+    previas = set(historial.values_list("pk", flat=True))
+
+    salida = StringIO()
+    call_command("cargar_historial", "--agregar", "6", stdout=salida)
+    nuevas = historial.exclude(pk__in=previas)
+    for profesional in Profesional.objects.all():
+        suyas = nuevas.filter(profesional=profesional)
+        assert suyas.count() == 6, salida.getvalue()
+        assert historial.filter(profesional=profesional).count() == antes[profesional.pk] + 6
+        assert suyas.filter(estado=Cita.Estado.CANCELADA).count() == 1
+        assert suyas.filter(estado=Cita.Estado.NO_ASISTIO).count() == 1
+        assert suyas.filter(estado=Cita.Estado.REALIZADA, atencion__isnull=False).count() == 4
+        # Cada cita nueva, sola en su día para ese podólogo.
+        for cita in suyas:
+            mismo_dia = Cita.objects.filter(
+                profesional=profesional, inicio__date=timezone.localdate(cita.inicio)
+            )
+            assert mismo_dia.count() == 1
+    assert RegistroAuditoria.objects.filter(
+        accion=RegistroAuditoria.Accion.REAGENDAR_CITA, recurso_id__in=nuevas.values("pk")
+    ).exists()
+    # Nadie tiene dos citas (salvo canceladas) a menos de 2 semanas.
+    for cita in nuevas.exclude(estado=Cita.Estado.CANCELADA):
+        cerca = (
+            Cita.objects.filter(
+                paciente=cita.paciente,
+                inicio__gt=cita.inicio - SEPARACION,
+                inicio__lt=cita.inicio + SEPARACION,
+            )
+            .exclude(pk=cita.pk)
+            .exclude(estado=Cita.Estado.CANCELADA)
+        )
+        assert not cerca.exists()
+
+
 def test_cargar_pacientes_crea_seis_con_consentimiento_y_no_duplica():
     from apps.cuentas.models import Paciente
     from apps.web.management.commands.cargar_pacientes import DOMINIO
