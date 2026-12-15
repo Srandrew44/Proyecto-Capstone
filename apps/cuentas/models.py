@@ -69,7 +69,13 @@ class Usuario(AbstractBaseUser, PermissionsMixin):
         ]
 
     def __str__(self):
-        return self.email
+        # El nombre, como lo ve una persona (en el panel, en las citas, en la auditoría); el
+        # correo solo si la cuenta aún no tiene nombre.
+        return self.nombre_completo or self.email
+
+    @property
+    def nombre_completo(self) -> str:
+        return f"{self.nombre} {self.apellido}".strip()
 
     def save(self, *args, **kwargs):
         # El correo es el identificador de acceso: siempre se guarda en minúsculas.

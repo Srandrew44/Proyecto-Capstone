@@ -168,7 +168,7 @@ class UsuarioAdmin(UserAdmin):
 class PacienteAdmin(admin.ModelAdmin):
     list_display = ("usuario", "rut", "comuna", "activo")
     list_filter = ("usuario__is_active",)
-    search_fields = ("usuario__email", "usuario__apellido", "rut")
+    search_fields = ("usuario__nombre", "usuario__apellido", "usuario__email", "rut")
     readonly_fields = ("edad",)
     raw_id_fields = ("usuario",)
     list_select_related = ("usuario",)
@@ -278,7 +278,12 @@ class ProfesionalAdmin(admin.ModelAdmin):
         "con_horario",
     )
     list_filter = ("usuario__is_active",)
-    search_fields = ("usuario__email", "usuario__apellido", "numero_colegiado")
+    search_fields = (
+        "usuario__nombre",
+        "usuario__apellido",
+        "usuario__email",
+        "numero_colegiado",
+    )
     list_select_related = ("usuario",)
     filter_horizontal = ("tratamientos",)
     inlines = [DisponibilidadInline, CertificacionInline]

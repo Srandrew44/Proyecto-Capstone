@@ -9,7 +9,7 @@ class RegistroAuditoriaAdmin(admin.ModelAdmin):
 
     list_display = ("fecha", "accion", "usuario", "recurso_tipo", "ip")
     list_filter = ("accion",)
-    search_fields = ("usuario__email", "recurso_tipo")
+    search_fields = ("usuario__nombre", "usuario__apellido", "usuario__email", "recurso_tipo")
     date_hierarchy = "fecha"
     list_select_related = ("usuario",)
 
