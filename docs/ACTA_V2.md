@@ -5,12 +5,14 @@ el cliente lo revise antes de publicarlo.
 
 ## Cómo publicarla
 
-1. En el panel: **Clínica → Versiones del acta de consentimiento → Añadir**.
-2. **Motivo:** `Adecuación a la Ley N° 21.719 de protección de datos personales`. Guardar.
-   La v2 se crea como copia de la v1, con sus 6 cláusulas.
+1. En el panel: **Clínica → Versiones del acta de consentimiento → Crear versión nueva del
+   acta**.
+2. **Motivo:** `Adecuación a la Ley N° 21.719 de protección de datos personales`. **Crear
+   borrador v2**. La v2 se crea como copia de la v1, con sus 6 cláusulas.
 3. Reemplaza el título y el texto de cada cláusula por los de abajo. Agrega con **Agregar
    cláusula adicional** las que faltan (de la 7 a la 10), con su número en **Orden**.
-4. **Guardar y publicar esta versión.** Desde ese momento los pacientes con la v1 ven el aviso,
+   Si no terminas de una vez, usa **Guardar borrador**: los pacientes no lo ven.
+4. **Publicar versión v2** y confirma. Desde ese momento los pacientes con la v1 ven el aviso,
    reciben un correo y deben aceptar la v2 para reservar.
 
 En el texto, una línea en blanco separa párrafos, las líneas que empiezan con `- ` forman una

@@ -9,6 +9,7 @@ register = template.Library()
 @register.simple_tag
 def pendientes_admin() -> list[dict]:
     """Lo que espera una decisión del administrador, con el enlace a la lista ya filtrada."""
+    from apps.clinica.models import VersionConsentimiento
     from apps.cuentas.models import Certificacion, SolicitudCierre, SolicitudTratamientos
 
     cierres = SolicitudCierre.objects.filter(estado=SolicitudCierre.Estado.PENDIENTE).count()
@@ -48,6 +49,19 @@ def pendientes_admin() -> list[dict]:
                 if certificaciones == 1
                 else "certificaciones por verificar",
                 "url": reverse("admin:cuentas_certificacion_changelist") + "?verificada__exact=0",
+            }
+        )
+    borrador = (
+        VersionConsentimiento.objects.filter(estado=VersionConsentimiento.Estado.BORRADOR)
+        .order_by("-creada_en")
+        .first()
+    )
+    if borrador is not None:
+        pendientes.append(
+            {
+                "cantidad": 1,
+                "texto": "versión del acta en borrador, sin publicar",
+                "url": reverse("admin:clinica_versionconsentimiento_change", args=[borrador.pk]),
             }
         )
     return pendientes

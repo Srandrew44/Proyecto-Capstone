@@ -709,3 +709,22 @@ input.vTextField { width: min(100%, 480px); }
 @media (prefers-reduced-motion: reduce) {
   .mp-dash .mp-tile { transition: none; transform: none !important; }
 }
+
+/* Acta de consentimiento: estado, pasos y acciones de publicación */
+.mp-acta { margin: 0 0 20px; padding: 16px 20px; border: 1px solid var(--mp-border); border-radius: 12px; background: var(--mp-surface); box-shadow: var(--mp-shadow); }
+.mp-acta p { margin: 0 0 6px; font-size: .95rem; }
+.mp-acta p:last-child { margin-bottom: 0; }
+#content .mp-acta h2 { margin: 0 0 6px; padding: 0; background: none; border: 0; font-size: 1.1rem; }
+.mp-acta-estado { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+.mp-acta-aviso { color: var(--mp-warning); }
+.mp-acta a.mp-acta-boton { min-height: 44px; display: inline-flex; align-items: center; padding: 0 18px; background: var(--mp-accent); color: white; font-size: .95rem; }
+.mp-acta a.mp-acta-boton:hover { background: var(--mp-accent-hover); }
+.mp-acta-pasos { margin: 14px 0 0; padding: 14px 0 0 22px; border-top: 1px solid var(--mp-border); display: grid; gap: 6px; }
+.mp-acta-pasos li { list-style: decimal; font-size: .9rem; color: var(--mp-text); }
+.mp-acta-etiqueta { display: inline-block; margin-right: 6px; padding: 2px 10px; border-radius: 999px; background: var(--mp-primary-soft); color: var(--mp-primary-dark); font-size: .75rem; font-weight: 600; }
+.mp-acta-etiqueta--borrador { background: var(--mp-warning-bg); color: var(--mp-warning); }
+.mp-acta-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.mp-acta-acciones input[name="_guardar_borrador"] { background: var(--mp-primary); }
+.mp-acta-acciones input[name="_guardar_borrador"]:hover { background: var(--mp-primary-hover); }
+.mp-acta-acciones .deletelink { margin-left: auto; }
+.mp-acta-acciones a.button { padding: 0 18px; }

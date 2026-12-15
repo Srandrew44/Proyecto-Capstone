@@ -1,18 +1,60 @@
 {% extends "admin/change_form.html" %}
 {% block form_top %}
   {% if original and not original.publicada %}
-    <p class="help">Borrador: edita las cláusulas y guarda. En el texto, una línea en blanco separa párrafos, las líneas que empiezan con «- » forman una lista y «{consulta}» se reemplaza por el nombre y la ubicación de la consulta. Al publicar, esta versión pasa a ser la vigente y quienes aceptaron una anterior deberán aceptarla para volver a reservar.</p>
+    <section class="mp-acta" aria-label="Cómo publicar este borrador">
+      <div class="mp-acta-estado">
+        <div>
+          <p><span class="mp-acta-etiqueta mp-acta-etiqueta--borrador">Borrador</span> Versión <strong>{{ original.version }}</strong>, aún no la ven los pacientes.{% if vigente %} Al publicarla reemplazará a la {{ vigente.version }}.{% endif %}</p>
+        </div>
+      </div>
+      <ol class="mp-acta-pasos">
+        <li><strong>Escribe el motivo del cambio.</strong> Lo verán los pacientes, por ejemplo «Adecuación a la Ley N° 21.719».</li>
+        <li><strong>Edita las cláusulas que cambian</strong> (más abajo). Una línea en blanco separa párrafos, las líneas que empiezan con «- » forman una lista y «{consulta}» se reemplaza por el nombre y la ubicación de la consulta.</li>
+        <li><strong>Pulsa «Publicar versión {{ original.version }}»</strong> al final de la página. Si aún no terminas, usa «Guardar borrador».</li>
+      </ol>
+    </section>
   {% elif original %}
-    <p class="help">Versión publicada: no se puede modificar. Para cambiar una cláusula, crea una versión nueva desde «Añadir».</p>
+    <section class="mp-acta" aria-label="Versión publicada">
+      <div class="mp-acta-estado">
+        <div>
+          <p><span class="mp-acta-etiqueta">{{ situacion }}</span> Versión <strong>{{ original.version }}</strong>, publicada: no se puede modificar porque es el texto que aceptaron los pacientes.</p>
+          <p>Para cambiar una cláusula, crea una versión nueva: parte como copia de la vigente.</p>
+        </div>
+        {% if borrador_pendiente %}
+          <a class="button mp-acta-boton" href="{% url 'admin:clinica_versionconsentimiento_change' borrador_pendiente.pk %}">Continuar el borrador {{ borrador_pendiente.version }}</a>
+        {% elif has_add_permission %}
+          <a class="button mp-acta-boton" href="{% url 'admin:clinica_versionconsentimiento_add' %}">Crear versión nueva del acta</a>
+        {% endif %}
+      </div>
+    </section>
   {% else %}
-    <p class="help">La versión nueva parte como copia de la vigente; después de guardar podrás editar sus cláusulas.</p>
+    <section class="mp-acta" aria-label="Versión nueva">
+      <p>Se creará el borrador <strong>{{ siguiente }}</strong> con las cláusulas de la versión vigente{% if vigente %} ({{ vigente.version }}){% endif %}. Escribe el motivo del cambio; después podrás editar las cláusulas antes de publicar.</p>
+    </section>
   {% endif %}
 {% endblock %}
 {% block submit_buttons_bottom %}
-  {{ block.super }}
   {% if original and not original.publicada %}
-    <div class="submit-row">
-      <input type="submit" value="Guardar y publicar esta versión" name="_publicar" class="default">
+    <div class="submit-row mp-acta-acciones">
+      <input type="submit" value="Guardar borrador" name="_guardar_borrador">
+      <input type="submit" value="Publicar versión {{ original.version }}" name="_publicar" class="default" data-confirmar="¿Publicar la versión {{ original.version }}? Pasará a ser la vigente, se avisará por correo a los pacientes y ya no se podrá editar.">
+      <a href="{% url 'admin:clinica_versionconsentimiento_delete' original.pk %}" class="deletelink">Eliminar borrador</a>
+    </div>
+    <script>
+      document.querySelector("#versionconsentimiento_form").addEventListener("submit", function (e) {
+        var boton = e.submitter;
+        if (boton && boton.dataset.confirmar && !window.confirm(boton.dataset.confirmar)) {
+          e.preventDefault();
+        }
+      });
+    </script>
+  {% elif original %}
+    <div class="submit-row mp-acta-acciones">
+      <a href="{% url 'admin:clinica_versionconsentimiento_changelist' %}" class="button">Volver a las versiones</a>
+    </div>
+  {% else %}
+    <div class="submit-row mp-acta-acciones">
+      <input type="submit" value="Crear borrador {{ siguiente }}" name="_save" class="default">
     </div>
   {% endif %}
 {% endblock %}
