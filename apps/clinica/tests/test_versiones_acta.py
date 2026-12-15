@@ -123,7 +123,7 @@ def test_el_admin_crea_edita_y_publica_desde_el_panel():
     assert borrador.clausulas.count() == 6
 
     url = reverse("admin:clinica_versionconsentimiento_change", args=[borrador.pk])
-    assert "Guardar y publicar" in cliente.get(url).content.decode()
+    assert "Publicar versión v2" in cliente.get(url).content.decode()
     clausulas = list(borrador.clausulas.all())
     datos = {
         "motivo": "Ley N° 21.719",
@@ -149,7 +149,7 @@ def test_el_admin_crea_edita_y_publica_desde_el_panel():
     assert RegistroAuditoria.objects.filter(accion="publicar_consentimiento").exists()
     # Publicada: ya no se edita ni se borra.
     html = cliente.get(url).content.decode()
-    assert "Guardar y publicar" not in html and "no se puede modificar" in html
+    assert "Publicar versión" not in html and "no se puede modificar" in html
     borrar = reverse("admin:clinica_versionconsentimiento_delete", args=[borrador.pk])
     assert cliente.get(borrar).status_code == 403
 
@@ -166,3 +166,50 @@ def test_al_publicar_se_avisa_por_correo_a_quien_tiene_una_version_anterior():
     aviso = avisos.get()
     assert "v2" in aviso.cuerpo and "Ley N° 21.719" in aviso.cuerpo
     assert aviso.cita is None
+
+
+def test_el_panel_guia_la_actualizacion_del_acta_paso_a_paso():
+    admin = _admin()
+    cliente = _cliente(admin)
+    lista = reverse("admin:clinica_versionconsentimiento_changelist")
+    html = cliente.get(lista).content.decode()
+    assert "Versión vigente: <strong>v1</strong>" in html
+    assert "Crear versión nueva del acta" in html
+
+    borrador = services.nuevo_borrador()
+    html = cliente.get(lista).content.decode()
+    assert "Continuar el borrador v2" in html and "Borrador (sin publicar)" in html
+    # Un borrador a la vez: «Añadir» lleva al que ya existe.
+    respuesta = cliente.get(reverse("admin:clinica_versionconsentimiento_add"))
+    url = reverse("admin:clinica_versionconsentimiento_change", args=[borrador.pk])
+    assert respuesta.status_code == 302 and respuesta.url == url
+    # El borrador aparece en «Por revisar» del inicio del panel.
+    assert "del acta en borrador" in cliente.get(reverse("admin:index")).content.decode()
+
+    # Guardar el borrador no lo publica.
+    clausulas = list(borrador.clausulas.all())
+    datos = {
+        "motivo": "Ley N° 21.719",
+        "clausulas-TOTAL_FORMS": str(len(clausulas)),
+        "clausulas-INITIAL_FORMS": str(len(clausulas)),
+        "_guardar_borrador": "1",
+    }
+    for i, c in enumerate(clausulas):
+        datos |= {
+            f"clausulas-{i}-id": str(c.pk),
+            f"clausulas-{i}-version": str(borrador.pk),
+            f"clausulas-{i}-orden": str(c.orden),
+            f"clausulas-{i}-titulo": c.titulo,
+            f"clausulas-{i}-texto": c.texto,
+        }
+    respuesta = cliente.post(url, datos)
+    assert respuesta.status_code == 302 and respuesta.url == url
+    borrador.refresh_from_db()
+    assert not borrador.publicada and borrador.motivo == "Ley N° 21.719"
+
+    services.publicar_version(version=borrador, admin=admin)
+    html = cliente.get(lista).content.decode()
+    assert "Versión vigente: <strong>v2</strong>" in html and "Reemplazada" in html
+    v1 = VersionConsentimiento.objects.get(version="v1")
+    html = cliente.get(reverse("admin:clinica_versionconsentimiento_change", args=[v1.pk]))
+    assert "Crear versión nueva del acta" in html.content.decode()

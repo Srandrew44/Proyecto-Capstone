@@ -5,7 +5,7 @@ from django.urls import reverse
 
 from apps.auditoria.services import ip_de
 
-from . import services
+from . import selectors, services
 from .models import ClausulaConsentimiento, Consentimiento, VersionConsentimiento
 
 
@@ -51,10 +51,68 @@ class VersionConsentimientoAdmin(admin.ModelAdmin):
     nueva (parte como copia de la vigente), se edita y se publica. Una versión publicada no
     se modifica: es el texto que aceptaron los pacientes."""
 
-    list_display = ("version", "tipo", "estado", "motivo", "publicada_en", "aceptaciones")
-    list_filter = ("tipo", "estado")
+    list_display = ("version", "situacion", "motivo", "publicada_en", "aceptaciones")
+    list_display_links = ("version", "situacion")
+    list_filter = ("estado",)
 
     change_form_template = "admin/clinica/versionconsentimiento/change_form.html"
+    change_list_template = "admin/clinica/versionconsentimiento/change_list.html"
+
+    @admin.display(description="situación")
+    def situacion(self, obj):
+        if not obj.publicada:
+            return "Borrador (sin publicar)"
+        vigente = selectors.version_vigente(obj.tipo)
+        return "Vigente" if vigente and vigente.pk == obj.pk else "Reemplazada"
+
+    def _borrador(self, tipo=Consentimiento.Tipo.TRATAMIENTO_DATOS):
+        return (
+            VersionConsentimiento.objects.filter(
+                tipo=tipo, estado=VersionConsentimiento.Estado.BORRADOR
+            )
+            .order_by("-creada_en")
+            .first()
+        )
+
+    def changelist_view(self, request, extra_context=None):
+        vigente = selectors.version_vigente(Consentimiento.Tipo.TRATAMIENTO_DATOS)
+        contexto = {
+            "title": "Versiones del acta de consentimiento",
+            "vigente": vigente,
+            "vigente_aceptaciones": self.aceptaciones(vigente) if vigente else None,
+            "borrador": self._borrador(),
+        }
+        return super().changelist_view(request, extra_context=contexto | (extra_context or {}))
+
+    def add_view(self, request, form_url="", extra_context=None):
+        # Un borrador a la vez: si ya hay uno, se sigue editando ese en vez de crear otro.
+        borrador = self._borrador()
+        if request.method == "GET" and borrador is not None:
+            self.message_user(
+                request,
+                f"Ya hay un borrador sin publicar ({borrador.version}): sigue editándolo aquí.",
+                messages.INFO,
+            )
+            return redirect(
+                reverse("admin:clinica_versionconsentimiento_change", args=[borrador.pk])
+            )
+        vigente = selectors.version_vigente(Consentimiento.Tipo.TRATAMIENTO_DATOS)
+        contexto = {
+            "title": "Crear versión nueva del acta",
+            "vigente": vigente,
+            "siguiente": services.siguiente_version(Consentimiento.Tipo.TRATAMIENTO_DATOS),
+        }
+        return super().add_view(request, form_url, contexto | (extra_context or {}))
+
+    def change_view(self, request, object_id, form_url="", extra_context=None):
+        obj = self.get_object(request, object_id)
+        contexto = {}
+        if obj is not None:
+            contexto["title"] = f"Acta de consentimiento {obj.version}"
+            contexto["vigente"] = selectors.version_vigente(obj.tipo)
+            contexto["situacion"] = self.situacion(obj)
+            contexto["borrador_pendiente"] = self._borrador(obj.tipo)
+        return super().change_view(request, object_id, form_url, contexto | (extra_context or {}))
 
     @admin.display(description="aceptada por")
     def aceptaciones(self, obj):
@@ -68,16 +126,18 @@ class VersionConsentimientoAdmin(admin.ModelAdmin):
         return [ClausulaInline] if obj is not None else []
 
     def get_fields(self, request, obj=None):
+        # Solo el acta de tratamiento de datos tiene versiones: el tipo queda en su valor
+        # por defecto y no se muestra.
         if obj is None:
-            return ("tipo", "motivo")
-        return ("tipo", "version", "motivo", "estado", "publicada_en", "publicada_por")
+            return ("motivo",)
+        return ("version", "motivo", "estado", "publicada_en", "publicada_por")
 
     def get_readonly_fields(self, request, obj=None):
         if obj is None:
             return ()
         if obj.publicada:
             return self.get_fields(request, obj)
-        return ("tipo", "version", "estado", "publicada_en", "publicada_por")
+        return ("version", "estado", "publicada_en", "publicada_por")
 
     def has_delete_permission(self, request, obj=None):
         return (obj is None or not obj.publicada) and super().has_delete_permission(request, obj)
@@ -100,6 +160,11 @@ class VersionConsentimientoAdmin(admin.ModelAdmin):
 
     def response_add(self, request, obj, post_url_continue=None):
         # Directo a editar las cláusulas copiadas.
+        self.message_user(
+            request,
+            f"Borrador {obj.version} creado con las cláusulas de la versión vigente. "
+            "Cambia lo necesario y, cuando esté listo, publícalo.",
+        )
         return redirect(reverse("admin:clinica_versionconsentimiento_change", args=[obj.pk]))
 
     def response_change(self, request, obj):
@@ -114,4 +179,9 @@ class VersionConsentimientoAdmin(admin.ModelAdmin):
                 f"Versión {obj.version} publicada. Los pacientes deberán aceptarla para reservar.",
             )
             return redirect(reverse("admin:clinica_versionconsentimiento_changelist"))
+        if "_guardar_borrador" in request.POST:
+            self.message_user(
+                request, f"Borrador {obj.version} guardado. Aún no lo ven los pacientes."
+            )
+            return redirect(request.path)
         return super().response_change(request, obj)

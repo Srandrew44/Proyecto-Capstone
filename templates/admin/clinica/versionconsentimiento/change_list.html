@@ -1,0 +1,30 @@
+{% extends "admin/change_list.html" %}
+{% block object-tools-items %}{% endblock %}
+{% block content %}
+  <section class="mp-acta" aria-labelledby="mp-acta-titulo">
+    <div class="mp-acta-estado">
+      <div>
+        <h2 id="mp-acta-titulo">Acta de consentimiento informado</h2>
+        {% if vigente %}
+          <p>Versión vigente: <strong>{{ vigente.version }}</strong>, publicada el {{ vigente.publicada_en|date:"j \d\e F \d\e Y" }}. La aceptó {{ vigente_aceptaciones }}.</p>
+        {% else %}
+          <p>Aún no hay una versión publicada.</p>
+        {% endif %}
+        {% if borrador %}
+          <p class="mp-acta-aviso">Hay un borrador sin publicar (<strong>{{ borrador.version }}</strong>). Los pacientes todavía no lo ven.</p>
+        {% endif %}
+      </div>
+      {% if borrador %}
+        <a class="button mp-acta-boton" href="{% url 'admin:clinica_versionconsentimiento_change' borrador.pk %}">Continuar el borrador {{ borrador.version }}</a>
+      {% elif has_add_permission %}
+        <a class="button mp-acta-boton" href="{% url 'admin:clinica_versionconsentimiento_add' %}">Crear versión nueva del acta</a>
+      {% endif %}
+    </div>
+    <ol class="mp-acta-pasos">
+      <li><strong>Crea la versión nueva.</strong> Parte como copia de la vigente, así que solo cambias lo necesario.</li>
+      <li><strong>Edita el motivo y las cláusulas.</strong> Guarda el borrador las veces que quieras: los pacientes no lo ven.</li>
+      <li><strong>Publica.</strong> Pasa a ser la vigente, se avisa por correo y cada paciente deberá aceptarla para volver a reservar. Una versión publicada ya no se puede editar.</li>
+    </ol>
+  </section>
+  {{ block.super }}
+{% endblock %}
